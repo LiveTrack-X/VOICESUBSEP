@@ -4,9 +4,13 @@
 
 0.3.6 speech tools / 0.3.6의 프로젝트 사전·확인한 목소리 후보(베타)·겹침 분리(실험)는 [별도 사용법](SPEECH-TOOLS.md)을 확인하세요. 가중치는 별도 준비하며 한국어 겹침 복원 품질은 입증하지 않았습니다.
 
-This guide covers the **0.3.6 Windows release**. Check the [0.3.6 release record](releases/v0.3.6.md) for current download and installation evidence, and [feature status](FEATURE-STATUS.md) for limits. Earlier [0.3.5](releases/v0.3.5.md), [0.3.4](releases/v0.3.4.md), [0.3.3](releases/v0.3.3.md), [0.3.2](releases/v0.3.2.md) and [0.3.1](releases/v0.3.1.md) records remain available. Versioned comparisons below explain compatibility.
+This guide covers **Windows 0.3.7**. See the release record for downloads and verification and the feature status for current scope. [0.3.7 release record](releases/v0.3.7.md) · [Feature status](FEATURE-STATUS.md)
 
-이 가이드는 **0.3.6 Windows 릴리즈**를 안내합니다. 아직 게시 전이며 현재 다운로드·설치 증거는 [0.3.6 릴리즈 기록](releases/v0.3.6.md), 기능 한계는 [기능 현황](FEATURE-STATUS.md)을 확인하세요. 이전 [0.3.5](releases/v0.3.5.md)·[0.3.4](releases/v0.3.4.md)·[0.3.3](releases/v0.3.3.md)·[0.3.2](releases/v0.3.2.md)·[0.3.1](releases/v0.3.1.md) 기록도 보존합니다. 아래 버전별 비교는 호환 설명입니다.
+이 가이드는 **Windows 0.3.7**을 기준으로 합니다. 설치 파일과 검증 결과는 릴리즈 기록에서, 기능 범위는 기능 현황에서 확인할 수 있습니다. [0.3.7 릴리즈 기록](releases/v0.3.7.md) · [기능 현황](FEATURE-STATUS.md)
+
+In 0.3.7, large video import uses the faster route automatically. To use Cohere offline, prepare the runtime and a model, then select **Advanced → Local GPU/CPU → Cohere Transcribe 2** in file analysis. For Demucs, enable **Audio preprocessing → Local vocal enhancement · Demucs** and download the model once. [Cohere setup](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs setup](VST-CHAIN.md#demucs-보컬-강화)
+
+0.3.7에서는 큰 영상 파일을 열 때 새 가져오기 경로를 자동으로 사용합니다. Cohere 오프라인 전사는 실행환경과 모델을 준비한 뒤 파일 분석의 **고급 설정 → 로컬 GPU/CPU → Cohere Transcribe 2**에서 선택합니다. Demucs는 **오디오 사전처리 → 로컬 보컬 강화 · Demucs**를 켜고 모델을 한 번 받으면 됩니다. [Cohere 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs 준비](VST-CHAIN.md#demucs-보컬-강화)
 
 **0.3.6 additions:** split/merge, local font/outline/shadow controls, 64× zoom, project vocabulary and explicitly reviewed beta/experimental speech tools. Check the [0.3.6 release record](releases/v0.3.6.md) for package and update evidence.
 
@@ -375,9 +379,9 @@ There is **no automatic age/quota deletion**. Retained job history continues to 
 
 *App updates*
 
-The desktop updater uses the project's public GitHub releases. Open **App update**, explicitly **check**, then **download** a newer offered version. Save project JSON and finish live/analysis/render jobs before choosing **save and restart/install**. It does not automatically download or install on ordinary quit. Browser development mode has no installer update. Older builds with an unconfigured updater need a manually installed published version first. Check the [0.3.6 release record](releases/v0.3.6.md) for its publication status and actual upgrade evidence; a draft release is not an available update.
+The desktop updater uses the project's public GitHub releases. Open **App update**, **check** for a new version, then choose **download**. Save project JSON and finish live, analysis and render jobs before choosing **save and restart/install**. Older builds with an unconfigured updater need a manual install of a published version first. [0.3.7 release record](releases/v0.3.7.md)
 
-설치형의 **앱 업데이트**는 프로젝트의 GitHub 공개 릴리즈를 사용합니다. **확인 → 다운로드 → 저장 후 다시 시작/설치**를 각각 누릅니다. 설치 전 프로젝트 JSON을 저장하고 라이브·분석·렌더를 끝내세요. 자동 다운로드·일반 종료 시 자동 설치는 하지 않습니다. 브라우저 개발 화면에는 설치 업데이트가 없으며, 업데이트 미설정인 이전 설치본은 게시된 버전을 먼저 수동 설치해야 합니다. 최신 게시 상태·실제 업그레이드 증거는 [0.3.6 릴리즈 기록](releases/v0.3.6.md)을 확인하세요. 초안 릴리즈는 받을 수 있는 업데이트가 아닙니다.
+설치형의 **앱 업데이트**는 프로젝트의 GitHub 공개 릴리즈를 사용합니다. 새 버전 **확인 → 다운로드 → 저장 후 다시 시작/설치**를 각각 누릅니다. 설치 전 프로젝트 JSON을 저장하고 라이브·분석·렌더 작업을 끝내세요. 업데이트 미설정인 이전 설치본은 게시된 버전을 먼저 수동 설치해야 합니다. [0.3.7 릴리즈 기록](releases/v0.3.7.md)
 
 The updater authenticates `installer-manifest.json` with its bundled **Ed25519 public key**, then checks each file and the assembled payload with SHA256, including another check before launching the installer. The private key is outside the repository. This authenticates the release manifest; **Windows EXEs remain Authenticode-unsigned**. Downloads run serially at **80 Mbps** and reuse complete verified files; an interrupted file restarts on retry. This differs from the online setup's partial Range resume. Neither feature reserves OS bandwidth or limits all model downloads. User data/model caches remain outside the install folder; keep a separate project backup.
 

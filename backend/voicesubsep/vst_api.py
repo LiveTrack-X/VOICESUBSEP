@@ -60,16 +60,22 @@ class NoiseReductionRequest(BaseModel):
     mix: float = Field(default=1, ge=0, le=1)
 
 
+class VocalEnhancementRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    engine: Literal["demucs"]
+
+
 class PreprocessingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     chain: list[VstSlot] = Field(max_length=4)
     applyTo: Literal["asr", "both"] = "asr"
     noiseReduction: NoiseReductionRequest | None = None
+    vocalEnhancement: VocalEnhancementRequest | None = None
 
     @model_validator(mode="after")
     def require_processing(self):
-        if not self.chain and self.noiseReduction is None:
-            raise ValueError("Select RNNoise or at least one VST effect.")
+        if not self.chain and self.noiseReduction is None and self.vocalEnhancement is None:
+            raise ValueError("Select Demucs, RNNoise or at least one VST effect.")
         return self
 
 
@@ -91,11 +97,12 @@ class PreviewRequest(BaseModel):
     duration: float = Field(default=30, gt=0, le=30)
     chain: list[VstSlot] = Field(max_length=4)
     noiseReduction: NoiseReductionRequest | None = None
+    vocalEnhancement: VocalEnhancementRequest | None = None
 
     @model_validator(mode="after")
     def require_processing(self):
-        if not self.chain and self.noiseReduction is None:
-            raise ValueError("Select RNNoise or at least one VST effect.")
+        if not self.chain and self.noiseReduction is None and self.vocalEnhancement is None:
+            raise ValueError("Select Demucs, RNNoise or at least one VST effect.")
         return self
 
 
@@ -178,6 +185,13 @@ def validate_available_preprocessing(settings: dict) -> None:
         status = noise_reduction_status()
         if not status["available"]:
             raise ValueError(status.get("issue") or "RNNoise is unavailable in this runtime.")
+    if settings.get("vocalEnhancement") is not None:
+        from .vocal_enhancement import require_model, validate_vocal_enhancement
+        validate_vocal_enhancement(settings["vocalEnhancement"])
+        try:
+            require_model()
+        except RuntimeError as error:
+            raise ValueError(str(error)) from error
 
 
 def _extract_preview(source: Path, track: int, start: float, duration: float,
@@ -365,7 +379,8 @@ class PreviewManager:
                                     self._update(identifier, progress=0.1 + 0.85 * min(1, max(0, value)))
 
                         result = process_preprocessing(folder / "original.wav", folder / "processed.wav",
-                            request["chain"], event.is_set, report, request.get("noiseReduction"))
+                            request["chain"], event.is_set, report, request.get("noiseReduction"),
+                            vocal_enhancement=request.get("vocalEnhancement"))
                         with self._lock:
                             if event.is_set():
                                 raise VSTCancelled("미리듣기를 취소했습니다.")
@@ -397,7 +412,18 @@ class PreviewManager:
 
 @router.get("/status")
 def status():
-    return {**runtime_status(), "noiseReduction": noise_reduction_status()}
+    from .vocal_enhancement import vocal_enhancement_status
+    return {**runtime_status(), "noiseReduction": noise_reduction_status(),
+            "vocalEnhancement": vocal_enhancement_status()}
+
+
+@router.post("/demucs/prepare")
+def prepare_demucs():
+    from .vocal_enhancement import prepare_model
+    try:
+        return prepare_model()
+    except (OSError, RuntimeError) as error:
+        raise HTTPException(503, str(error)) from error
 
 
 @router.post("/editors", status_code=202)

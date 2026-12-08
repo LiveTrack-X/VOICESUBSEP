@@ -7,7 +7,7 @@ import { vstPollFailure } from "../vst-polling";
 import { useVstEditor } from "../useVstEditor";
 import {
   applyVstEditorResult, checkedPreview, importVstSettings, inspectVst, loadVstSettings, MAX_VST_SETTINGS_BYTES, MAX_VST_SLOTS, moveVstSlot, saveVstSettings, serializeVstSettings, validParameterValue, vstLatencySummary, vstRequest,
-  type VstParameter, type VstPlugins, type VstPreprocessing, type VstPreview, type VstSettings, type VstSlot, type VstStatus, type VstValue,
+  type VocalEnhancementStatus, type VstParameter, type VstPlugins, type VstPreprocessing, type VstPreview, type VstSettings, type VstSlot, type VstStatus, type VstValue,
 } from "../vst";
 import "./vst-chain.css";
 
@@ -44,6 +44,7 @@ export function VstChainPanel({ media, audioTrack, disabled = false, onStateChan
   const [status, setStatus] = useState<VstStatus | null>(null);
   const [plugins, setPlugins] = useState<VstPlugins>({ plugins: [], roots: [] });
   const [checking, setChecking] = useState(false);
+  const [preparingVocals, setPreparingVocals] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [error, setError] = useState("");
   const [path, setPath] = useState("");
@@ -72,12 +73,14 @@ export function VstChainPanel({ media, audioTrack, disabled = false, onStateChan
   });
   const previewRunning = !pollPaused && (preview?.status === "queued" || preview?.status === "running");
   const busy = previewStarting || previewRunning || inspecting || importing || editor.busy;
-  const locked = disabled || busy || checking || pollPaused;
+  const locked = disabled || busy || checking || preparingVocals || pollPaused;
   const preprocessing = useMemo(() => vstRequest(settings), [settings]);
   const badParameters = settings.chain.some((slot) => slot.enabled && [...invalidParameters].some((key) => key.startsWith(`${slot.id}:`)));
   const needsVst = settings.chain.some(slot => slot.enabled);
+  const vocals = status?.vocalEnhancement;
   const blocked = pollPaused || (settings.enabled && (checking || !preprocessing || badParameters ||
-    (needsVst && !status?.available) || (!!settings.noiseReduction && !status?.noiseReduction?.available)));
+    (needsVst && !status?.available) || (!!settings.noiseReduction && !status?.noiseReduction?.available) ||
+    (!!settings.vocalEnhancement && (!vocals?.available || !vocals.ready || preparingVocals))));
   const startSeconds = Number(start);
   const durationSeconds = Number(duration);
   const validRange = !!media && !!start.trim() && !!duration.trim() && Number.isFinite(startSeconds) && startSeconds >= 0 && startSeconds < media.duration && Number.isFinite(durationSeconds) && durationSeconds > 0 && durationSeconds <= 30;
@@ -116,6 +119,26 @@ export function VstChainPanel({ media, audioTrack, disabled = false, onStateChan
     else if (listing.status === "rejected") setError((listing.reason as Error).message);
     else setError(t("VST 응답 형식이 올바르지 않습니다."));
     setChecking(false);
+  }
+  async function prepareVocals() {
+    if (locked || busyRef.current || !vocals?.available || vocals.ready) return;
+    busyRef.current = true;
+    setPreparingVocals(true);
+    setError("");
+    try {
+      const prepared = await request<VocalEnhancementStatus>("/api/vst/demucs/prepare", {
+        method: "POST", signal: AbortSignal.timeout(16 * 60_000),
+      });
+      if (prepared?.engine !== "demucs" || typeof prepared.ready !== "boolean" || typeof prepared.available !== "boolean") {
+        throw new Error(t("오디오 사전처리 응답을 확인하지 못했습니다."));
+      }
+      if (alive.current) setStatus(current => current && { ...current, vocalEnhancement: prepared });
+    } catch (caught) {
+      if (alive.current) setError((caught as Error).message);
+    } finally {
+      busyRef.current = false;
+      if (alive.current) setPreparingVocals(false);
+    }
   }
   useEffect(() => {
     alive.current = true;
@@ -225,7 +248,8 @@ export function VstChainPanel({ media, audioTrack, disabled = false, onStateChan
       const next = checkedPreview(await request("/api/vst/previews", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mediaId: media.id, audioTrack, start: startSeconds, duration: Math.min(durationSeconds, media.duration - startSeconds), chain: preprocessing.chain,
-          ...(preprocessing.noiseReduction ? { noiseReduction: preprocessing.noiseReduction } : {}) }),
+          ...(preprocessing.noiseReduction ? { noiseReduction: preprocessing.noiseReduction } : {}),
+          ...(preprocessing.vocalEnhancement ? { vocalEnhancement: preprocessing.vocalEnhancement } : {}) }),
       }));
       if (!alive.current || previewRequest.current !== owner) { if (["queued", "running"].includes(next.status)) void request(`/api/vst/previews/${encodeURIComponent(next.id)}`, { method: "DELETE" }).catch(() => {}); return; }
       setPreview(next);
@@ -290,6 +314,23 @@ export function VstChainPanel({ media, audioTrack, disabled = false, onStateChan
       <p className="info-box">{t("CLEAR·RX 등은 직접 설치하고 라이선스를 활성화해야 합니다. 플러그인과 모델을 자동 다운로드하지 않습니다.")}<br />{t("강한 소음 제거는 짧은 말이나 말끝을 손상할 수 있습니다. 먼저 원본과 처리음을 비교하세요.")}</p>
       {!checking && needsVst && !status?.available && <p className="error-box" role="status">{t("VST 실행환경이 준비되지 않았습니다. 이 옵션을 끄면 원본으로 분석할 수 있습니다.")}{status?.issue && <><br />{status.issue}</>}</p>}
       <fieldset className="vst-controls" disabled={locked}>
+        <section className="noise-reduction-card" aria-label={t("로컬 보컬 강화 · Demucs")}>
+          <label className="checkbox-label"><input type="checkbox" checked={!!settings.vocalEnhancement} onChange={event => {
+            const enabled = event.target.checked;
+            setSettings(current => ({ ...current, vocalEnhancement: enabled ? { engine: "demucs" } : undefined }));
+          }} />{t("로컬 보컬 강화 · Demucs")}</label>
+          {settings.vocalEnhancement && <>
+            <p>{t("배경 음악에서 보컬을 분리해 분석에 사용합니다. 원본과 처리음을 먼저 비교하세요.")}</p>
+            {vocals?.available && !vocals.ready && <button type="button" onClick={() => void prepareVocals()}>
+              {preparingVocals ? t("Demucs 모델을 준비하고 있습니다…") : t("Demucs 모델 받기 ({size} MiB)", {
+                size: Math.ceil(vocals.modelBytes / 1024 ** 2),
+              })}
+            </button>}
+            {vocals?.available && vocals.ready && <p role="status">{t("Demucs 모델 준비됨")}</p>}
+            {!checking && !vocals?.available && <p className="error-box" role="status">{t("Demucs 실행환경을 사용할 수 없습니다.")}</p>}
+            {!checking && vocals?.issue && <p className="inline-status" role="status">{t(vocals.issue)}</p>}
+          </>}
+        </section>
         <section className="noise-reduction-card" aria-label={t("로컬 잡음 제거 · RNNoise")}>
           <label className="checkbox-label"><input type="checkbox" checked={!!settings.noiseReduction} onChange={event=>setSettings(current=>{
             if(event.target.checked)return {...current,noiseReduction:{engine:"rnnoise",mix:0.7}};

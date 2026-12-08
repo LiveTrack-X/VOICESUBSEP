@@ -1,10 +1,16 @@
-# RNNoise and VST3 preprocessing / 분석 전 RNNoise·VST3 체인
+# Audio preprocessing / 분석 전 오디오 사전처리
 
 **Windows x64 VST3 효과**를 최대 4개까지 연결해 음성 인식 앞에서 처리한다. 원본 미디어와 미디어 내보내기 오디오는 바뀌지 않는다. 아래 잔여 지연 실측은 0.3.1 이후 개발본의 개선 사항이며, 설치본에 포함됐는지는 [현재 기능 상태](FEATURE-STATUS.md)와 버전별 릴리즈 기록을 따른다. 상용 VST3 플러그인은 설치본에 포함하지 않는다.
 
 **0.3.3 source additions; not yet published or installed:** optional built-in RNNoise and native VST3 editors are implemented in the current source. The public 0.3.2 release is unchanged. See the [0.3.3 draft](releases/v0.3.3.md) for validation boundaries.
 
 **0.3.3 개발 소스·아직 미게시/미설치:** 내장 RNNoise와 플러그인 전용 창을 추가했습니다. 기존 공개 0.3.2 파일은 바뀌지 않았으며 검증 범위는 [0.3.3 초안](releases/v0.3.3.md)을 확인합니다.
+
+## Demucs 보컬 강화
+
+분석 창의 **오디오 사전처리**에서 **로컬 보컬 강화 · Demucs**를 켜고 처음 한 번 **Demucs 모델 받기**를 선택합니다. 공식 PyTorch 배포처에서 가중치 약 319 MiB를 내려받아 SHA-256을 검사하고 이 기기에서 처리합니다. 개발 환경은 `scripts/setup.ps1 -SpeechTools`, Windows 패키징은 `scripts/build-backend.ps1 -IncludeSpeechToolsRuntime`으로 TorchAudio를 포함합니다. [Hybrid Demucs 모델](https://docs.pytorch.org/audio/stable/generated/torchaudio.pipelines.HDEMUCS_HIGH_MUSDB_PLUS.html)
+
+Demucs는 선택한 오디오 트랙을 겹치는 짧은 구간으로 처리해 보컬 성분을 남깁니다. 세 옵션을 모두 사용하면 Demucs → RNNoise → VST 순서로 처리합니다. 음성 인식만 선택하면 화자 구분은 원래 오디오를 사용합니다. 미리듣기는 CPU를 사용하며 분석은 선택한 CPU 또는 CUDA 장치를 사용합니다. 처리 전후 샘플 수와 소스 시간 기준을 유지합니다. 음악용 보컬 분리 모델이므로 약한 발화나 겹친 발화가 줄어들 수 있습니다. 원본과 처리음을 미리듣기로 비교할 수 있습니다.
 
 ## RNNoise without a VST / VST 없이 RNNoise 사용
 

@@ -1,8 +1,9 @@
 """Explicit-consent cloud transcription. No SDK, retries, redirects or raw error logging.
 
 Official contracts: console.groq.com/docs/speech-to-text,
-docs.x.ai/developers/model-capabilities/audio/speech-to-text and
-ai.google.dev/gemini-api/docs/transcribe (2026-09-25).
+docs.x.ai/developers/model-capabilities/audio/speech-to-text,
+ai.google.dev/gemini-api/docs/transcribe, and
+docs.cohere.com/v2/docs/audio-transcription-quickstart.
 Only extracted 16 kHz mono PCM audio is sent, in bounded requests.
 """
 from __future__ import annotations
@@ -24,15 +25,18 @@ ASR_MODELS = {
     "groq": ("whisper-large-v3", "whisper-large-v3-turbo"),
     "xai": ("grok-voice-transcribe-2.0", "grok-voice-transcribe-1.0"),
     "gemini": ("gemini-3.5-transcribe",),
+    "cohere": ("cohere-transcribe-2.0", "cohere-transcribe-2.0-nano"),
 }
 ENDPOINTS = {"groq": ("api.groq.com", "/openai/v1/audio/transcriptions"),
              "xai": ("api.x.ai", "/v1/stt"),
-             "gemini": ("generativelanguage.googleapis.com", "/v1beta/interactions")}
+             "gemini": ("generativelanguage.googleapis.com", "/v1beta/interactions"),
+             "cohere": ("api.cohere.com", "/v2/audio/transcriptions")}
 CHUNK_SECONDS = 600
 GEMINI_CHUNK_SECONDS = 300
 # Conservative documented inline-audio request cap, including JSON/base64 overhead.
 GEMINI_MAX_REQUEST = 20_000_000
 GEMINI_LANGUAGES = {"ko": "ko-KR", "en": "en-US", "ja": "ja-JP", "zh": "cmn-Hans-CN", "es": "es-419"}
+COHERE_LANGUAGES = frozenset({"auto", "en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"})
 OVERLAP_SECONDS = 1
 MAX_RESPONSE = 4 * 1024 * 1024
 REQUEST_TIMEOUT = 180
@@ -79,6 +83,11 @@ def _fields(provider: str, model: str, language: str, vocabulary: list[str] | No
         _gemini_config(language)
         return []
     fields = [("model", model)]
+    if provider == "cohere":
+        if language not in COHERE_LANGUAGES:
+            raise CloudASRError("Cohere Transcribe 2가 지원하는 언어 또는 자동 감지를 선택하세요.")
+        # The default verbatim transcript preserves the spoken wording and fillers.
+        return fields + [("language", language), ("response_format", "verbose_json"), ("timestamp_granularities[]", "word")]
     if provider == "groq":
         fields += [("response_format", "verbose_json"), ("timestamp_granularities[]", "word"),
                    ("timestamp_granularities[]", "segment"), ("temperature", "0")]
@@ -132,7 +141,7 @@ def _post_audio(provider: str, model: str, language: str, key: str, path: Path, 
         boundary = "voicesubsep-" + uuid.uuid4().hex
         prefix = b"".join((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").encode()
                           for name, value in fields)
-        # xAI requires the file to be the final multipart field. Never send source names.
+        # xAI and Cohere expect the file last. Never send source names.
         prefix += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n").encode()
         suffix = f"\r\n--{boundary}--\r\n".encode()
         content_type = "multipart/form-data; boundary=" + boundary
@@ -199,7 +208,7 @@ def _post_audio(provider: str, model: str, language: str, key: str, path: Path, 
         response = connection.getresponse()
         # No redirect handling and no automatic retry, including 429/5xx.
         if response.status != 200:
-            if response.status in (401, 403):
+            if response.status in (401, 403, 498):
                 raise CloudASRError("클라우드 API 인증에 실패했습니다. 키와 계정 권한을 확인하세요.")
             if response.status == 429:
                 raise CloudASRError("클라우드 사용량 또는 호출 한도에 도달했습니다. 계정 한도를 확인한 뒤 다시 시도하세요.")
@@ -265,10 +274,11 @@ def normalize_response(value: dict, provider: str, duration: float, offset: floa
         raise CloudASRError("클라우드 응답에 유효한 단어별 시간이 없습니다. 자막 시간을 임의로 만들지 않았습니다.")
     clean_words = []
     cursor, previous_start = 0, -1.0
+    word_field = "word" if provider in {"groq", "cohere"} else "text"
     for item in words:
         if not isinstance(item, dict):
             raise CloudASRError("클라우드 단어 정보가 올바르지 않습니다.")
-        word = _safe_text(item.get("word" if provider == "groq" else "text"), 1000).strip()
+        word = _safe_text(item.get(word_field), 1000).strip()
         start, end = item.get("start"), item.get("end")
         if (not word or type(start) not in (int, float) or type(end) not in (int, float)
                 or not math.isfinite(start) or not math.isfinite(end)

@@ -1,4 +1,5 @@
 import type { Caption, Speaker } from "./domain";
+import type { AsrProvider } from "./cloudAsr";
 import { clientDiagnostics } from "./diagnostics";
 import { checkedRestoredMedia, isDesktopMediaSource, type MediaSource } from "./mediaSource";
 
@@ -18,8 +19,9 @@ export type Health = {
   status: string;
   ffmpeg: boolean;
   ffprobe: boolean;
-  engines: { whisper: boolean; nemotron: boolean; qwen?: boolean };
-  engineIssues?: { nemotron: string | null; qwen?: string | null };
+  engines: { whisper: boolean; nemotron: boolean; qwen?: boolean; cohere?: boolean };
+  engineIssues?: { nemotron: string | null; qwen?: string | null; cohere?: string | null };
+  cohereModels?: { nano: boolean; full: boolean };
   gpu?: { available: boolean; name: string | null; deviceCount: number; computeTypes: string[]; reason: string | null };
   defaults?: { device: 'cuda' | 'cpu'; whisperModel: string; computeType: string };
   detail?: string;
@@ -27,14 +29,17 @@ export type Health = {
 export function analysisBlockReason(
   health: Health | null,
   diarization = true,
-  asrProvider: "local" | "groq" | "xai" | "gemini" = "local",
-  localAsrEngine: "whisper" | "qwen" = "whisper",
+  asrProvider: AsrProvider = "local",
+  localAsrEngine: "whisper" | "qwen" | "cohere" = "whisper",
+  cohereModel: "nano" | "full" = "nano",
 ): string | null {
   if (!health) return "분석 서버의 준비 상태를 확인하지 못했습니다.";
   if (!health.ffmpeg || !health.ffprobe)
     return "미디어 처리에 필요한 FFmpeg와 FFprobe가 준비되지 않았습니다.";
   if (asrProvider === "local" && localAsrEngine === "qwen" && !health.engines.qwen)
     return health.engineIssues?.qwen?.trim() || "Qwen 음성 인식·시간 정렬 실행환경이 준비되지 않았습니다.";
+  if (asrProvider === "local" && localAsrEngine === "cohere" && (!health.engines.cohere || !health.cohereModels?.[cohereModel]))
+    return "선택한 로컬 Cohere 모델을 준비한 뒤 분석 창을 다시 열어 주세요.";
   if (asrProvider === "local" && localAsrEngine === "whisper" && !health.engines.whisper)
     return "음성 인식에 필요한 Whisper 실행환경이 준비되지 않았습니다.";
   if (diarization && !health.engines.nemotron)
@@ -119,9 +124,16 @@ export function uploadMedia(file: MediaSource): Promise<MediaInfo> {
       try { return entry.info = await request<MediaInfo>(`/api/media/${entry.info.id}`); }
       catch (error) { if (!(error instanceof ApiError) || error.status !== 404) throw error; entry.info = undefined; }
     }
-    const form = new FormData();
-    form.append("file", file);
-    entry.info = await request<MediaInfo>("/api/media", {method:"POST", body:form, signal:AbortSignal.timeout(30 * 60_000)});
+    const desktop = typeof window !== "undefined" ? window.voicesubsepDesktop : undefined;
+    const imported = await desktop?.importMedia?.(file);
+    if (imported?.status === "ready") return entry.info = imported.media;
+    if (imported?.status === "error") throw new ApiError(imported.message, imported.httpStatus);
+    entry.info = await request<MediaInfo>("/api/media", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream", "X-Media-Name": encodeURIComponent(file.name), "X-Media-Size": String(file.size) },
+      body: file,
+      signal: AbortSignal.timeout(30 * 60_000),
+    });
     return entry.info;
   };
   entry.pending = operation().finally(() => { entry.pending = undefined; });

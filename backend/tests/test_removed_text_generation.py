@@ -24,5 +24,7 @@ def test_removed_text_generation_routes_never_contact_a_model(tmp_path, monkeypa
     with TestClient(app, base_url="http://127.0.0.1:8787") as client:
         response = client.request(method, path, json={"captions": [{"id": "c", "text": "Original speech"}]})
         assert response.status_code == 404
-        assert client.get("/api/provider-credentials").json() == {"groq": {"configured": False}, "xai": {"configured": False}, "gemini": {"configured": False}, "deepgram": {"configured": False}}
+        assert client.get("/api/provider-credentials").json() == {
+            name: {"configured": False} for name in ("groq", "xai", "gemini", "cohere", "deepgram")
+        }
     assert not any(path.startswith(("/api/translation", "/api/text", "/api/documents")) for path in app.openapi()["paths"])

@@ -21,7 +21,7 @@ import { effectiveAnalysisDevice, loadAnalysisPreferences, saveAnalysisPreferenc
 import { readHistory, sameAnalysisSource } from "../jobHistory";
 import { AnalysisJobDetails } from "./AnalysisJobDetails";
 import { CloudAsrSettings } from "./CloudAsrSettings";
-import { cloudAsrBlockReason, cloudAsrRequestFields, defaultAsrSelection, type AsrSelection } from "../cloudAsr";
+import { COHERE_ASR_LANGUAGES, cloudAsrBlockReason, cloudAsrRequestFields, defaultAsrSelection, type AsrSelection } from "../cloudAsr";
 import { providerName, type CredentialState } from "../providerCredentials";
 import { DiarizationSettings } from "./DiarizationSettings";
 import type { BackgroundJobPointer } from "../backgroundJob";
@@ -90,6 +90,7 @@ export function AnalysisDialog({
   }, [preferences]);
   const localAsrEngine = preferences.localAsrEngine ?? "whisper";
   const qwenModel = preferences.qwenModel ?? "1.7b";
+  const cohereModel = preferences.cohereModel ?? "nano";
   const diarizationProvider = preferences.diarizationProvider ?? "nemotron";
   const [diarizationConsent, setDiarizationConsent] = useState(false);
   const [diarizationCredential, setDiarizationCredential] = useState<CredentialState>({ configured: false, busy: false });
@@ -115,15 +116,22 @@ export function AnalysisDialog({
   const cloudDiarization = diarization && !isolatedTracks && diarizationProvider === "deepgram";
   const localDiarization = diarization && !isolatedTracks && diarizationProvider === "nemotron";
   const defaultEngines = asr.provider === "local" && localAsrEngine === "whisper" && localDiarization;
-  const supportedLanguages = asr.provider === "gemini" ? ["ko", "en", "ja", "zh", "es"] : asr.provider === "local" && localAsrEngine === "qwen" ? ["zh", "en", "yue", "fr", "de", "it", "ja", "ko", "pt", "ru", "es"] : null;
+  const cohereLocal = asr.provider === "local" && localAsrEngine === "cohere";
+  const supportedLanguages: readonly string[] | null = asr.provider === "gemini"
+    ? ["ko", "en", "ja", "zh", "es"]
+    : asr.provider === "cohere" || cohereLocal ? COHERE_ASR_LANGUAGES
+    : asr.provider === "local" && localAsrEngine === "qwen" ? ["zh", "en", "yue", "fr", "de", "it", "ja", "ko", "pt", "ru", "es"] : null;
   const automaticLanguage = asr.provider === "xai" || language === "auto";
   const unsupportedLanguage = asr.provider !== "xai" && language !== "auto" && supportedLanguages !== null && !supportedLanguages.includes(language);
   const diarizationBlock = cloudDiarization ? diarizationCredential.busy ? "API 키 상태 확인을 마칠 때까지 기다리세요." : !diarizationCredential.configured ? "Deepgram API 키를 고급 설정에서 등록하세요." : !diarizationConsent ? "고급 설정에서 Deepgram 음성 전송과 API 과금에 동의하세요." : null : null;
   const cloudBlockReason = cloudAsrBlockReason(asr, credential.configured, cloudConsent, credential.busy);
   const vocabularyBlock = vocabularyBlockReason(project.vocabulary ?? [], asr);
   const vocabularyEditBlock = vocabularyDirty ? "분석 전에 용어 사전의 변경을 프로젝트에 저장하세요." : null;
-  const blockedReason = analysisBlockReason(health, localDiarization, asr.provider, localAsrEngine) ?? vocabularyEditBlock ?? vocabularyBlock ?? (unsupportedLanguage ? "선택한 엔진이 지원하는 음성 언어를 선택하거나 AUTO로 변경하세요." : null) ?? cloudBlockReason ?? diarizationBlock;
-  const sharedRuntimeIssue = health ? analysisBlockReason(health, false, asr.provider, localAsrEngine) : null;
+  const blockedReason = analysisBlockReason(health, localDiarization, asr.provider, localAsrEngine, cohereModel) ?? vocabularyEditBlock ?? vocabularyBlock ?? (unsupportedLanguage ? "선택한 엔진이 지원하는 음성 언어를 선택하거나 AUTO로 변경하세요." : null) ?? cloudBlockReason ?? diarizationBlock;
+  const sharedRuntimeIssue = health ? analysisBlockReason(health, false, asr.provider, localAsrEngine, cohereModel) : null;
+  const asrName = asr.provider !== "local" ? providerName(asr.provider)
+    : localAsrEngine === "cohere" ? (cohereModel === "nano" ? "Transcribe 2 Nano" : "Transcribe 2")
+    : localAsrEngine === "qwen" ? "Qwen3-ASR" : "Whisper";
   const running = job?.status === "running" || job?.status === "queued";
   useEffect(() => {
     let alive = true;
@@ -234,6 +242,7 @@ export function AnalysisDialog({
           device,
           diarization: diarization && !isolatedTracks,
           localAsrEngine, qwenModel,
+          ...(cohereLocal ? { cohereModel } : {}),
           diarizationProvider: cloudDiarization ? "deepgram" : "nemotron",
           diarizationConsent: cloudDiarization && diarizationConsent,
           ...cloudAsrRequestFields(asr, credential.configured, cloudConsent),
@@ -291,7 +300,7 @@ export function AnalysisDialog({
         <>
           <div className="analysis-preset" role="status">
             <strong>{defaultEngines ? t("기본 분석 · Whisper + Nemotron") : t("사용자 지정 분석")}</strong>
-            <p>{defaultEngines ? t("Whisper가 음성을 글로 바꾸고, Nemotron이 말한 사람을 구분합니다. 이 기기에서 실행하며 API 키가 필요 없습니다.") : `${asr.provider === "local" ? localAsrEngine === "whisper" ? "Whisper" : "Qwen3-ASR" : providerName(asr.provider)} · ${isolatedTracks ? t("분리된 화자 트랙") : diarization ? diarizationProvider === "nemotron" ? "Nemotron" : "Deepgram" : t("전사만 생성 · 인물은 직접 지정")}`}</p>
+            <p>{defaultEngines ? t("Whisper가 음성을 글로 바꾸고, Nemotron이 말한 사람을 구분합니다. 이 기기에서 실행하며 API 키가 필요 없습니다.") : `${asrName} · ${isolatedTracks ? t("분리된 화자 트랙") : diarization ? diarizationProvider === "nemotron" ? "Nemotron" : "Deepgram" : t("전사만 생성 · 인물은 직접 지정")}`}</p>
             {!defaultEngines && <button disabled={starting || vstState.busy} onClick={restoreDefaultEngines}>{t("기본 조합으로 되돌리기")}</button>}
           </div>
           <div className="analysis-language" data-language-mode={automaticLanguage ? "auto" : "fixed"}>
@@ -320,7 +329,7 @@ export function AnalysisDialog({
               <span className="analysis-language-separation">{t("앱 화면 언어와는 별개입니다.")}</span>
             </p>
           </div>
-          <VocabularyEditor key={project.id} terms={project.vocabulary ?? []} selection={asr}
+          <VocabularyEditor key={project.id} terms={project.vocabulary ?? []} selection={asr} cohereLocal={cohereLocal}
             disabled={starting || vstState.busy} onDirtyChange={setVocabularyDirty}
             onSave={onVocabularySave ? terms => { setCloudConsent(false); onVocabularySave(terms); } : undefined}/>
           {vocabularyEditBlock && <p className="info-box" role="status">{t(vocabularyEditBlock)}</p>}
@@ -341,7 +350,7 @@ export function AnalysisDialog({
           <details className="analysis-advanced" open={advancedOpen} onToggle={event => setAdvancedOpen(event.currentTarget.open)}>
             <summary>{t("고급 설정 (Advanced)")}<small>{t("모델 · 로컬/유료 API · 오디오 처리")}</small></summary>
             <p>{t("기본은 로컬 Whisper + Nemotron입니다. 다른 엔진이 필요한 경우에만 아래 설정을 변경하세요.")}</p>
-            <CloudAsrSettings selection={asr} onChange={changeAsr} consent={cloudConsent} onConsent={setCloudConsent}
+            <CloudAsrSettings selection={asr} onChange={changeAsr} consent={cloudConsent} onConsent={setCloudConsent} cohereModels={health?.cohereModels}
               preferences={preferences} onPreferences={updateEnginePreferences}
               disabled={starting || vstState.busy} credentialBusy={credential.busy} onCredentialState={state => { setCredential(state); setCloudConsent(false); }}/>
             {(asr.provider === "local" || localDiarization) && <label>{t("연산 장치")}<select aria-label={t("연산 장치")} disabled={starting || vstState.busy} value={device}

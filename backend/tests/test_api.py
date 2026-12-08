@@ -231,6 +231,8 @@ def test_actual_invalid_media_is_rejected(tmp_path):
 
 @pytest.mark.parametrize("available", [True, False])
 def test_health_reports_runtime_readiness_and_defaults_without_loading_models(tmp_path, monkeypatch, available):
+    from voicesubsep import cohere_local
+
     calls = []
 
     def capability_report():
@@ -242,13 +244,15 @@ def test_health_reports_runtime_readiness_and_defaults_without_loading_models(tm
     gpu = {"available": available, "name": "NVIDIA test GPU", "deviceCount": 1,
            "computeTypes": ["float16"], "reason": None if available else "cuDNN missing"}
     monkeypatch.setitem(sys.modules, "voicesubsep.gpu_runtime", SimpleNamespace(probe_gpu=lambda: gpu))
+    monkeypatch.setattr(cohere_local, "status", lambda: (True, {"nano": True, "full": False}, None))
     with client_for(tmp_path) as client:
         assert calls == []
         assert client.get("/api/ready").json() == {"app": "voicesubsep", "status": "ok"}
         assert calls == []  # Desktop liveness never waits for model imports.
         response = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
         assert response.status_code == 200
-        assert response.json()["engines"] == {"whisper": True, "nemotron": False, "qwen": False}
+        assert response.json()["engines"] == {"whisper": True, "nemotron": False, "qwen": False, "cohere": True}
+        assert response.json()["cohereModels"] == {"nano": True, "full": False}
         assert response.json()["engineIssues"]["nemotron"] == "PyTorch missing"
         assert response.json()["status"] == "ok"
         assert response.json()["app"] == "voicesubsep"

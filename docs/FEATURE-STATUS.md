@@ -1,10 +1,18 @@
 # Feature status / 요청 기능 현황
 
-Scope of the **0.3.6 Windows release**, reviewed on 2026-11-11. Source, package, publication and public-file evidence are recorded in the [release record](releases/v0.3.6.md); local installation is tracked separately. Implemented means a usable code path, not a guarantee of device or recognition quality.
+Scope of the **0.3.7 Windows release**, reviewed on 2026-12-08. See the release record for source, package and publication verification. [0.3.7 release record](releases/v0.3.7.md)
 
-2026-11-11 기준 **0.3.6 Windows 릴리즈** 범위입니다. 소스·패키지·게시·공개 파일 증거는 [릴리즈 기록](releases/v0.3.6.md)에 남깁니다. 로컬 설치는 별도로 구분합니다. 구현은 사용 경로가 있다는 뜻이며 장치·인식 품질 보증이 아닙니다.
+2026-12-08 기준 **0.3.7 Windows 릴리즈** 범위입니다. 소스·패키지·게시 검증은 릴리즈 기록에 남깁니다. [0.3.7 릴리즈 기록](releases/v0.3.7.md)
 
-Version labels preserve historical changes: [0.3.5](releases/v0.3.5.md), [0.3.4](releases/v0.3.4.md), [0.3.3](releases/v0.3.3.md), [0.3.2](releases/v0.3.2.md), [0.3.1](releases/v0.3.1.md). / 버전 표시는 각 시점의 변경을 구분하며 과거 기록을 보존합니다.
+Earlier release records / 이전 릴리즈 기록 · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+
+## 0.3.7 changes / 0.3.7 변경
+
+| Change / 변경 | Source status / 소스 상태 | Actual scope / 실제 범위 |
+| --- | --- | --- |
+| Large video import / 대용량 영상 가져오기 | Electron and FFprobe benchmark / Electron·FFprobe 실측 | The Windows app copies the selected file to its cache and calculates SHA-256 in one read. Median registration time was 4.35 → 0.69 seconds on one Windows PC in three runs per path with a synthetic 512 MiB MP4. / 선택 파일을 한 번 읽어 캐시에 복사하며 SHA-256을 계산합니다. 같은 Windows PC에서 512 MiB 합성 MP4를 각 방식으로 세 번 등록했을 때 중앙값은 4.35초 → 0.69초였습니다. |
+| Demucs vocal enhancement / Demucs 보컬 강화 | Real model and preview checked / 실제 모델·미리듣기 검증 | Optional local preprocessing with original/processed audio comparison. The model takes about 319 MiB and is prepared once. / 선택형 로컬 사전처리이며 원음과 처리음을 비교할 수 있습니다. 약 319 MiB 가중치를 처음 한 번 받습니다. [Demucs setup](VST-CHAIN.md#demucs-보컬-강화) |
+| Cohere Transcribe 2 and Nano / Cohere Transcribe 2·Nano | Real offline inference and mocked cloud transport / 실제 오프라인 추론·API 모의 검사 | Offline file transcription with word timing after separate runtime/model preparation. The optional API mode requires a key and audio-upload consent. / 실행환경과 모델을 준비하면 파일을 오프라인으로 전사하고 단어별 시간을 생성합니다. API 경로는 키와 음성 전송 동의가 필요합니다. [Model setup](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) |
 
 ## 0.3.6 changes / 0.3.6 변경
 

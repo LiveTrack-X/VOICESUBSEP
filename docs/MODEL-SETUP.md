@@ -148,3 +148,18 @@ Whisper에는 이 구간을 `clip_timestamps`로 전달한다. `language=auto`�
 합성 interval 테스트는 화자 연결·겹침 보존·시간 유지·취소를 검증하며 모델 품질을 증명하지 않는다. 작은 FFmpeg fixture는 지연 트랙의 시간과 전역 트랙 선택을 검증한다. 실제 한국어 예능·게임·토론의 누락률, 화자 오류, 수정 시간은 연구 문서의 동일 자료 비교로 검증해야 한다. **v0.1은 겹친 목소리를 분리하거나 누락된 두 번째 대사를 복원하지 않는다.**
 
 Whisper 가중치와 faster-whisper 코드는 각 upstream MIT 조건, Nemotron 가중치는 공식 카드의 OpenMDW-1.1 조건을 따른다. 모델을 앱과 함께 재배포할 때는 실제 포함한 버전의 라이선스를 따로 확인한다.
+
+## Cohere Transcribe 2 로컬 준비
+
+Windows 설치형 사용자는 0.3.7의 **Cohere Offline Setup ZIP**을 내려받아 압축을 풀고, `scripts` 폴더가 보이는 위치에서 PowerShell을 엽니다. 같은 버전의 소스 ZIP이나 로컬 저장소에서도 아래 명령을 실행할 수 있습니다. `uv`가 `PATH`에 등록되어 있어야 합니다. [Cohere 설치 준비 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.7/VOICESUBSEP-0.3.7-Cohere-Offline-Setup.zip) · [0.3.7 소스 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/archive/refs/tags/v0.3.7.zip) · [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-cohere.ps1 -Model nano
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-cohere.ps1 -Model full
+```
+
+Nano와 일반 모델 중 필요한 명령을 실행합니다. 최초 준비에는 인터넷 연결과 별도 Python 실행환경 설치가 필요합니다. 가중치 크기는 Nano 약 0.9 GB, 일반 모델 약 4.3 GB이며 PyTorch를 위한 여유 공간이 추가로 필요합니다. 기본 `-Device auto`는 준비해 둔 장치 설정을 사용하거나 NVIDIA 도구를 감지합니다. CPU 전용은 `-Device cpu`, 호환 NVIDIA GPU는 `-Device cuda`를 지정합니다. [Transformers 5.27.0](https://github.com/huggingface/transformers/releases/tag/v5.27.0)
+
+분석 창을 다시 열고 **고급 설정 → 로컬 GPU/CPU → Cohere Transcribe 2**에서 준비한 모델을 선택합니다. 전사 작업에는 인터넷이나 API 키가 필요 없습니다. 실행환경은 `%LOCALAPPDATA%\VOICESUBSEP\runtime\cohere-transcribe-2`, 가중치는 `%LOCALAPPDATA%\VOICESUBSEP\models\cohere-transcribe-2`에 있습니다. 화자 구분까지 오프라인으로 쓰려면 준비된 로컬 Nemotron을 선택합니다.
+
+로컬 Cohere는 저장된 음성 파일 분석에 적용합니다. 실시간 자막과 겹침 구간 분리의 전사기는 각 기능의 설정을 따릅니다. [모델 카드와 지원 언어](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)

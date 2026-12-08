@@ -1,10 +1,12 @@
-export type CloudAsrProvider = "groq" | "xai" | "gemini";
+export type CloudAsrProvider = "groq" | "xai" | "gemini" | "cohere";
 export type AsrProvider = "local" | CloudAsrProvider;
 export const CLOUD_ASR_MODELS = {
   groq: ["whisper-large-v3-turbo", "whisper-large-v3"],
   xai: ["grok-voice-transcribe-2.0", "grok-voice-transcribe-1.0"],
   gemini: ["gemini-3.5-transcribe"],
+  cohere: ["cohere-transcribe-2.0", "cohere-transcribe-2.0-nano"],
 } as const;
+export const COHERE_ASR_LANGUAGES = ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"] as const;
 export type AsrSelection = { provider: "local" } | { provider: CloudAsrProvider; model: string };
 export function defaultAsrSelection(provider: AsrProvider = "local"): AsrSelection {
   return provider === "local" ? { provider } : { provider, model: CLOUD_ASR_MODELS[provider][0] };

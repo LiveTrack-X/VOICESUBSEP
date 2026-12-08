@@ -53,18 +53,22 @@ test('missing and same-size modified originals never fall back to an old cache',
   assert.equal((await f.service.restore(f.request)).status, 'missing');
 });
 
-test('an evicted cache is recreated with a bounded streamed multipart upload and final hash verification', async t => {
+test('an evicted cache is recreated with a raw stream and the expected identity', async t => {
   let uploaded;
   const f = await fixture(t, async (url, options) => {
     if (options.method !== 'POST') return new Response('', { status: 404 });
     assert.equal(url, 'http://127.0.0.1:12345/api/media');
     assert.equal(options.headers.Origin, 'voicesubsep://app');
+    assert.equal(options.headers['Content-Type'], 'application/octet-stream');
+    assert.equal(options.headers['X-Media-Name'], 'original.wav');
+    assert.equal(options.headers['X-Media-Size'], String(expected.bytes));
+    assert.equal(options.headers['X-Media-SHA256'], expected.sha256);
     assert.equal(options.redirect, 'error'); assert.equal(options.duplex, 'half');
     assert.equal(typeof options.body[Symbol.asyncIterator], 'function');
     const parts = []; for await (const part of options.body) parts.push(part);
     uploaded = Buffer.concat(parts);
     assert.equal(uploaded.length, Number(options.headers['Content-Length']));
-    assert.ok(uploaded.includes(body)); return Response.json(info(newId));
+    assert.deepEqual(uploaded, body); return Response.json(info(newId));
   });
   await f.service.register(f.registration);
   assert.equal((await f.service.restore(f.request)).media.id, newId);
@@ -129,7 +133,7 @@ test('a non-loopback backend cannot receive the remembered original', async t =>
 
 test('preload uses the real selected File path and ignores arbitrary JSON path injection', async () => {
   const calls = []; let bridge;
-  const selectedFile = {};
+  const selectedFile = { size: 1234, lastModified: 13579 };
   const electron = {
     contextBridge: { exposeInMainWorld: (_name, value) => { bridge = value; } },
     ipcRenderer: { invoke: (...args) => { calls.push(args); return Promise.resolve({ remembered: true }); } },
@@ -142,4 +146,11 @@ test('preload uses the real selected File path and ignores arbitrary JSON path i
   assert.equal(calls.length, 1);
   await bridge.restoreMedia({ projectId: 'p', identity: expected, operationId: 'o', path: 'C:\\private\\secret.txt' });
   assert.equal(calls[1][1].path, undefined);
+  await bridge.importMedia(selectedFile, { path: 'C:\\private\\secret.txt' });
+  assert.equal(calls[2][0], 'desktop:import-media');
+  assert.equal(calls[2][1].path, 'C:\\chosen\\original.wav');
+  assert.equal(calls[2][1].size, selectedFile.size);
+  assert.equal(calls[2][1].lastModified, selectedFile.lastModified);
+  assert.equal(await bridge.importMedia({ path: 'C:\\private\\secret.txt' }), null);
+  assert.equal(calls.length, 3);
 });

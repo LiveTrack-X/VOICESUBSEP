@@ -9,10 +9,11 @@ import mimetypes
 import hashlib
 import json
 import os
+import secrets
 import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Any, Callable, Literal
+from typing import Annotated, Any, Awaitable, Callable, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path as ApiPath, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -25,14 +26,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .diagnostics import Diagnostics
 from .cloud_credentials import ProviderCredentials
-from .cloud_asr import ASR_MODELS
+from .cloud_asr import ASR_MODELS, COHERE_LANGUAGES
 from .audio_mix_api import AudioMixJobManager, register_audio_mixing_routes
 from .jobs import Analyzer, JobManager
 from .live import LiveManager
 from .live_api import register_live_routes
 from .media import MEDIA_EXTENSIONS, clean_name, probe_media
 from .media_cache import MediaCache
-from .media_upload import uploaded_media
+from .media_upload import RawMediaUpload, copy_desktop_media, uploaded_media
 from .waveform import Waveforms
 from .render_jobs import Renderer, RenderJobManager
 from .rendering import validate_request as validate_render_request
@@ -51,7 +52,7 @@ Identifier = Annotated[str, ApiPath(pattern=ID_PATTERN)]
 
 
 class RequestSizeLimit:
-    """Bound control requests; media files stream through the multipart spool."""
+    """Bound control requests while media files stream separately."""
 
     def __init__(self, app):
         self.app = app
@@ -59,8 +60,8 @@ class RequestSizeLimit:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope.get("method") not in {"POST", "PUT", "PATCH"}:
             return await self.app(scope, receive, send)
-        # Source files have no app-defined byte ceiling. Starlette still spools
-        # file parts to disk and retains its separate field/count protections.
+        # Source files have no app-defined size ceiling. Media intake validates
+        # streamed sizes and retains the multipart field/count protections.
         if scope.get("path") == "/api/media":
             return await self.app(scope, receive, send)
         path = scope.get("path")
@@ -135,11 +136,12 @@ class JobRequest(BaseModel):
     projectId: str | None = Field(default=None, min_length=1, max_length=128)
     projectName: str = Field(default="", max_length=200)
     trackSpeakers: list[TrackSpeaker] | None = Field(default=None, min_length=1, max_length=8)
-    asrProvider: Literal["local", "groq", "xai", "gemini"] = "local"
+    asrProvider: Literal["local", "groq", "xai", "gemini", "cohere"] = "local"
     providerModel: str | None = Field(default=None, max_length=80)
     cloudConsent: bool = False
-    localAsrEngine: Literal["whisper", "qwen"] = "whisper"
+    localAsrEngine: Literal["whisper", "qwen", "cohere"] = "whisper"
     qwenModel: Literal["0.6b", "1.7b"] = "1.7b"
+    cohereModel: Literal["nano", "full"] = "nano"
     diarizationProvider: Literal["nemotron", "deepgram"] = "nemotron"
     diarizationConsent: bool = False
     vocabulary: list[str] = Field(default_factory=list, max_length=50)
@@ -165,10 +167,14 @@ class JobRequest(BaseModel):
                 raise ValueError("Groq requires AUTO or a two-letter language code.")
             if self.asrProvider == "gemini" and self.language not in {"auto", "ko", "en", "ja", "zh", "es"}:
                 raise ValueError("Gemini language hints support AUTO, Korean, English, Japanese, Chinese or Spanish.")
+            if self.asrProvider == "cohere" and self.language not in COHERE_LANGUAGES:
+                raise ValueError("Choose a language supported by Cohere Transcribe 2 or AUTO.")
         elif self.providerModel is not None:
             raise ValueError("A cloud model cannot be used with local analysis.")
         if self.asrProvider == "local" and self.localAsrEngine == "qwen" and self.language not in {"auto", "zh", "en", "yue", "fr", "de", "it", "ja", "ko", "pt", "ru", "es"}:
             raise ValueError("Choose a language supported by Qwen word alignment, or AUTO.")
+        if self.asrProvider == "local" and self.localAsrEngine == "cohere" and self.language not in COHERE_LANGUAGES:
+            raise ValueError("Choose a language supported by Cohere Transcribe 2 or AUTO.")
         if self.diarization and self.diarizationProvider == "deepgram":
             from .cloud_diarization import LANGUAGES
             if self.language != "auto" and self.language not in LANGUAGES:
@@ -197,7 +203,7 @@ class JobRequest(BaseModel):
 
 class ProviderCredentialRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    provider: Literal["groq", "xai", "gemini", "deepgram"]
+    provider: Literal["groq", "xai", "gemini", "cohere", "deepgram"]
     key: str = Field(min_length=12, max_length=512, repr=False)
 
 
@@ -229,6 +235,13 @@ class RenderRequest(BaseModel):
         return value
 
 
+class DesktopMediaImport(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    path: str = Field(min_length=1, max_length=32_767)
+    size: int = Field(ge=0, le=9_007_199_254_740_991)
+    lastModified: int = Field(ge=-8_640_000_000_000_000, le=8_640_000_000_000_000)
+
+
 def create_app(
     *, data_dir: Path | None = None, analyzer: Analyzer | None = None,
     probe: Callable[[Path], dict[str, Any]] | None = None,
@@ -236,12 +249,13 @@ def create_app(
     renderer: Renderer | None = None,
     live_engine_factory: Callable | None = None,
     speech_tool_runner: Callable | None = None,
+    desktop_token: str = "",
 ) -> FastAPI:
     root = data_dir or Path(os.environ.get("VOICESUBSEP_DATA_DIR", str(Path(__file__).resolve().parents[2] / "data")))
     # VOICESUBSEP_MAX_UPLOAD_BYTES is retired and intentionally ignored. Actual
     # filesystem capacity and media validity still constrain source uploads.
     storage = Storage(root)
-    diagnostics = Diagnostics(storage, "0.3.6")
+    diagnostics = Diagnostics(storage, "0.3.7")
     provider_credentials = ProviderCredentials()
     jobs = JobManager(storage, analyzer, diagnostics=diagnostics, provider_credentials=provider_credentials)
     live = LiveManager(storage, live_engine_factory)
@@ -288,7 +302,7 @@ def create_app(
                 provider_credentials.clear()
                 await run_in_threadpool(jobs.stop)
 
-    application = FastAPI(title="VOICESUBSEP", version="0.3.6", lifespan=lifespan)
+    application = FastAPI(title="VOICESUBSEP", version="0.3.7", lifespan=lifespan)
     application.state.storage = storage
     application.state.jobs = jobs
     application.state.live = live
@@ -312,7 +326,8 @@ def create_app(
     application.add_middleware(RequestSizeLimit)
     application.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"])
     application.add_middleware(CORSMiddleware, allow_origins=sorted(origins),
-                               allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "Range"],
+                               allow_methods=["GET", "POST", "DELETE"],
+                               allow_headers=["Content-Type", "Range", "X-Media-Name", "X-Media-Size", "X-Media-SHA256"],
                                expose_headers=["Accept-Ranges", "Content-Range", "Content-Length"])
 
     @application.middleware("http")
@@ -358,7 +373,7 @@ def create_app(
         return provider_credentials.status()
 
     @application.delete("/api/provider-credentials/{provider}")
-    def remove_provider_credential(provider: Literal["groq", "xai", "gemini", "deepgram"]):
+    def remove_provider_credential(provider: Literal["groq", "xai", "gemini", "cohere", "deepgram"]):
         provider_credentials.clear(provider)
         return provider_credentials.status()
 
@@ -412,6 +427,7 @@ def create_app(
     @application.get("/api/health")
     def health():
         from .gpu_runtime import probe_gpu
+        from .cohere_local import status as cohere_status
 
         gpu = probe_gpu()
         detail = None
@@ -425,10 +441,12 @@ def create_app(
             engines = {"whisper": False, "nemotron": False}
             detail = str(exc)
             issues = {"whisper": detail, "nemotron": detail}
+        cohere_available, cohere_models, cohere_issue = cohere_status()
         result = {"app": "voicesubsep", "status": "ok", "ffmpeg": shutil.which("ffmpeg") is not None,
                   "ffprobe": shutil.which("ffprobe") is not None,
-                  "engines": {"whisper": bool(engines.get("whisper")), "nemotron": bool(engines.get("nemotron")), "qwen": bool(engines.get("qwen"))},
-                  "engineIssues": issues,
+                  "engines": {"whisper": bool(engines.get("whisper")), "nemotron": bool(engines.get("nemotron")),
+                              "qwen": bool(engines.get("qwen")), "cohere": cohere_available},
+                  "engineIssues": {**issues, "cohere": cohere_issue}, "cohereModels": cohere_models,
                   "gpu": gpu,
                   "defaults": {"device": "cuda" if gpu["available"] else "cpu", "whisperModel": "large-v3",
                                "computeType": "float16" if gpu["available"] else "int8"}}
@@ -436,11 +454,10 @@ def create_app(
             result["detail"] = detail
         return result
 
-    @application.post("/api/media", status_code=201)
-    async def upload_media(file: UploadFile = Depends(uploaded_media)):
+    async def save_media(filename: str | None, transfer: Callable[[Path], Awaitable[tuple[int, str]]]):
         folder = None
         try:
-            name = clean_name(file.filename)
+            name = clean_name(filename)
             extension = Path(name).suffix.lower()
             if extension not in MEDIA_EXTENSIONS:
                 raise HTTPException(415, "Choose a supported audio or video file.")
@@ -449,18 +466,12 @@ def create_app(
             folder.mkdir(parents=True, exist_ok=False)
             stored_name = f"source{extension}"
             path = storage.contained(folder / stored_name)
-            total = 0
-            digest = hashlib.sha256()
-            with path.open("xb") as output:
-                while chunk := await file.read(1024 * 1024):
-                    total += len(chunk)
-                    output.write(chunk)
-                    digest.update(chunk)
+            total, sha256 = await transfer(path)
             if total == 0:
                 raise HTTPException(422, "The selected media file is empty.")
             info = await run_in_threadpool(inspect_media, path)
             metadata = {"id": media_id, "name": name, **info, "url": f"/api/media/{media_id}/file",
-                        "storedName": stored_name, "bytes": total, "sha256": digest.hexdigest()}
+                        "storedName": stored_name, "bytes": total, "sha256": sha256}
             metadata = await run_in_threadpool(cache.commit, folder, metadata)
             folder = None
             return metadata
@@ -471,11 +482,50 @@ def create_app(
         except OSError as exc:
             raise HTTPException(507, "The media could not be saved. Check available disk space and data directory permissions.") from exc
         finally:
+            if folder is not None and folder.exists():
+                shutil.rmtree(storage.contained(folder))
+
+    @application.post("/api/media", status_code=201)
+    async def upload_media(file: UploadFile | RawMediaUpload = Depends(uploaded_media)):
+        async def transfer(path: Path) -> tuple[int, str]:
+            total = 0
+            digest = hashlib.sha256()
+            with path.open("xb") as output:
+                while chunk := await file.read(1024 * 1024):
+                    total += len(chunk)
+                    if isinstance(file, RawMediaUpload):
+                        await run_in_threadpool(output.write, chunk)
+                    else:
+                        output.write(chunk)
+                    digest.update(chunk)
+            sha256 = digest.hexdigest()
+            if isinstance(file, RawMediaUpload) and file.expected_sha256 and sha256 != file.expected_sha256:
+                raise HTTPException(409, "Media content changed before it could be connected.")
+            return total, sha256
+
+        try:
+            return await save_media(file.filename, transfer)
+        finally:
+            await file.close()
+
+    if desktop_token:
+        @application.post("/api/desktop/media/import", status_code=201)
+        async def import_desktop_media(request: Request):
+            supplied = request.headers.get("x-voicesubsep-token", "")
+            if not secrets.compare_digest(supplied.encode("utf-8"), desktop_token.encode("utf-8")):
+                raise HTTPException(403, "Desktop session authorization required.")
             try:
-                await file.close()
-            finally:
-                if folder is not None and folder.exists():
-                    shutil.rmtree(storage.contained(folder))
+                selected = DesktopMediaImport.model_validate(await request.json())
+                source = Path(selected.path)
+                if not source.is_absolute():
+                    raise ValueError("Invalid local file selection.")
+            except ValueError:
+                raise HTTPException(422, "Invalid local file selection.") from None
+
+            async def transfer(path: Path) -> tuple[int, str]:
+                return await run_in_threadpool(copy_desktop_media, source, path, selected.size, selected.lastModified)
+
+            return await save_media(source.name, transfer)
 
     @application.get("/api/media/{media_id}/file")
     def media_file(media_id: Identifier):
@@ -521,6 +571,12 @@ def create_app(
             return submit_job(request)
 
     def submit_job(request: JobRequest):
+        if request.asrProvider == "local" and request.localAsrEngine == "cohere":
+            from .cohere_local import require_model
+            try:
+                require_model(request.cohereModel)
+            except RuntimeError as exc:
+                raise HTTPException(422, str(exc)) from None
         if request.diarization and request.diarizationProvider == "deepgram":
             try:
                 provider_credentials.get_provider_key("deepgram")

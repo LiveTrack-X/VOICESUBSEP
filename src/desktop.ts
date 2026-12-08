@@ -9,6 +9,7 @@ export type UpdateStatus = {
 };
 export interface DesktopBridge {
   listFonts?(): Promise<{ available: boolean; fonts: string[]; issue?: string }>;
+  importMedia?(file: File): Promise<{ status: 'ready'; media: import('./api').MediaInfo } | { status: 'error'; httpStatus: number; message: string } | null>;
   rememberMedia?(file: File, request: { projectId: string; identity: import('./mediaIdentity').MediaIdentity; mediaId: string }): Promise<{ remembered: boolean }>;
   restoreMedia?(request: { projectId: string; identity: import('./mediaIdentity').MediaIdentity; operationId: string }): Promise<{ status: 'ready'; media: import('./api').MediaInfo } | { status: 'unremembered' | 'missing' | 'changed' | 'unavailable' | 'cancelled' }>;
   cancelMediaRestore?(operationId: string): Promise<{ cancelled: boolean }>;

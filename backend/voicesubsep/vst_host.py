@@ -275,6 +275,10 @@ def edit_plugin(slot: dict, *, cancelled: Cancelled = lambda: False,
 
 
 def _pcm_wav_info(path: Path) -> dict:
+    return _pcm_wav_layout(path)[0]
+
+
+def _pcm_wav_layout(path: Path) -> tuple[dict, int]:
     """Read only PCM16 WAV/RF64 headers, so a bypass needs no optional runtime."""
     with path.open("rb") as stream:
         header = stream.read(12)
@@ -312,8 +316,8 @@ def _pcm_wav_info(path: Path) -> dict:
                     size = rf64_size
                 if fmt is None or size is None or size <= 0 or size % (fmt["channels"] * 2) or stream.tell() + size > total_bytes:
                     raise ValueError("Invalid or truncated WAV audio data.")
-                return {**fmt, "inputFrames": size // (fmt["channels"] * 2),
-                        "outputFrames": size // (fmt["channels"] * 2)}
+                frames = size // (fmt["channels"] * 2)
+                return {**fmt, "inputFrames": frames, "outputFrames": frames}, stream.tell()
             else:
                 stream.seek(size + size % 2, 1)
     raise ValueError("The source WAV has no supported PCM16 audio data.")

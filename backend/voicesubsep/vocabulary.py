@@ -35,6 +35,6 @@ def vocabulary_for_provider(value, provider: str, model: str | None = None) -> l
     terms = validate_vocabulary(value)
     if provider == "groq" and len(", ".join(terms).encode("utf-8")) > GROQ_MAX_BYTES:
         raise ValueError(GROQ_LIMIT)
-    if provider == "gemini" or provider == "xai" and model != "grok-voice-transcribe-2.0":
+    if provider in {"gemini", "cohere"} or provider == "xai" and model != "grok-voice-transcribe-2.0":
         return []
     return terms

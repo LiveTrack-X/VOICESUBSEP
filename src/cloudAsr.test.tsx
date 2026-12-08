@@ -5,8 +5,9 @@ import { getProviderCredentialStatus, parseProviderCredentialStatus, removeProvi
 import { CloudAsrSettings } from "./components/CloudAsrSettings";
 import { I18nProvider } from "./i18n";
 import { defaultAnalysisPreferences } from "./settings";
+import { analysisBlockReason, type Health } from "./api";
 
-const status = { groq: { configured: true }, xai: { configured: false }, gemini: { configured: false }, deepgram: { configured: false } };
+const status = { groq: { configured: true }, xai: { configured: false }, gemini: { configured: false }, cohere: { configured: false }, deepgram: { configured: false } };
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("cloud ASR request boundaries", () => {
@@ -14,7 +15,7 @@ describe("cloud ASR request boundaries", () => {
     expect(defaultAsrSelection()).toEqual({provider:"local"});
     expect(cloudAsrRequestFields(defaultAsrSelection(), false, false)).toEqual({});
   });
-  it.each(["groq", "xai", "gemini"] as const)("requires an explicit model, session key and current consent for %s", provider => {
+  it.each(["groq", "xai", "gemini", "cohere"] as const)("requires an explicit model, session key and current consent for %s", provider => {
     const selection = defaultAsrSelection(provider);
     expect(cloudAsrBlockReason(selection, true, true, true)).not.toBeNull();
     expect(() => cloudAsrRequestFields(selection, false, true)).toThrow();
@@ -37,6 +38,26 @@ describe("cloud ASR request boundaries", () => {
     expect(html).toContain("grok-voice-transcribe-2.0");
     expect(html).not.toContain('value="whisper-large-v3"');
     expect(html).not.toMatch(/<button\b[^>]*>[^<]*ChatGPT/);
+  });
+  it("shows both Cohere models and consent for audio only", () => {
+    const html = renderToStaticMarkup(<I18nProvider><CloudAsrSettings selection={defaultAsrSelection("cohere")} onChange={()=>{}} consent={false} onConsent={()=>{}} disabled={false} credentialBusy={false} onCredentialState={()=>{}} preferences={defaultAnalysisPreferences()} onPreferences={()=>{}}/></I18nProvider>);
+    expect(html).toContain('value="cohere-transcribe-2.0"');
+    expect(html).toContain('value="cohere-transcribe-2.0-nano"');
+    expect(html).toContain("이번 분석에서 음성을 Cohere로 보내고");
+    expect(html).not.toContain("지원되는 저장 용어");
+  });
+  it("shows offline Cohere choices and gates each model on its own readiness", () => {
+    const health: Health = { status: "ok", ffmpeg: true, ffprobe: true,
+      engines: { whisper: true, nemotron: true, cohere: true }, cohereModels: { nano: true, full: false } };
+    const html = renderToStaticMarkup(<I18nProvider><CloudAsrSettings selection={defaultAsrSelection()} onChange={()=>{}} consent={false} onConsent={()=>{}} disabled={false} credentialBusy={false} onCredentialState={()=>{}}
+      preferences={{...defaultAnalysisPreferences(), localAsrEngine: "cohere", cohereModel: "full"}} cohereModels={health.cohereModels} onPreferences={()=>{}}/></I18nProvider>);
+    expect(html).toContain('value="nano"');
+    expect(html).toContain('value="full" selected');
+    expect(html).toContain("setup-cohere.ps1 -Model full");
+    expect(html).toMatch(/VOICESUBSEP-[\d.]+-Cohere-Offline-Setup\.zip/);
+    expect(html).not.toContain('type="password"');
+    expect(analysisBlockReason(health, false, "local", "cohere", "nano")).toBeNull();
+    expect(analysisBlockReason(health, false, "local", "cohere", "full")).toContain("로컬 Cohere 모델을 준비");
   });
 });
 

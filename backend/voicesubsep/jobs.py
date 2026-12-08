@@ -334,8 +334,11 @@ class JobManager:
                 **({"preprocessing": request["preprocessing"]} if request.get("preprocessing") is not None else {}),
             )
             provider = request.get("asrProvider", "local")
-            if request.get("localAsrEngine", "whisper") != "whisper":
-                options.update(local_asr_engine=request["localAsrEngine"], qwen_model=request.get("qwenModel", "1.7b"))
+            local_engine = request.get("localAsrEngine", "whisper")
+            if provider == "local" and local_engine == "qwen":
+                options.update(local_asr_engine="qwen", qwen_model=request.get("qwenModel", "1.7b"))
+            if provider == "local" and local_engine == "cohere":
+                options.update(local_asr_engine="cohere", cohere_model=request.get("cohereModel", "nano"))
             if request.get("diarization") and request.get("diarizationProvider", "nemotron") == "deepgram":
                 diarization_key = self._diarization_keys.get(job_id)
                 if diarization_key is None:

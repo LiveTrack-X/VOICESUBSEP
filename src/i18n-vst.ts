@@ -1,4 +1,11 @@
 export const vstMessages: Record<string, readonly [string, string, string, string]> = {
+  "로컬 보컬 강화 · Demucs": ["Local vocal enhancement · Demucs", "ローカルボーカル強調 · Demucs", "本地人声增强 · Demucs", "Realce vocal local · Demucs"],
+  "배경 음악에서 보컬을 분리해 분석에 사용합니다. 원본과 처리음을 먼저 비교하세요.": ["Separate vocals from background music for analysis. Compare the original and processed audio first.", "背景音楽からボーカルを分離して解析に使用します。先に元音声と処理音を比較してください。", "从背景音乐中分离人声用于分析。请先对比原声和处理后的音频。", "Separa la voz de la música de fondo para el análisis. Compara primero el audio original y el procesado."],
+  "Demucs 모델 받기 ({size} MiB)": ["Download Demucs model ({size} MiB)", "Demucsモデルをダウンロード ({size} MiB)", "下载 Demucs 模型 ({size} MiB)", "Descargar el modelo Demucs ({size} MiB)"],
+  "Demucs 모델을 준비하고 있습니다…": ["Preparing the Demucs model…", "Demucsモデルを準備しています…", "正在准备 Demucs 模型…", "Preparando el modelo Demucs…"],
+  "Demucs 모델 준비됨": ["Demucs model ready", "Demucsモデルの準備完了", "Demucs 模型已就绪", "Modelo Demucs listo"],
+  "Demucs 실행환경을 사용할 수 없습니다.": ["The Demucs runtime is unavailable.", "Demucsの実行環境を利用できません。", "Demucs 运行环境不可用。", "El entorno de Demucs no está disponible."],
+  "오디오 사전처리 응답을 확인하지 못했습니다.": ["Could not verify the audio preprocessing response.", "音声前処理の応答を確認できませんでした。", "无法验证音频预处理响应。", "No se pudo verificar la respuesta de preprocesamiento de audio."],
   "45초 안에 플러그인 창이 열리지 않아 종료했습니다. 다시 열어 보세요.": ["The plugin window did not open within 45 seconds and was stopped. Try opening it again.", "45秒以内にプラグイン画面が開かなかったため終了しました。もう一度開いてください。", "插件窗口未在45秒内打开，已停止。请尝试重新打开。", "La ventana del plugin no se abrió en 45 segundos y se detuvo. Intenta abrirla de nuevo."],
   "플러그인 창이 제때 닫히지 않아 종료했습니다. 저장되지 않은 변경은 적용하지 않았습니다.": ["The plugin did not close in time and was stopped. Unsaved changes were not applied.", "プラグイン画面が時間内に閉じなかったため終了しました。未保存の変更は適用していません。", "插件窗口未及时关闭，已停止。未保存的更改未被应用。", "El plugin no se cerró a tiempo y se detuvo. No se aplicaron los cambios sin guardar."],
   "플러그인 준비 중…": ["Preparing plugin…", "プラグインを準備しています…", "正在准备插件…", "Preparando el plugin…"],

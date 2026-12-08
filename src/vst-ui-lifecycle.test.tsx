@@ -201,6 +201,45 @@ describe("native VST window status and commands", () => {
 afterEach(() => { for (const value of hooks.values) value?.cleanup?.(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("VST UI operation ownership", () => {
+  it("unlocks Demucs-only analysis after explicit preparation and previews the selected track", async () => {
+    for (const value of hooks.values) value?.cleanup?.();
+    hooks.values = []; hooks.effects = [];
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: vi.fn() });
+    const unprepared = { engine: "demucs", model: "hdemucs-high-musdb-plus", available: true, ready: false, modelBytes: 334697255 };
+    const prepared = deferred<any>();
+    const normal = mockRequest.getMockImplementation()!;
+    mockRequest.mockImplementation((path, init) => {
+      if (path === "/api/vst/status") return Promise.resolve({ available: false, vocalEnhancement: unprepared } as any);
+      if (path === "/api/vst/demucs/prepare") return prepared.promise;
+      return normal(path, init);
+    });
+    render(); await settle();
+    const check = (label: string) => {
+      const checkbox = nodes(tree).find(node => node.type === "label" && text(node) === label)?.props.children[0];
+      expect(checkbox?.type).toBe("input");
+      checkbox.props.onChange({ target: { checked: true } }); render();
+    };
+    check("오디오 사전처리 사용");
+    check("로컬 보컬 강화 · Demucs");
+    expect(onStateChange.mock.lastCall?.[0].blocked).toBe(true);
+    expect(mockRequest.mock.calls.some(([path]) => path === "/api/vst/demucs/prepare")).toBe(false);
+    click("Demucs 모델 받기");
+    expect(onStateChange.mock.lastCall?.[0].blocked).toBe(true);
+    expect(text(tree)).toContain("Demucs 모델을 준비하고 있습니다…");
+    prepared.resolve({ ...unprepared, ready: true }); await settle();
+    expect(text(tree)).toContain("Demucs 모델 준비됨");
+    expect(onStateChange.mock.lastCall?.[0]).toEqual({ busy: false, blocked: false,
+      preprocessing: { applyTo: "asr", chain: [], vocalEnhancement: { engine: "demucs" } } });
+    audioTrack = 4; render(); await settle();
+    click("원본 / 처리음 비교 생성"); await settle();
+    const preview = mockRequest.mock.calls.find(([path, init]) => path === "/api/vst/previews" && init?.method === "POST");
+    expect(JSON.parse(String(preview?.[1]?.body))).toEqual({ mediaId: "source-a", audioTrack: 4,
+      start: 0, duration: 30, chain: [], vocalEnhancement: { engine: "demucs" } });
+    const saves = vi.mocked(localStorage.setItem).mock.calls.filter(([key]) => key === VST_STORAGE_KEY);
+    expect(JSON.parse(String(saves.at(-1)?.[1]))).toEqual({ version: 1, enabled: true,
+      applyTo: "asr", chain: [], vocalEnhancement: { engine: "demucs" } });
+  });
+
   it.each(["source", "track"])("releases the preview guard after %s changes so native opening is not silently ignored", async changed => {
     click("원본 / 처리음 비교 생성"); await settle();
     if (changed === "source") media = { ...media, id: "source-b" }; else audioTrack = 1;

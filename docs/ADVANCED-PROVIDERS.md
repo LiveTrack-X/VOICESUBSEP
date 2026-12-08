@@ -6,10 +6,18 @@ Local processing remains the default. Speech recognition and speaker diarization
 
 | Stage / 단계 | Default / 기본 | Optional / 선택 |
 | --- | --- | --- |
-| Speech recognition / 음성 인식 | Local faster-whisper / 로컬 faster-whisper | Groq Whisper large-v3 or turbo; xAI Grok Voice Transcribe; Gemini 3.5 Transcribe / Groq Whisper large-v3·turbo, xAI Grok Voice Transcribe, Gemini 3.5 Transcribe |
+| Speech recognition / 음성 인식 | Local faster-whisper / 로컬 faster-whisper | Groq Whisper, xAI Grok Voice Transcribe, Gemini 3.5 Transcribe, and Cohere Transcribe 2 or Nano (local or API) / Groq Whisper, xAI Grok Voice Transcribe, Gemini 3.5 Transcribe, Cohere Transcribe 2·Nano(로컬 또는 API) |
 | Speaker activity / 화자 구분 | Local NVIDIA Nemotron when enabled / 사용 시 로컬 NVIDIA Nemotron | Disable automatic diarization and assign names manually / 자동 구분을 끄고 수동 인물 배정 |
 
 ## Connect and run / 연결과 실행
+
+### Cohere Transcribe 2 · 로컬과 API
+
+**로컬 GPU/CPU → Cohere Transcribe 2**에서 Nano(가중치 약 0.9 GB) 또는 일반 모델(약 4.3 GB)을 선택합니다. [준비 절차](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비)를 한 번 실행하면 이후 파일 전사는 인터넷 연결이나 API 키 없이 이 기기에서 처리합니다.
+
+**Cohere API → Transcribe 2 또는 Transcribe 2 Nano**는 별도 선택입니다. 제공자의 API 키를 등록하고, 분석마다 음성 전송과 과금 가능성에 동의합니다. 앱은 선택 트랙에서 추출한 음성을 요청당 25 MB 한도 안으로 나눠 보내고 응답의 단어별 시간을 원본 시간으로 환산합니다. [Cohere API 문서](https://docs.cohere.com/v2/docs/transcribe)
+
+두 방식 모두 한국어와 자동 언어 감지를 지원합니다. 인물별 자막을 만들 때는 화자 구분을 별도로 선택합니다. 프로젝트 사전은 저장할 수 있으며 Cohere 전사에는 용어 힌트를 적용할 수 없습니다. [공식 모델 카드](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
 
 Open advanced settings in the relevant speech analysis dialog. Select a provider and a supported model, enter that provider's API key, and keep it for this session. A configured key only means the app has it in memory; it does not prove account credit or model access. Review the external transmission notice before starting. Audio recognition sends the selected audio; document export makes no AI request. Requests remain separate, and failed cloud requests do not silently switch provider or start paid retries.
 

@@ -283,6 +283,10 @@ for path in models.iterdir():
         '--add-binary', ($ffmpegExe + ';tools'), '--add-binary', ($ffprobeExe + ';tools'))
     if (-not $ReuseBuildCache) { $arguments += '--clean' }
     $arguments += @('--hidden-import', 'voicesubsep.vst_worker')
+    # External Cohere interpreter runs the same standalone worker source; the
+    # optional model dependencies and weights stay outside the frozen backend.
+    $cohereWorker = Join-Path $projectRoot 'backend/voicesubsep/cohere_local_worker.py'
+    $arguments += @('--add-data', ($cohereWorker + ';voicesubsep'))
     if ($includeVstRuntime) {
         # The package loads native extensions and accompanying Windows DLLs.
         $arguments += @('--collect-all', 'pedalboard', '--hidden-import', 'pedalboard_native', '--copy-metadata', 'pedalboard')

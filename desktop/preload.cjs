@@ -4,6 +4,11 @@ contextBridge.exposeInMainWorld('voicesubsepDesktop', Object.freeze({
   appVersion: () => ipcRenderer.invoke('desktop:version'),
   listFonts: () => ipcRenderer.invoke('desktop:list-fonts'),
   saveDocumentPdf: request => ipcRenderer.invoke('desktop:save-document-pdf', request),
+  importMedia: file => {
+    const filePath = webUtils.getPathForFile(file);
+    if (!filePath) return Promise.resolve(null);
+    return ipcRenderer.invoke('desktop:import-media', { path: filePath, size: file.size, lastModified: file.lastModified });
+  },
   rememberMedia: (file, request) => {
     // Never accept a filesystem path from renderer JSON or expose it back.
     const filePath = webUtils.getPathForFile(file);

@@ -1,10 +1,12 @@
 # Documentation / 문서 안내
 
-Start with the [0.3.6 release record](releases/v0.3.6.md) for the current Windows release, assets and verification. Local installation and device/recognition quality are separate evidence.
+The current Windows version, download and validation status are in the [0.3.7 release record](releases/v0.3.7.md).
 
-[0.3.6 릴리즈 기록](releases/v0.3.6.md)에서 현재 Windows 릴리즈·설치 파일·검증을 확인하세요. 로컬 설치 및 장치·인식 품질은 별도로 구분합니다.
+현재 Windows 버전, 설치 파일과 검증 결과는 [0.3.7 릴리즈 기록](releases/v0.3.7.md)을 확인하세요.
 
-**New in 0.3.6 / 새 기능:** subtitle fonts, outlines/shadows, anchored 64× zoom, flexible split/merge, project vocabulary, confirmed-voice candidates (beta), and selected-window separation/retranscription (experimental). / 자막 글꼴·획·그림자, 위치 유지 64배 확대, 유연한 나누기·합치기, 프로젝트 사전, 확인한 목소리 후보(베타), 선택 구간 분리·재전사(실험).
+**0.3.7** improves large video import and adds Demucs vocal enhancement and Cohere Transcribe 2/Nano. / 대용량 영상 가져오기를 개선하고 Demucs 보컬 강화와 Cohere Transcribe 2/Nano를 추가했습니다.
+
+**0.3.6** added subtitle styles, anchored 64× zoom, flexible split/merge, project vocabulary and optional speech tools. / 자막 스타일, 위치 유지 64배 확대, 나누기·합치기, 프로젝트 사전과 선택 음성 도구를 추가했습니다. [0.3.6 release record / 릴리즈 기록](releases/v0.3.6.md)
 
 **Historical 0.3.5 / 이전 0.3.5:** evidence-based unassigned-speaker review, safer large-project saves, clearer native VST window states and corrected repository/creator links. Its [release record](releases/v0.3.5.md) is preserved. / 근거 기반 미배정 화자 검토, 대형 프로젝트 저장 보호, VST 창 상태 구분, 저장소·제작자 링크 수정과 [당시 릴리즈 기록](releases/v0.3.5.md)을 보존합니다.
 
@@ -20,7 +22,8 @@ Start with the [0.3.6 release record](releases/v0.3.6.md) for the current Window
 
 | Purpose / 목적 | Document / 문서 |
 | --- | --- |
-| Current 0.3.6 Windows release, installer and verification / 현재 0.3.6 Windows 릴리즈·설치 파일·검증 | [0.3.6 release record / 릴리즈 기록](releases/v0.3.6.md) |
+| Windows 0.3.7 installer and verification / Windows 0.3.7 설치 파일·검증 | [0.3.7 release record / 릴리즈 기록](releases/v0.3.7.md) |
+| 0.3.6 subtitle editor and optional speech tools / 0.3.6 자막 편집·선택 음성 도구 | [0.3.6 release record / 릴리즈 기록](releases/v0.3.6.md) |
 | 0.3.5 speaker review and VST window controls / 0.3.5 화자 검토·VST 창 조작 | [0.3.5 release record / 릴리즈 기록](releases/v0.3.5.md) |
 | 0.3.4 changes, package/public-file checks and installation status / 0.3.4 변경·패키지/공개 파일·설치 상태 | [0.3.4 release record / 릴리즈 기록](releases/v0.3.4.md) |
 | 0.3.3 changes, package/installation checks and publication status / 0.3.3 변경·패키지/설치 검증·게시 상태 | [0.3.3 release record / 릴리즈 기록](releases/v0.3.3.md) |
@@ -36,12 +39,13 @@ Start with the [0.3.6 release record](releases/v0.3.6.md) for the current Window
 | External VST3 chains and latency / 외부 VST3 체인·지연 | [VST chain / VST 체인](VST-CHAIN.md) |
 | 0.3.2 YTT styled CC scope and YouTube verification limits / 0.3.2 YTT 스타일 CC 범위·YouTube 검증 한계 | [YouTube captions / YouTube 자막](YOUTUBE-CAPTIONS.md) |
 | Settings backup and diagnostics / 설정 백업·진단 | [Settings and logs / 설정·로그](SETTINGS-AND-LOGS.md) |
-| Optional Groq/xAI/Gemini speech recognition, keys and transmission / 선택적 Groq·xAI·Gemini 음성 인식·키·전송 | [Advanced providers / 고급 공급자](ADVANCED-PROVIDERS.md) |
+| Optional local and cloud speech recognition, keys and transmission / 선택 로컬·클라우드 음성 인식·키·전송 | [Advanced providers / 고급 공급자](ADVANCED-PROVIDERS.md) |
 | Optional cloud speaker intervals and limits / 선택적 클라우드 화자 구간·한도 | [Deepgram diarization / Deepgram 화자 구분](DEEPGRAM-DIARIZATION.md) |
 
 ## Development and release / 개발·배포
 
-- [0.3.6 release candidate and verification record / 0.3.6 릴리즈 후보·검증 기록](releases/v0.3.6.md)
+- [0.3.7 release and verification record / 0.3.7 릴리즈·검증 기록](releases/v0.3.7.md)
+- [0.3.6 release and verification record / 0.3.6 릴리즈·검증 기록](releases/v0.3.6.md)
 - [0.3.5 release and verification record / 0.3.5 릴리즈·검증 기록](releases/v0.3.5.md)
 - [0.3.4 workspace changes and validation status / 0.3.4 편집 화면 변경·검증 상태](releases/v0.3.4.md)
 - [Speaker review: implemented first scope and future proposals / 미배정 검토: 첫 범위 구현·후속 제안](SPEAKER-ASSIGNMENT-STRATEGY.md)

@@ -666,20 +666,22 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
             recognition_preview: RecognitionPreview | None = None,
             asr_provider: str = "local", provider_model: str | None = None,
             cloud_consent: bool = False, get_provider_key: Callable[[], str] | None = None,
-            local_asr_engine: str = "whisper", qwen_model: str = "1.7b",
+            local_asr_engine: str = "whisper", qwen_model: str = "1.7b", cohere_model: str = "nano",
             diarization_provider: str = "nemotron", diarization_consent: bool = False,
             get_diarization_key: Callable[[], str] | None = None,
             vocabulary: list[str] | None = None) -> dict:
     _checkpoint(cancelled)
     from .vocabulary import validate_vocabulary, vocabulary_for_provider, UNSUPPORTED as VOCABULARY_UNSUPPORTED
     requested_terms = validate_vocabulary([] if vocabulary is None else vocabulary)
-    terms = vocabulary_for_provider(requested_terms, asr_provider, provider_model)
+    is_local_cohere = asr_provider == "local" and local_asr_engine == "cohere"
+    cohere_device = device
+    terms = vocabulary_for_provider(requested_terms, "cohere" if is_local_cohere else asr_provider, provider_model)
     _validate_speaker_boundary_ms(speaker_boundary_ms)
     if mode not in {"standard", "overlap"} or device not in {"cpu", "cuda"}:
         raise RuntimeError("지원하지 않는 분석 모드 또는 장치입니다.")
     if whisper_model not in WHISPER_MODELS or isinstance(speaker_count, bool) or not 1 <= speaker_count <= 4:
         raise RuntimeError("지원하지 않는 Whisper 모델 또는 설정 인원입니다.")
-    if local_asr_engine not in {"whisper", "qwen"} or qwen_model not in {"0.6b", "1.7b"} or diarization_provider not in {"nemotron", "deepgram"}:
+    if local_asr_engine not in {"whisper", "qwen", "cohere"} or qwen_model not in {"0.6b", "1.7b"} or diarization_provider not in {"nemotron", "deepgram"}:
         raise RuntimeError("지원하지 않는 음성 인식 또는 화자 구분 엔진입니다.")
     if diarization and diarization_provider == "deepgram":
         if diarization_consent is not True or get_diarization_key is None:
@@ -710,11 +712,23 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
     if noise_reduction is not None:
         from .noise_reduction import validate_noise_reduction
         noise_reduction = validate_noise_reduction(noise_reduction)
+    vocal_enhancement = preprocessing.get("vocalEnhancement") if preprocessing else None
+    if vocal_enhancement is not None:
+        from .vocal_enhancement import require_model, validate_vocal_enhancement
+        vocal_enhancement = validate_vocal_enhancement(vocal_enhancement)
+        require_model()
     if asr_provider == "local":
         if local_asr_engine == "qwen":
             _qwen_classes()
             from .qwen_asr import alignment_language
             alignment_language(language, allow_auto=True)
+        elif is_local_cohere:
+            from .cloud_asr import COHERE_LANGUAGES
+            from .cohere_local import effective_device, require_model
+            if language not in COHERE_LANGUAGES:
+                raise RuntimeError("Cohere Transcribe 2가 지원하는 언어 또는 자동 감지를 선택하세요.")
+            require_model(cohere_model)
+            cohere_device = effective_device(device)
         else:
             _whisper_class()
     if diarization and diarization_provider == "nemotron":
@@ -734,7 +748,7 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
         asr_path = diarization_path = wav_path
         preprocessing_report = None
         engine_start, diarization_end = 0.10, 0.40
-        if enabled_chain or noise_reduction is not None:
+        if enabled_chain or noise_reduction is not None or vocal_enhancement is not None:
             from .vst_host import VSTCancelled
             from .audio_preprocessing import process_preprocessing
 
@@ -749,9 +763,10 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
                     raw_path, processed_path, enabled_chain, cancelled=cancelled,
                     progress=mapped_progress(0.12, 0.23, 0.0, 1.0),
                     noise_reduction=noise_reduction,
+                    vocal_enhancement=vocal_enhancement, device=device,
                 )
             except VSTCancelled as exc:
-                raise AnalysisCancelled("VST 사전처리 취소 요청을 처리했습니다.") from exc
+                raise AnalysisCancelled("오디오 사전처리 취소 요청을 처리했습니다.") from exc
             _checkpoint(cancelled)
             resample_preprocessing_audio(processed_path, asr_path, cancelled)
             if preprocessing.get("applyTo", "asr") == "both":
@@ -792,6 +807,11 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
                                       device=device, duration=duration, clip_timestamps=clips, progress=asr_progress,
                                       cancelled=cancelled, recognition_preview=recognition_preview,
                                       **({"vocabulary": terms} if terms else {}))
+        elif is_local_cohere:
+            from .cohere_local import transcribe
+
+            records = transcribe(asr_path, model=cohere_model, language=language, device=cohere_device,
+                                 progress=asr_progress, cancelled=cancelled, recognition_preview=recognition_preview)
         elif asr_provider == "local":
             silence_warnings: list[str] = []
             records = _transcribe(asr_path, model_name=whisper_model, language=language, device=device,
@@ -814,8 +834,12 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
         progress("단어·화자 시간 연결 및 검수 표시", 0.96)
         result = build_result(records, diarized, duration=duration, speaker_count=speaker_count, mode=mode,
                               speaker_boundary_ms=speaker_boundary_ms, diarization_provider=diarization_provider, cancelled=cancelled)
-        if asr_provider == "local" and local_asr_engine != "qwen":
+        if asr_provider == "local" and local_asr_engine == "whisper":
             result["warnings"].extend(silence_warnings)
+        if is_local_cohere:
+            result["warnings"].append("로컬 Cohere Transcribe 2에서 선택한 트랙의 음성을 전사했습니다.")
+            if cohere_device != device:
+                result["warnings"].append("로컬 Cohere 실행환경을 CPU용으로 설치했으므로 전사는 CPU에서 실행했습니다.")
         if requested_terms and not terms:
             result["warnings"].append(VOCABULARY_UNSUPPORTED)
         if asr_provider != "local":
@@ -827,9 +851,14 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
             result["warnings"].insert(0, f"선택한 오디오 트랙 #{audio_track}의 {channels}개 채널을 분석용 모노로 변환했습니다. 원본과 다른 트랙은 보존했습니다.")
         if preprocessing_report is not None:
             target = "음성 인식과 화자 구분" if diarization and preprocessing.get("applyTo", "asr") == "both" else "음성 인식"
-            description = "RNNoise 소음 제거" if noise_reduction is not None else ""
+            stages = []
+            if vocal_enhancement is not None:
+                stages.append("Demucs 보컬 강화")
+            if noise_reduction is not None:
+                stages.append("RNNoise 소음 제거")
             if enabled_chain:
-                description += (" 후 " if description else "") + f"VST 체인 {len(enabled_chain)}개"
+                stages.append(f"VST 체인 {len(enabled_chain)}개")
+            description = " 후 ".join(stages)
             result["warnings"].append(f"{description}를 {target}에 적용했습니다. 원본 미디어와 자막 시간 기준은 유지했습니다.")
             if diarization and preprocessing.get("applyTo", "asr") != "both":
                 result["warnings"].append("화자 구분은 처리 전 원본 음성으로 실행했습니다.")

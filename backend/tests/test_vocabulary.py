@@ -80,6 +80,7 @@ def test_direct_analysis_rejects_invalid_terms_before_loading_models(monkeypatch
     ("groq", "whisper", "whisper-large-v3", True),
     ("xai", "whisper", "grok-voice-transcribe-2.0", True),
     ("gemini", "whisper", "gemini-3.5-transcribe", False),
+    ("cohere", "whisper", "cohere-transcribe-2.0", False),
     ("xai", "whisper", "grok-voice-transcribe-1.0", False),
 ])
 def test_analyze_dispatches_hints_only_to_supported_engines(monkeypatch, tmp_path, provider, engine, model, supported):

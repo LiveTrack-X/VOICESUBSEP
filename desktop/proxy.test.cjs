@@ -16,7 +16,7 @@ test('custom protocol blocks requests from another origin before contacting back
 
 test('custom protocol streams its request body and forbids redirect following', async () => {
   const body = new ReadableStream();
-  const headers = new Headers({ 'content-type': 'application/octet-stream' });
+  const headers = new Headers({ 'content-type': 'application/octet-stream', 'X-VoiceSubSep-Token': 'renderer-supplied' });
   let captured;
   const proxy = createProxyHandler('http://127.0.0.1:40000', async (url, options) => { captured = { url, options }; return new Response('ok'); });
   await proxy({ url: 'voicesubsep://app/api/media?lang=ko', initiatorOrigin: 'voicesubsep://app', method: 'POST', body, headers });
@@ -24,6 +24,7 @@ test('custom protocol streams its request body and forbids redirect following', 
   assert.equal(captured.options.body, body);
   assert.equal(captured.options.headers.get('content-type'), headers.get('content-type'));
   assert.equal(captured.options.headers.get('Origin'), 'voicesubsep://app');
+  assert.equal(captured.options.headers.has('X-VoiceSubSep-Token'), false);
   assert.equal(headers.has('Origin'), false);
   assert.equal(captured.options.duplex, 'half');
   assert.equal(captured.options.redirect, 'error');

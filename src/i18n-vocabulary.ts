@@ -1,4 +1,13 @@
 export const vocabularyMessages: Record<string, [string, string, string, string]> = {
+  "로컬 모델": ["Local model", "ローカルモデル", "本地模型", "Modelo local"],
+  "로컬 Cohere 모델": ["Local Cohere model", "ローカル Cohere モデル", "本地 Cohere 模型", "Modelo local de Cohere"],
+  "로컬 모델 준비됨": ["Local model ready", "ローカルモデルの準備完了", "本地模型已就绪", "Modelo local listo"],
+  "Cohere 오프라인 설정 파일 받기": ["Download Cohere offline setup", "Cohereオフライン設定ファイルをダウンロード", "下载 Cohere 离线设置文件", "Descargar la configuración sin conexión de Cohere"],
+  "PowerShell에서 모델을 준비한 뒤 분석 창을 다시 열어 주세요.": ["Prepare the model in PowerShell, then reopen the analysis dialog.", "PowerShellでモデルを準備し、解析ダイアログを開き直してください。", "在 PowerShell 中准备模型，然后重新打开分析窗口。", "Prepara el modelo en PowerShell y vuelve a abrir el diálogo de análisis."],
+  "선택한 로컬 Cohere 모델을 준비한 뒤 분석 창을 다시 열어 주세요.": ["Prepare the selected local Cohere model and reopen the analysis dialog.", "選択したローカル Cohere モデルを準備し、解析ダイアログを開き直してください。", "准备选中的本地 Cohere 模型，然后重新打开分析窗口。", "Prepara el modelo local de Cohere seleccionado y vuelve a abrir el diálogo de análisis."],
+  "모델 준비 후 전사는 이 기기에서 오프라인으로 실행됩니다.": ["After setup, transcription runs offline on this device.", "準備後はこの端末でオフライン文字起こしを実行します。", "准备完成后，转录将在此设备上离线运行。", "Tras la preparación, la transcripción se ejecuta sin conexión en este dispositivo."],
+  "Cohere는 용어 힌트를 지원하지 않습니다. 사전은 이후 분석에 사용할 수 있도록 프로젝트에 보관합니다.": ["Cohere does not use vocabulary hints. The glossary stays in the project for later analyses.", "Cohereは用語ヒントを使用しません。用語辞書は以後の解析用にプロジェクトに保存されます。", "Cohere 不使用术语提示。词表保留在项目中，供后续分析使用。", "Cohere no usa indicaciones de vocabulario. El glosario se conserva en el proyecto para análisis posteriores."],
+  "이번 분석에서 음성을 Cohere로 보내고 해당 API 계정에 사용료가 발생할 수 있음에 동의합니다.": ["I agree to send audio to Cohere for this analysis and understand my API account may be charged.", "今回の解析で音声をCohereに送信し、APIアカウントに利用料が発生する場合があることに同意します。", "我同意为本次分析向 Cohere 发送音频，并知悉 API 账户可能产生费用。", "Acepto enviar audio a Cohere para este análisis y que mi cuenta de API pueda generar cargos."],
   "프로젝트 용어 사전": ["Project vocabulary", "プロジェクト用語辞書", "项目术语词典", "Vocabulario del proyecto"],
   "고유명사·게임 용어 · 한 줄에 하나": ["Names and game terms · one per line", "固有名詞・ゲーム用語 · 1行に1つ", "专有名词与游戏术语 · 每行一个", "Nombres y términos de juegos · uno por línea"],
   "프로젝트에 저장한 용어를 다음 분석의 인식 힌트로 사용합니다. 이미 편집한 자막은 그대로 유지합니다.": ["Saved project terms guide the next analysis. Existing subtitle edits are preserved.", "保存した用語を次の解析の認識ヒントに使います。編集済みの字幕はそのまま保持します。", "已保存的项目术语将为下次分析提供识别提示。已编辑的字幕保持原样。", "Los términos guardados orientan el próximo análisis. Se conservan las ediciones de los subtítulos existentes."],

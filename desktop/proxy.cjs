@@ -12,6 +12,7 @@ function createProxyHandler(origin, fetchRequest) {
     catch { return new Response('Not found', { status: 404 }); }
     // The loopback transport does not add the renderer's custom-scheme Origin.
     // This canonical value is attached only after the initiator and target are validated.
+    headers.delete('X-VoiceSubSep-Token');
     headers.set('Origin', 'voicesubsep://app');
     const response = await fetchRequest(target, { method: request.method, headers, body: request.body, duplex: 'half', redirect: 'error' });
     const responseHeaders = new Headers(response.headers);

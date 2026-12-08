@@ -5,7 +5,7 @@ import re
 import threading
 import uuid
 
-PROVIDERS = ("groq", "xai", "gemini", "deepgram")
+PROVIDERS = ("groq", "xai", "gemini", "cohere", "deepgram")
 
 
 class ProviderCredentials:

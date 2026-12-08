@@ -137,7 +137,11 @@ function validSender(event) {
 function installIpc(updates) {
   const listFonts = createInstalledFontsService();
   const saveDocumentPdf = createDocumentPdfService({ BrowserWindow, session, dialog, getWindow: () => mainWindow });
-  const mediaRelink = createMediaRelinkService({ registryPath: path.join(app.getPath('userData'), 'media-links.json'), getOrigin: () => backendOrigin || uiUrl });
+  const mediaRelink = createMediaRelinkService({
+    registryPath: path.join(app.getPath('userData'), 'media-links.json'),
+    getOrigin: () => backendOrigin || uiUrl,
+    getDesktopToken: () => backendToken,
+  });
   const methods = {
     'desktop:version': () => app.getVersion(),
     'desktop:list-fonts': () => listFonts(),
@@ -146,6 +150,7 @@ function installIpc(updates) {
     'desktop:update-download': () => updates.download(),
     'desktop:update-install': () => updates.install(),
     'desktop:save-document-pdf': request => saveDocumentPdf(request),
+    'desktop:import-media': request => mediaRelink.importSelected(request),
     'desktop:remember-media': request => mediaRelink.register(request),
     'desktop:restore-media': request => mediaRelink.restore(request),
     'desktop:cancel-media-restore': operationId => mediaRelink.cancel(operationId),

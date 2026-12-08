@@ -15,7 +15,7 @@ def create_desktop_app(*, data_dir: Path, web_dir: Path, port: int, token: str,
     from fastapi.staticfiles import StaticFiles
     from voicesubsep.app import create_app
 
-    application = create_app(data_dir=data_dir, allowed_origins={
+    application = create_app(data_dir=data_dir, desktop_token=token, allowed_origins={
         f"http://127.0.0.1:{port}", "voicesubsep://app",
     })
 

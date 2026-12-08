@@ -15,8 +15,9 @@ export type VstSlotRequest = {
 };
 export type VstSlot = VstSlotRequest & { id: string; name: string };
 export type NoiseReduction = { engine: "rnnoise"; mix: number };
-export type VstSettings = { enabled: boolean; applyTo: "asr" | "both"; chain: VstSlot[]; noiseReduction?: NoiseReduction };
-export type VstPreprocessing = { chain: VstSlotRequest[]; applyTo: "asr" | "both"; noiseReduction?: NoiseReduction };
+export type VocalEnhancement = { engine: "demucs" };
+export type VstSettings = { enabled: boolean; applyTo: "asr" | "both"; chain: VstSlot[]; noiseReduction?: NoiseReduction; vocalEnhancement?: VocalEnhancement };
+export type VstPreprocessing = { chain: VstSlotRequest[]; applyTo: "asr" | "both"; noiseReduction?: NoiseReduction; vocalEnhancement?: VocalEnhancement };
 export type VstParameter = {
   key: string;
   label: string;
@@ -44,7 +45,14 @@ export type VstEditor = {
   result?: VstInspection;
   error?: string;
 };
-export type VstStatus = { available: boolean; version: string | null; issue: string | null; noiseReduction?: { engine: "rnnoise"; available: boolean; issue?: string | null } };
+export type VocalEnhancementStatus = VocalEnhancement & {
+  model: "hdemucs-high-musdb-plus";
+  available: boolean;
+  ready: boolean;
+  modelBytes: number;
+  issue?: string | null;
+};
+export type VstStatus = { available: boolean; version: string | null; issue: string | null; noiseReduction?: { engine: "rnnoise"; available: boolean; issue?: string | null }; vocalEnhancement?: VocalEnhancementStatus };
 export type VstPlugins = { plugins: { path: string; name: string }[]; roots: string[] };
 export type VstResidualMeasurement = {
   status: "verified" | "corrected" | "uncertain";
@@ -93,9 +101,12 @@ export function defaultVstSettings(): VstSettings {
 const settingsFailure = (): never => { throw new Error("VST 설정 파일이 올바르지 않거나 지원하지 않는 버전입니다."); };
 const onlyKeys = (data: Record<string, unknown>, keys: string[]) => Object.keys(data).every((key) => keys.includes(key));
 
+const settingsKeys = ["enabled", "applyTo", "chain", "noiseReduction", "vocalEnhancement"];
+
 function checkedSettings(data: unknown): VstSettings {
-  if (!record(data) || !onlyKeys(data, ["enabled", "applyTo", "chain", "noiseReduction"]) || typeof data.enabled !== "boolean" || typeof data.applyTo !== "string" || !["asr", "both"].includes(data.applyTo) || !Array.isArray(data.chain) || data.chain.length > MAX_VST_SLOTS) return settingsFailure();
+  if (!record(data) || !onlyKeys(data, settingsKeys) || typeof data.enabled !== "boolean" || typeof data.applyTo !== "string" || !["asr", "both"].includes(data.applyTo) || !Array.isArray(data.chain) || data.chain.length > MAX_VST_SLOTS) return settingsFailure();
   if (data.noiseReduction !== undefined && (!record(data.noiseReduction) || !onlyKeys(data.noiseReduction, ["engine", "mix"]) || data.noiseReduction.engine !== "rnnoise" || typeof data.noiseReduction.mix !== "number" || !Number.isFinite(data.noiseReduction.mix) || data.noiseReduction.mix < 0 || data.noiseReduction.mix > 1)) return settingsFailure();
+  if (data.vocalEnhancement !== undefined && (!record(data.vocalEnhancement) || !onlyKeys(data.vocalEnhancement, ["engine"]) || data.vocalEnhancement.engine !== "demucs")) return settingsFailure();
   const ids = new Set<string>();
   const chain = data.chain.map((item): VstSlot => {
     if (!record(item) || !onlyKeys(item, ["id", "name", "path", "pluginName", "enabled", "parameters", "state"]) || !safeText(item.id, 128) || !keyValid(item.id) || Object.hasOwn(Object.prototype, item.id) || ids.has(item.id) || !safeText(item.name, 512) || !safeText(item.path, 2048) || !/^[a-z]:[\\/].*\.vst3$/iu.test(item.path) || item.path.split(/[\\/]/u).includes("..") || typeof item.enabled !== "boolean" || (item.pluginName !== undefined && !safeText(item.pluginName, 512)) || !record(item.parameters) || Object.keys(item.parameters).length > 256) return settingsFailure();
@@ -108,7 +119,9 @@ function checkedSettings(data: unknown): VstSettings {
     ids.add(item.id);
     return { id: item.id, name: item.name, path: item.path, enabled: item.enabled, parameters, ...(item.state === undefined ? {} : { state: item.state as string }), ...(item.pluginName === undefined ? {} : { pluginName: item.pluginName as string }) };
   });
-  return { enabled: data.enabled, applyTo: data.applyTo as VstSettings["applyTo"], chain, ...(data.noiseReduction === undefined ? {} : { noiseReduction: { ...(data.noiseReduction as NoiseReduction) } }) };
+  return { enabled: data.enabled, applyTo: data.applyTo as VstSettings["applyTo"], chain,
+    ...(data.noiseReduction === undefined ? {} : { noiseReduction: { ...(data.noiseReduction as NoiseReduction) } }),
+    ...(data.vocalEnhancement === undefined ? {} : { vocalEnhancement: { engine: "demucs" } }) };
 }
 
 function boundedSettingsJson(raw: string): unknown {
@@ -135,7 +148,7 @@ export function parseVstSettings(raw: string | null): VstSettings {
   if (!raw) return defaultVstSettings();
   try {
     const data = boundedSettingsJson(raw);
-    if (!record(data) || data.version !== 1 || !onlyKeys(data, ["version", "enabled", "applyTo", "chain", "noiseReduction"])) return defaultVstSettings();
+    if (!record(data) || data.version !== 1 || !onlyKeys(data, ["version", ...settingsKeys])) return defaultVstSettings();
     const { version: _version, ...settings } = data;
     return checkedSettings(settings);
   } catch { return defaultVstSettings(); }
@@ -155,8 +168,10 @@ export function saveVstSettings(settings: VstSettings): boolean {
 
 /** Native execution receives settings and optional state, never presentation metadata. */
 export function vstRequest(settings: VstSettings): VstPreprocessing | undefined {
-  if (!settings.enabled || (!settings.noiseReduction && !settings.chain.some((slot) => slot.enabled))) return undefined;
-  return { applyTo: settings.applyTo, ...(settings.noiseReduction ? { noiseReduction: { ...settings.noiseReduction } } : {}), chain: settings.chain.map(({ path, pluginName, enabled, parameters, state }) => ({
+  if (!settings.enabled || (!settings.vocalEnhancement && !settings.noiseReduction && !settings.chain.some((slot) => slot.enabled))) return undefined;
+  return { applyTo: settings.applyTo,
+    ...(settings.vocalEnhancement ? { vocalEnhancement: { engine: "demucs" } } : {}),
+    ...(settings.noiseReduction ? { noiseReduction: { ...settings.noiseReduction } } : {}), chain: settings.chain.map(({ path, pluginName, enabled, parameters, state }) => ({
     path, ...(pluginName === undefined ? {} : { pluginName }), enabled, parameters: { ...parameters }, ...(state === undefined ? {} : { state }),
   })) };
 }

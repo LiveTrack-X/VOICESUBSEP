@@ -35,7 +35,7 @@ def reply(provider="groq"):
                 {"type": "word_info", "text": "world", "start_offset": "0.400s", "end_offset": "0.700s"},
             ],
         }]}]}
-    field = "word" if provider == "groq" else "text"
+    field = "word" if provider in {"groq", "cohere"} else "text"
     return {"text": "Hello world.", "words": [
         {field: "Hello", "start": 0.1, "end": 0.3},
         {field: "world.", "start": 0.4, "end": 0.7},
@@ -116,6 +116,51 @@ def test_vocabulary_uses_supported_fields_before_the_file(monkeypatch, tmp_path,
         assert body.count(b'name="keyterm"') == 2
         assert 'name="keyterm"\r\n\r\n젠야타'.encode() in body
     assert body.rfind(b"Content-Disposition") == body.index(b'Content-Disposition: form-data; name="file"')
+
+
+@pytest.mark.parametrize("model,language", [("cohere-transcribe-2.0", "ko"), ("cohere-transcribe-2.0-nano", "auto")])
+def test_cohere_multipart_and_timed_korean_transcript(monkeypatch, tmp_path, model, language):
+    payload = {"duration": 1.0, "language": language, "text": "좋아요, 갑시다!", "segments": [], "words": [
+        {"word": "좋아요,", "start": .1, "end": .3},
+        {"word": "갑시다!", "start": .5, "end": .8},
+    ]}
+    connection, calls = FakeConnection(payload=payload), []
+    monkeypatch.setattr(cloud_asr.http.client, "HTTPSConnection", lambda host, timeout: calls.append((host, timeout)) or connection)
+    audio = wav(tmp_path / "private-source.wav")
+    result = cloud_asr.transcribe_cloud(audio, provider="cohere", model=model, language=language, consent=True,
+                                      get_key=lambda: KEY, progress=lambda *_: None, cancelled=lambda: False,
+                                      vocabulary=["사전에만 보관할 용어"])
+    assert calls == [("api.cohere.com", 30)]
+    assert connection.request == ("POST", "/v2/audio/transcriptions")
+    assert connection.headers["Authorization"] == "Bearer " + KEY
+    body = b"".join(connection.sent)
+    assert int(connection.headers["Content-Length"]) == len(body)
+    assert b"private-source" not in body and KEY.encode() not in body and "사전에만 보관할 용어".encode() not in body
+    assert b'name="model"\r\n\r\n' + model.encode() in body
+    assert b'name="language"\r\n\r\n' + language.encode() in body
+    assert b'name="response_format"\r\n\r\nverbose_json' in body
+    assert body.count(b'timestamp_granularities[]') == 1
+    assert b'name="timestamp_granularities[]"\r\n\r\nword' in body
+    assert body.rfind(b"Content-Disposition") == body.index(b'Content-Disposition: form-data; name="file"; filename="audio.wav"')
+    assert connection.closed
+    assert result == [{"text": "좋아요, 갑시다!", "start": .1, "end": .8, "words": [
+        {"text": "좋아요,", "start": .1, "end": .3}, {"text": " 갑시다!", "start": .5, "end": .8},
+    ]}]
+    with pytest.raises(cloud_asr.CloudASRError, match="유효한 단어별 시간"):
+        cloud_asr.normalize_response({"text": payload["text"]}, "cohere", 1, 12)
+
+
+@pytest.mark.parametrize("override,match", [
+    ({"consent": False}, "동의"), ({"language": "ru"}, "지원하는 언어"),
+    ({"model": "cohere-transcribe-03-2026"}, "지원하지 않는"),
+])
+def test_cohere_rejects_unsupported_options_before_audio_or_network(monkeypatch, tmp_path, override, match):
+    monkeypatch.setattr(cloud_asr.http.client, "HTTPSConnection", lambda *_a, **_kw: pytest.fail("Must not connect"))
+    options = {"provider": "cohere", "model": "cohere-transcribe-2.0", "language": "auto", "consent": True}
+    options.update(override)
+    with pytest.raises(cloud_asr.CloudASRError, match=match):
+        cloud_asr.transcribe_cloud(tmp_path / "absent.wav", **options, get_key=lambda: pytest.fail("Must not read key"),
+                                  progress=lambda *_: None, cancelled=lambda: False)
 
 
 @pytest.mark.parametrize("provider,model", [("gemini", "gemini-3.5-transcribe"), ("xai", "grok-voice-transcribe-1.0")])
@@ -346,7 +391,9 @@ def test_missing_consent_or_wrong_model_never_opens_audio(tmp_path):
             cloud_asr.transcribe_cloud(tmp_path / "missing.wav", **options)
 
 
-@pytest.mark.parametrize("provider,model", [("groq", "whisper-large-v3"), ("gemini", "gemini-3.5-transcribe")])
+@pytest.mark.parametrize("provider,model", [
+    ("groq", "whisper-large-v3"), ("gemini", "gemini-3.5-transcribe"), ("cohere", "cohere-transcribe-2.0-nano"),
+])
 @pytest.mark.parametrize("diarization", [False, True])
 def test_cloud_pipeline_skips_local_whisper_and_preserves_local_diarization(monkeypatch, tmp_path, diarization, provider, model):
     audio = wav(tmp_path / "source.wav")
@@ -364,7 +411,7 @@ def test_cloud_pipeline_skips_local_whisper_and_preserves_local_diarization(monk
     assert bool(result["speakers"]) == diarization
 
 
-@pytest.mark.parametrize("provider", ["groq", "xai", "gemini", "deepgram"])
+@pytest.mark.parametrize("provider", PROVIDERS)
 def test_credentials_endpoints_memory_only_and_generic_validation(tmp_path, provider):
     app = create_app(data_dir=tmp_path / "data")
     with TestClient(app, base_url="http://127.0.0.1:8787") as client:
@@ -386,7 +433,9 @@ def test_credentials_endpoints_memory_only_and_generic_validation(tmp_path, prov
             assert KEY.encode() not in path.read_bytes()
 
 
-@pytest.mark.parametrize("provider,model", [("groq", "whisper-large-v3"), ("gemini", "gemini-3.5-transcribe")])
+@pytest.mark.parametrize("provider,model", [
+    ("groq", "whisper-large-v3"), ("gemini", "gemini-3.5-transcribe"), ("cohere", "cohere-transcribe-2.0"),
+])
 def test_cloud_job_contract_and_key_not_in_job_metadata(tmp_path, provider, model):
     seen = []
     def analyze(path, **kwargs):
@@ -403,6 +452,8 @@ def test_cloud_job_contract_and_key_not_in_job_metadata(tmp_path, provider, mode
         for changes in ({"cloudConsent": False}, {"providerModel": "grok-voice-transcribe-2.0"}, {"asrProvider": "local"},
                         {"trackSpeakers": [{"audioTrack": 0, "speakerId": "a", "name": "A", "color": "#ffffff"}]}):
             assert client.post("/api/jobs", json={**request, **changes}).status_code == 422
+        if provider == "cohere":
+            assert client.post("/api/jobs", json={**request, "language": "ru"}).status_code == 422
         response = client.post("/api/jobs", json=request)
         assert response.status_code == 202
         job_id = response.json()["id"]

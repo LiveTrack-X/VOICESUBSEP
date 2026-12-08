@@ -2,7 +2,6 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { createHash, randomBytes } = require('node:crypto');
-const { Readable } = require('node:stream');
 
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 const MEDIA_ID = /^[a-f0-9]{32}$/;
@@ -38,8 +37,8 @@ async function hashFile(filePath, expected, signal) {
     return same(actual, expected) && before.size === after.size && before.mtimeMs === after.mtimeMs && before.ctimeMs === after.ctimeMs;
   } finally { await handle.close(); }
 }
-async function smallJson(response) {
-  if (!response.ok) throw new Error('Media server unavailable.');
+async function smallJson(response, readError = false) {
+  if (!response.ok && !readError) throw new Error('Media server unavailable.');
   const chunks = []; let bytes = 0;
   for await (const part of response.body) {
     bytes += part.length;
@@ -49,16 +48,18 @@ async function smallJson(response) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 function checkedMedia(value, expected) {
+  const actual = identity(value);
   if (!value || !MEDIA_ID.test(value.id) || value.url !== `/api/media/${value.id}/file` ||
       typeof value.name !== 'string' || value.name.length > 512 || !Number.isFinite(value.duration) || value.duration <= 0 ||
-      !Array.isArray(value.audioTracks) || !same(identity(value), expected)) throw new Error('Invalid media response.');
+      !Array.isArray(value.audioTracks) || actual.bytes !== expected.bytes ||
+      (expected.sha256 !== undefined && actual.sha256 !== expected.sha256)) throw new Error('Invalid media response.');
   return value;
 }
 
-/** Only main-frame IPC callers can invoke this service. register's path is supplied
- * by preload webUtils.getPathForFile, never a renderer-provided JSON path. The
+/** Only main-frame IPC callers can invoke this service. Selected paths come from
+ * preload webUtils.getPathForFile rather than renderer-provided JSON. The
  * registry is private to this installation and is not part of project exports. */
-function createMediaRelinkService({ registryPath, getOrigin, fetchRequest = fetch }) {
+function createMediaRelinkService({ registryPath, getOrigin, getDesktopToken = () => null, fetchRequest = fetch }) {
   const operations = new Map(); let writeQueue = Promise.resolve();
   async function readRegistry() {
     try {
@@ -99,27 +100,42 @@ function createMediaRelinkService({ registryPath, getOrigin, fetchRequest = fetc
     } catch (error) { signal.throwIfAborted(); return null; }
   }
   async function upload(record, signal) {
-    const boundary = `voicesubsep-${randomBytes(18).toString('hex')}`;
-    const fileName = path.basename(record.path).replace(/[\r\n"\\]/g, '_');
-    const prefix = Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${fileName}"\r\nContent-Type: application/octet-stream\r\n\r\n`);
-    const suffix = Buffer.from(`\r\n--${boundary}--\r\n`);
-    // The upload is streamed; the backend's hash verifies the actual copied bytes
-    // even if the path changed after the initial read. Never attach mismatched data.
-    const body = Readable.from((async function* () {
-      yield prefix;
-      const stream = fs.createReadStream(record.path, { signal, highWaterMark: 1024 * 1024 });
-      try { for await (const part of stream) { signal.throwIfAborted(); yield part; } }
-      finally { stream.destroy(); }
-      yield suffix;
-    })());
+    // Verify the copied bytes before publishing a cache record, including a file
+    // that changed after the original-path check.
+    const body = fs.createReadStream(record.path, { signal, highWaterMark: 1024 * 1024 });
     try {
       return checkedMedia(await smallJson(await fetchRequest(`${origin()}/api/media`, {
-        method: 'POST', headers: { ...headers, 'Content-Type': `multipart/form-data; boundary=${boundary}`, 'Content-Length': String(prefix.length + record.identity.bytes + suffix.length) },
+        method: 'POST', headers: {
+          ...headers, 'Content-Type': 'application/octet-stream', 'Content-Length': String(record.identity.bytes),
+          'X-Media-Name': encodeURIComponent(path.basename(record.path)), 'X-Media-Size': String(record.identity.bytes),
+          'X-Media-SHA256': record.identity.sha256,
+        },
         body, duplex: 'half', signal, redirect: 'error',
       })), record.identity);
     } finally { body.destroy(); }
   }
   return {
+    async importSelected(value) {
+      const token = getDesktopToken();
+      if (!token) return null;
+      if (!value || typeof value.path !== 'string' || !path.isAbsolute(value.path) || value.path.length >= 32768 ||
+          !Number.isSafeInteger(value.size) || value.size < 0 || !Number.isSafeInteger(value.lastModified)) {
+        return { status: 'error', httpStatus: 422, message: 'Invalid local file selection.' };
+      }
+      try {
+        const response = await fetchRequest(`${origin()}/api/desktop/media/import`, {
+          method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', 'X-VoiceSubSep-Token': token },
+          body: JSON.stringify({ path: value.path, size: value.size, lastModified: value.lastModified }),
+          redirect: 'error', signal: AbortSignal.timeout(30 * 60_000),
+        });
+        const payload = await smallJson(response, true);
+        if (!response.ok) return { status: 'error', httpStatus: response.status,
+          message: typeof payload.detail === 'string' ? payload.detail : 'Media server unavailable.' };
+        return { status: 'ready', media: checkedMedia(payload, { bytes: value.size }) };
+      } catch {
+        return { status: 'error', httpStatus: 503, message: 'Media server unavailable.' };
+      }
+    },
     async register(value) {
       try {
         const checked = checkRequest(value);

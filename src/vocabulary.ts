@@ -34,6 +34,6 @@ export function vocabularyBlockReason(terms: readonly string[], selection: AsrSe
 }
 
 export function vocabularySupportNotice(terms: readonly string[], selection: AsrSelection): string | null {
-  return terms.length && (selection.provider === "gemini" || selection.provider === "xai" && selection.model !== "grok-voice-transcribe-2.0")
+  return terms.length && (selection.provider === "gemini" || selection.provider === "cohere" || selection.provider === "xai" && selection.model !== "grok-voice-transcribe-2.0")
     ? VOCABULARY_UNSUPPORTED : null;
 }

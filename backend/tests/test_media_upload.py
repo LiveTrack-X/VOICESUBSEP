@@ -4,6 +4,8 @@ import asyncio
 import errno
 import hashlib
 import tempfile
+from contextlib import aclosing
+from urllib.parse import quote
 
 import pytest
 import starlette.formparsers
@@ -40,13 +42,13 @@ def spools(monkeypatch, tmp_path):
         spool.close()
 
 
-def client_for(tmp_path, probe=None):
+def client_for(tmp_path, probe=None, *, desktop_token=""):
     def fake_probe(path):
         assert path.is_file()
         return {"duration": 1.0, "audioTracks": [{"index": 0, "label": "Audio", "channels": 1}]}
 
     return TestClient(
-        create_app(data_dir=tmp_path / "data", probe=probe or fake_probe),
+        create_app(data_dir=tmp_path / "data", probe=probe or fake_probe, desktop_token=desktop_token),
         base_url="http://127.0.0.1:8787",
     )
 
@@ -72,6 +74,92 @@ def request_from(events):
 def assert_closed(spools):
     assert spools, "The test must reach multipart temporary-file allocation."
     assert all(spool.closed for spool in spools)
+
+
+def test_raw_media_writes_and_hashes_without_allocating_a_spool(tmp_path, spools):
+    payload = b"streamed-video" * (256 * 1024)
+    filename = "긴 영상.mp4"
+    with client_for(tmp_path) as client:
+        response = client.post("/api/media", content=payload, headers={
+            "Content-Type": "application/octet-stream", "X-Media-Name": quote(filename),
+            "X-Media-Size": str(len(payload)),
+        })
+        assert response.status_code == 201, response.text
+        result = response.json()
+        assert result["name"] == filename
+        assert result["bytes"] == len(payload)
+        assert result["sha256"] == hashlib.sha256(payload).hexdigest()
+        partial = client.get(result["url"], headers={"Range": "bytes=10-200"})
+        assert partial.status_code == 206 and partial.content == payload[10:201]
+    assert spools == []
+
+
+def test_desktop_import_requires_token_and_copies_the_verified_selection(tmp_path, spools):
+    source = tmp_path / "합성 영상.mp4"
+    payload = b"mock media" * (256 * 1024)
+    source.write_bytes(payload)
+    selected = {"path": str(source), "size": len(payload), "lastModified": source.stat().st_mtime_ns // 1_000_000}
+    route = "/api/desktop/media/import"
+    token = "test-desktop-secret"
+    with client_for(tmp_path, desktop_token=token) as client:
+        assert client.post(route, json=selected).status_code == 403
+        assert client.post(route, json=selected, headers={"X-VoiceSubSep-Token": "wrong"}).status_code == 403
+        headers = {"X-VoiceSubSep-Token": token}
+        assert client.post(route, json={**selected, "path": source.name}, headers=headers).status_code == 422
+        assert client.post(route, json={**selected, "lastModified": selected["lastModified"] - 10}, headers=headers).status_code == 409
+        assert client.get("/api/cache").json()["items"] == []
+        result = client.post(route, json=selected, headers=headers)
+        assert result.status_code == 201, result.text
+        info = result.json()
+        assert info["name"] == source.name and info["bytes"] == len(payload)
+        assert info["sha256"] == hashlib.sha256(payload).hexdigest()
+        assert str(source.parent) not in result.text
+        assert client.get(info["url"], headers={"Range": "bytes=0-31"}).content == payload[:32]
+    assert spools == [] and source.read_bytes() == payload
+
+
+@pytest.mark.parametrize("size,expected_hash,status", [
+    (5, None, 400), (7, None, 400), (6, "0" * 64, 409), (6, "invalid", 400),
+])
+def test_raw_media_size_or_identity_mismatch_cannot_commit(tmp_path, spools, size, expected_hash, status):
+    def reject_probe(_path):
+        pytest.fail("An incomplete or changed file must not reach media inspection.")
+
+    headers = {"Content-Type": "application/octet-stream", "X-Media-Name": "fixture.wav", "X-Media-Size": str(size)}
+    if expected_hash:
+        headers["X-Media-SHA256"] = expected_hash
+    with client_for(tmp_path, reject_probe) as client:
+        response = client.post("/api/media", content=iter([b"sam", b"ple"]), headers=headers)
+        assert response.status_code == status, response.text
+    assert spools == []
+    assert list((tmp_path / "data" / "media").iterdir()) == []
+
+
+def test_raw_media_disconnect_discards_partial_file(tmp_path, spools):
+    app = create_app(data_dir=tmp_path / "data", probe=lambda path: pytest.fail(f"Unexpected media probe: {path.name}"))
+    endpoint = next(route.endpoint for route in app.routes if getattr(route, "path", "") == "/api/media" and "POST" in route.methods)
+    events = iter([
+        {"type": "http.request", "body": b"partial", "more_body": True}, {"type": "http.disconnect"},
+    ])
+
+    async def receive():
+        event = next(events)
+        if event["type"] == "http.disconnect":
+            assert len(list((tmp_path / "data" / "media").glob("*/source.wav"))) == 1
+        return event
+
+    async def simulate():
+        request = Request({"type": "http", "headers": [
+            (b"content-type", b"application/octet-stream"), (b"x-media-name", b"fixture.wav"), (b"x-media-size", b"14"),
+        ]}, receive)
+        async with aclosing(uploaded_media(request)) as upload:
+            with pytest.raises(HTTPException, match="interrupted") as caught:
+                await endpoint(await anext(upload))
+            assert caught.value.status_code == 400
+
+    asyncio.run(simulate())
+    assert spools == []
+    assert list((tmp_path / "data" / "media").iterdir()) == []
 
 
 def test_actual_route_streams_past_spool_threshold_and_closes_tempfile(tmp_path, spools):

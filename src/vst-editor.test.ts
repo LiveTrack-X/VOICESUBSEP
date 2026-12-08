@@ -22,6 +22,14 @@ describe("native VST state preservation", () => {
     expect(parseVstSettings(JSON.stringify({ version: 1, ...settings }))).toEqual(settings);
     expect(vstRequest(restored)?.chain[0]).toEqual({ path: slot.path, pluginName: slot.pluginName, enabled: true, state: slot.state, parameters: { gain: 2 } });
   });
+  it("retains a Demucs-only preprocessing preset with no VST plugin installed", () => {
+    const settings = { ...defaultVstSettings(), enabled: true, vocalEnhancement: { engine: "demucs" as const } };
+    const restored = importVstSettings(serializeVstSettings(settings));
+    expect(restored).toEqual(settings);
+    expect(vstRequest(restored)).toEqual({ applyTo: "asr", chain: [], vocalEnhancement: { engine: "demucs" } });
+    expect(vstRequest({ ...restored, enabled: false })).toBeUndefined();
+    expect(parseVstSettings(JSON.stringify({ version: 1, ...settings, vocalEnhancement: { engine: "other" } }))).toEqual(defaultVstSettings());
+  });
   it("accepts bounded canonical base64, rejects bad padding, whitespace and decoded overflow", () => {
     expect(validVstState("")).toBe(true);
     expect(validVstState(btoa("a".repeat(MAX_VST_STATE_BYTES)))).toBe(true);

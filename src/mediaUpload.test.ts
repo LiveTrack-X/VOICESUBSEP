@@ -27,16 +27,19 @@ describe("media source reuse",()=>{
     expect(fetch.mock.calls.filter(([url])=>url==="/api/media")).toHaveLength(2);
   });
   it("does not preflight cache capacity or reject a file above the former cap",async()=>{
+    const file=new File(["small fixture, no giant allocation"],"큰 녹화.mkv");
+    Object.defineProperty(file,"size",{value:9*1024**3});
     const fetch=vi.fn(async(url:string,options?:RequestInit)=>{
       expect(url).toBe("/api/media");expect(options?.method).toBe("POST");
-      expect(options?.body).toBeInstanceOf(FormData);
+      expect(options?.body).toBe(file);
+      const headers = new Headers(options?.headers);
+      expect(headers.get("Content-Type")).toBe("application/octet-stream");
+      expect(decodeURIComponent(headers.get("X-Media-Name")!)).toBe(file.name);
+      expect(headers.get("X-Media-Size")).toBe(String(file.size));
       return json(info);
     });vi.stubGlobal("fetch",fetch);
-    const file=new File(["small fixture, no giant allocation"],"large-recording.mkv");
-    Object.defineProperty(file,"size",{value:9*1024**3});
     await expect(uploadMedia(file)).resolves.toEqual(info);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect((fetch.mock.calls[0][1]?.body as FormData).get("file")).toBe(file);
   });
   it("can retry a failed upload without a separate cache request",async()=>{
     let failed=true;
@@ -47,6 +50,18 @@ describe("media source reuse",()=>{
     await expect(uploadMedia(file)).rejects.toMatchObject({status:507,message:"Disk full"});
     failed=false;await expect(uploadMedia(file)).resolves.toEqual(info);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("shares native imports and does not repeat a failed native copy through the browser", async () => {
+    const choose = vi.fn().mockResolvedValueOnce({ status: "ready", media: info })
+      .mockResolvedValueOnce({ status: "error", httpStatus: 409, message: "Source changed" });
+    const fetch = vi.fn();
+    vi.stubGlobal("window", { voicesubsepDesktop: { importMedia: choose } });
+    vi.stubGlobal("fetch", fetch);
+    const file = new File(["abc"], "first.wav");
+    await expect(Promise.all([uploadMedia(file), uploadMedia(file)])).resolves.toEqual([info, info]);
+    expect(choose).toHaveBeenCalledTimes(1);
+    await expect(uploadMedia(new File(["abc"], "second.wav"))).rejects.toMatchObject({ status: 409, message: "Source changed" });
+    expect(fetch).not.toHaveBeenCalled();
   });
   it("preserves HTTP status for missing-job recovery",async()=>{
     vi.stubGlobal("fetch",vi.fn(async()=>json({detail:"missing"},404)));
