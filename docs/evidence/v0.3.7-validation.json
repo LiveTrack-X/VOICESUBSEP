@@ -1,0 +1,339 @@
+{
+  "version": "0.3.7",
+  "verifiedAt": "2026-12-08T03:36:11.496320+00:00",
+  "applicationSourceCommit": "caceebe088db8e69b27b3786473a99de7285a053",
+  "tests": {
+    "vitestPassed": 1013,
+    "nodePassed": 88,
+    "backendPassed": 1212,
+    "backendSkipped": 1,
+    "onlineInstallerPassed": 15,
+    "onlineInstallerUiSmokePassed": true,
+    "productionWebBuildPassed": true
+  },
+  "sourceCI": {
+    "commit": "caceebe088db8e69b27b3786473a99de7285a053",
+    "runId": 47978693208,
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/47978693208",
+    "conclusion": "success",
+    "jobs": [
+      "backend",
+      "web",
+      "online-installer"
+    ]
+  },
+  "frozenSource": {
+    "passed": true,
+    "method": "all application PYZ modules plus entry script versus fresh optimize=0 compile; only co_filename normalized recursively",
+    "executableSha256": "ca8cd7b2bf45b1c0a64e62ea3853cfa149f032b35ffd129caef5b411cba461ca",
+    "checkedModules": 53,
+    "originalNoticeFilesHashVerified": 48
+  },
+  "runtime": {
+    "passed": true,
+    "offline": true,
+    "apiVersion": "0.3.7",
+    "executableSha256": "ca8cd7b2bf45b1c0a64e62ea3853cfa149f032b35ffd129caef5b411cba461ca",
+    "hashesStableAcrossExecution": true,
+    "shutdown": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    }
+  },
+  "frozenFeatures": {
+    "passed": true,
+    "exeSha256": "ca8cd7b2bf45b1c0a64e62ea3853cfa149f032b35ffd129caef5b411cba461ca",
+    "offline": true,
+    "fixtureType": "synthetic",
+    "nativeMediaImport": {
+      "bytes": 536905957,
+      "sha256": "efc3ab46a34f314ab8c044cc535224d83558e94d40ffbba383d748438dcc7763",
+      "duration": 3.0,
+      "rangeStatus": 206,
+      "rangeBytes": 64,
+      "registrationSeconds": 1.894,
+      "unauthorizedStatus": 403
+    },
+    "cohereReady": {
+      "nano": true,
+      "full": true
+    },
+    "shutdown": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    },
+    "cohereCuda": {
+      "nanoMixedLanguageWithQuietWindow": {
+        "captionCount": 3,
+        "wordCount": 22,
+        "duration": 67.0,
+        "intervals": [
+          [
+            2.15,
+            6.32
+          ],
+          [
+            60.12,
+            63.47
+          ],
+          [
+            63.48,
+            63.88
+          ]
+        ]
+      },
+      "fullKorean": {
+        "captionCount": 1,
+        "wordCount": 11,
+        "duration": 5.82,
+        "intervals": [
+          [
+            0.08,
+            5.12
+          ]
+        ]
+      }
+    },
+    "demucs": {
+      "model": "hdemucs-high-musdb-plus",
+      "cachedWeightsVerified": true,
+      "changedPreviewPcm": true,
+      "preview": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "inputFrames": 382917,
+        "outputFrames": 382917,
+        "engine": "demucs",
+        "model": "hdemucs-high-musdb-plus",
+        "device": "cpu",
+        "warnings": []
+      },
+      "whisperAnalysis": {
+        "captionCount": 2,
+        "wordCount": 18,
+        "duration": 7.977438,
+        "preprocessing": {
+          "sampleRate": 48000,
+          "channels": 2,
+          "inputFrames": 382917,
+          "outputFrames": 382917,
+          "engine": "demucs",
+          "model": "hdemucs-high-musdb-plus",
+          "device": "cuda",
+          "warnings": []
+        }
+      }
+    },
+    "allSourceHashesUnchanged": true
+  },
+  "package": {
+    "passed": true,
+    "asarSha256": "1c286dc0896019556a3c81456e06aa01f8d2d5de1afcae0b45c31f64312bf1cc",
+    "backendExeSha256": "ca8cd7b2bf45b1c0a64e62ea3853cfa149f032b35ffd129caef5b411cba461ca",
+    "backendFileCount": 4837,
+    "resourceFileCount": 4847,
+    "archiveCrc": {
+      "exitCode": 0,
+      "signal": null,
+      "everythingIsOk": true,
+      "files": 4919,
+      "folders": 782,
+      "uncompressedBytes": 5466355126,
+      "archiveBytes": 2422372174,
+      "trailingBytes": 2519487,
+      "log": "tmp/v0.3.7-archive-crc.log",
+      "warning": "There are data after the end of archive",
+      "warningExplanation": "NSIS payload appends a compressed updater blockmap and four-byte length; account for every trailing byte below.",
+      "embeddedBlockMap": {
+        "compressedBytes": 2519483,
+        "lengthTrailerBytes": 4,
+        "version": "2",
+        "fileEntries": 1,
+        "chunksVerified": 115773,
+        "checksumAlgorithm": "BLAKE2b-144",
+        "allChunkChecksumsPassed": true,
+        "trailingBytesFullyAccountedFor": true
+      }
+    },
+    "artifacts": [
+      {
+        "name": "VOICESUBSEP-0.3.7-Offline-Setup-x64.exe",
+        "bytes": 1045619,
+        "sha256": "7cdf2d2c3058e266e513f7f62767b702ffb90de568a84260f4ae39dd9b837b73"
+      },
+      {
+        "name": "voicesubsep-0.3.7-x64.nsis.7z",
+        "bytes": 2424891661,
+        "sha256": "1638bbc84664296f47123b5c569cc4f31008e6dbebee0d30bb2ad660eb856632"
+      }
+    ],
+    "updateKey": {
+      "type": "ed25519",
+      "publicPem": true,
+      "matchesSource": true,
+      "sha256": "5533b4f74cf193c9e98ae8a13de3482a656fed603fd209684c0d751b25ba56f3"
+    },
+    "archiveFileParity": [
+      {
+        "file": "resources/app.asar",
+        "sha256": "1c286dc0896019556a3c81456e06aa01f8d2d5de1afcae0b45c31f64312bf1cc",
+        "matchesUnpacked": true
+      },
+      {
+        "file": "resources/backend/voicesubsep-server.exe",
+        "sha256": "ca8cd7b2bf45b1c0a64e62ea3853cfa149f032b35ffd129caef5b411cba461ca",
+        "matchesUnpacked": true
+      },
+      {
+        "file": "VOICESUBSEP.exe",
+        "sha256": "c76294df4d0edd1466cde321821c2b862c2bd0f3a18d03914181ce7b7e35d0c2",
+        "matchesUnpacked": true
+      }
+    ]
+  },
+  "desktopUi": {
+    "passed": true,
+    "profileIsolated": true,
+    "profileCleaned": true,
+    "syntheticVideo": true,
+    "fileBytes": 536905957,
+    "method": "Packaged ASAR main/preload, packaged web files and frozen backend under developer Electron with two disposable-profile launches.",
+    "phases": [
+      {
+        "phase": "first",
+        "stages": [
+          "packaged-origin-and-bridge",
+          "native-large-video-import",
+          "packaged-analysis-options"
+        ],
+        "cleanExit": true
+      },
+      {
+        "phase": "restart",
+        "stages": [
+          "packaged-origin-and-bridge",
+          "cached-original-reconnect"
+        ],
+        "cleanExit": true
+      }
+    ]
+  },
+  "cohereOfflineSetup": {
+    "passed": true,
+    "sha256": "8b8a54824be4b64a44442fbd25590fe9d104a5383113afb7c53d515c2ca072d0",
+    "size": 17846,
+    "entries": [
+      "scripts/setup-cohere.ps1",
+      "scripts/prepare-cohere-model.py",
+      "backend/voicesubsep/__init__.py",
+      "backend/voicesubsep/cohere_local.py",
+      "backend/voicesubsep/cohere_local_worker.py",
+      "backend/voicesubsep/cloud_asr.py",
+      "backend/voicesubsep/vocabulary.py",
+      "README.md"
+    ],
+    "isolatedCpu": {
+      "passed": true,
+      "freshSetupZip": true,
+      "device": "cpu",
+      "offline": true,
+      "elapsedSeconds": 10.69,
+      "words": 9,
+      "sourceHashUnchanged": true
+    }
+  },
+  "registrationBenchmark": {
+    "fixtureBytes": 536905957,
+    "fixtureType": "synthetic MP4",
+    "method": "Real Electron and FFprobe, three alternating media registration trials per route on one Windows system; original SHA-256 and Range checked.",
+    "millisecondsByRoute": {
+      "previous": [
+        3547,
+        4348.100000000093,
+        5062.300000000047
+      ],
+      "native": [
+        687.8999999999069,
+        693.6999999999534,
+        728.0999999998603
+      ]
+    },
+    "medianMillisecondsByRoute": {
+      "previous": 4348.100000000093,
+      "native": 693.6999999999534
+    }
+  },
+  "updateManifest": {
+    "signatureVerifiedWithPackagedEd25519PublicKey": true,
+    "reassembledPayloadSha256": "1638bbc84664296f47123b5c569cc4f31008e6dbebee0d30bb2ad660eb856632",
+    "payloadBytes": 2424891661
+  },
+  "releaseAssets": [
+    {
+      "name": "VOICESUBSEP-0.3.7-Offline-Setup-x64.exe",
+      "size": 1045619,
+      "sha256": "7cdf2d2c3058e266e513f7f62767b702ffb90de568a84260f4ae39dd9b837b73"
+    },
+    {
+      "name": "voicesubsep-0.3.7-x64.nsis.7z.part001",
+      "size": 1073741824,
+      "sha256": "086d0dc1c555d858ad6f817922eb8af29759c3637682ee2c71943d6e54ddcdf7"
+    },
+    {
+      "name": "voicesubsep-0.3.7-x64.nsis.7z.part002",
+      "size": 1073741824,
+      "sha256": "b0f76314311687e2b2f8ecdb778fd1564ddc5e5d99adc8e68edb24fbfede1579"
+    },
+    {
+      "name": "voicesubsep-0.3.7-x64.nsis.7z.part003",
+      "size": 277408013,
+      "sha256": "963c8e2470b65b7e404f22f84f64af321bcae4a091d86b71a16e8efd3e01a096"
+    },
+    {
+      "name": "installer-manifest.json",
+      "size": 1008,
+      "sha256": "30fd479742557337b2663423984f2fe5fad5fca508a8d848cc9b13ef2b4cd95f"
+    },
+    {
+      "name": "installer-manifest.sig",
+      "size": 64,
+      "sha256": "00a2b8fcc61579c71242496ad71f10d969621cf982056bd3fb654b1c0da425e8"
+    },
+    {
+      "name": "Assemble-Installer.ps1",
+      "size": 8603,
+      "sha256": "4e5128dc075044d9a4ead79034ad851bcfbfe20a901825d1a234e476e9f8fcdf"
+    },
+    {
+      "name": "VOICESUBSEP-0.3.7-Online-Setup-x64.exe",
+      "size": 166912,
+      "sha256": "3a8302ece4e580148c296afbd1039a763bcd4a21bb23568cc771f384ae320c5c"
+    },
+    {
+      "name": "Online-Setup-SHA256.txt",
+      "size": 105,
+      "sha256": "291808182d150827a980ff66b64e2178c0d9583abca16d4181d8342ff3975372"
+    },
+    {
+      "name": "VOICESUBSEP-0.3.7-Cohere-Offline-Setup.zip",
+      "size": 17846,
+      "sha256": "8b8a54824be4b64a44442fbd25590fe9d104a5383113afb7c53d515c2ca072d0"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 1000,
+      "sha256": "827be0011d99ee02b7739dc4baf22d16bd9f7eed9c8cdd5c010eabfad4a5535d"
+    }
+  ],
+  "verificationBoundaries": [
+    "Cohere API tests used mocked HTTP responses. Offline Cohere and Demucs used real weights and synthetic media.",
+    "Windows setup executables are Authenticode-unsigned. The online setup ran in UI smoke mode. NSIS installation and installed upgrade were not exercised.",
+    "Optional existing WeSpeaker and SepFormer runtime imports passed; those two models did not run inference in this release smoke."
+  ]
+}
