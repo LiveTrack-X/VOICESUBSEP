@@ -7,4 +7,4 @@
 
 같은 요청에서 Cohere Transcribe 2와 Nano를 로컬·API 선택으로 추가했습니다. 로컬은 별도 실행환경과 모델을 준비한 뒤 연결 없이 전사할 수 있습니다. [모델 준비와 사용 조건](ADVANCED-PROVIDERS.md#cohere-transcribe-2--로컬과-api)
 
-상태는 개발 소스 반영입니다. 배포 기록은 버전별 릴리즈 문서에서 관리합니다.
+세 개선 사항은 0.3.7에 배포했습니다. [릴리즈와 검증 기록](releases/v0.3.7.md)

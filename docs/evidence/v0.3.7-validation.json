@@ -335,5 +335,133 @@
     "Cohere API tests used mocked HTTP responses. Offline Cohere and Demucs used real weights and synthetic media.",
     "Windows setup executables are Authenticode-unsigned. The online setup ran in UI smoke mode. NSIS installation and installed upgrade were not exercised.",
     "Optional existing WeSpeaker and SepFormer runtime imports passed; those two models did not run inference in this release smoke."
-  ]
+  ],
+  "releaseCommit": "061c920e9cf55dff8e936546154faf94303b527c",
+  "tag": "v0.3.7",
+  "tagCI": {
+    "commit": "061c920e9cf55dff8e936546154faf94303b527c",
+    "runId": 47980139927,
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/47980139927",
+    "conclusion": "success",
+    "jobs": {
+      "web": "success",
+      "backend": "success",
+      "online-installer": "success"
+    }
+  },
+  "mainCI": {
+    "commit": "061c920e9cf55dff8e936546154faf94303b527c",
+    "runId": 47980348919,
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/47980348919",
+    "conclusion": "success",
+    "jobs": {
+      "online-installer": "success",
+      "backend": "success",
+      "web": "success"
+    }
+  },
+  "publication": {
+    "checkedAt": "2026-12-08T03:40:05.933Z",
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.3.7",
+    "publishedAt": "2026-12-08T03:39:54Z",
+    "targetCommit": "main",
+    "prerelease": false,
+    "assetCount": 11,
+    "allGitHubDigestsMatch": true,
+    "anonymousDownloadsVerified": [
+      "installer-manifest.json",
+      "installer-manifest.sig",
+      "SHA256SUMS.txt",
+      "VOICESUBSEP-0.3.7-Online-Setup-x64.exe"
+    ],
+    "latestDownloadAliasVerified": true,
+    "signatureValid": true,
+    "updaterEvents": [
+      {
+        "version": "0.3.6",
+        "event": "available",
+        "offeredVersion": "0.3.7"
+      },
+      {
+        "version": "0.3.7",
+        "event": "not-available",
+        "offeredVersion": "0.3.7"
+      }
+    ],
+    "downloadedExecutablesExecuted": false,
+    "fullPayloadDownloaded": true,
+    "releaseId": 473201584,
+    "githubLatestVerified": true,
+    "fullPublicVerificationAt": "2026-12-08T03:44:23.828Z",
+    "totalAnonymousDownloadedBytes": 2426132818,
+    "combinedPublicPayloadSha256": "1638bbc84664296f47123b5c569cc4f31008e6dbebee0d30bb2ad660eb856632",
+    "anonymousDownloads": [
+      {
+        "name": "voicesubsep-0.3.7-x64.nsis.7z.part001",
+        "bytes": 1073741824,
+        "digest": "sha256:086d0dc1c555d858ad6f817922eb8af29759c3637682ee2c71943d6e54ddcdf7",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "voicesubsep-0.3.7-x64.nsis.7z.part002",
+        "bytes": 1073741824,
+        "digest": "sha256:b0f76314311687e2b2f8ecdb778fd1564ddc5e5d99adc8e68edb24fbfede1579",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "voicesubsep-0.3.7-x64.nsis.7z.part003",
+        "bytes": 277408013,
+        "digest": "sha256:963c8e2470b65b7e404f22f84f64af321bcae4a091d86b71a16e8efd3e01a096",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "VOICESUBSEP-0.3.7-Offline-Setup-x64.exe",
+        "bytes": 1045619,
+        "digest": "sha256:7cdf2d2c3058e266e513f7f62767b702ffb90de568a84260f4ae39dd9b837b73",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "installer-manifest.json",
+        "bytes": 1008,
+        "digest": "sha256:30fd479742557337b2663423984f2fe5fad5fca508a8d848cc9b13ef2b4cd95f",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "installer-manifest.sig",
+        "bytes": 64,
+        "digest": "sha256:00a2b8fcc61579c71242496ad71f10d969621cf982056bd3fb654b1c0da425e8",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "Assemble-Installer.ps1",
+        "bytes": 8603,
+        "digest": "sha256:4e5128dc075044d9a4ead79034ad851bcfbfe20a901825d1a234e476e9f8fcdf",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "VOICESUBSEP-0.3.7-Online-Setup-x64.exe",
+        "bytes": 166912,
+        "digest": "sha256:3a8302ece4e580148c296afbd1039a763bcd4a21bb23568cc771f384ae320c5c",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "Online-Setup-SHA256.txt",
+        "bytes": 105,
+        "digest": "sha256:291808182d150827a980ff66b64e2178c0d9583abca16d4181d8342ff3975372",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "VOICESUBSEP-0.3.7-Cohere-Offline-Setup.zip",
+        "bytes": 17846,
+        "digest": "sha256:8b8a54824be4b64a44442fbd25590fe9d104a5383113afb7c53d515c2ca072d0",
+        "matchedLocalAndGitHub": true
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 1000,
+        "digest": "sha256:827be0011d99ee02b7739dc4baf22d16bd9f7eed9c8cdd5c010eabfad4a5535d",
+        "matchedLocalAndGitHub": true
+      }
+    ]
+  }
 }
