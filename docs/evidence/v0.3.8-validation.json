@@ -1,0 +1,271 @@
+{
+  "version": "0.3.8",
+  "platform": "Windows x64",
+  "applicationCommit": "f012c248426db8ad78863738d5f0bed267558e4d",
+  "sourceChecks": {
+    "workflow": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/49080660042",
+    "jobsPassed": [
+      "backend",
+      "web",
+      "online-installer"
+    ],
+    "linuxBackend": {
+      "passed": 1229,
+      "skipped": 29
+    },
+    "webTestsPassed": 1074,
+    "desktopTestsPassed": 88,
+    "webProductionBuild": true,
+    "onlineInstallerTestsPassed": 15,
+    "onlineInstallerSmoke": true,
+    "cohereOfflineSetup": {
+      "entriesVerified": 8,
+      "sha256": "eff4aa525b4d8958a545e44fd3da307e170c02d148d22f593b07c49824685d89"
+    },
+    "windowsBackend": {
+      "passed": 1257,
+      "skipped": 1,
+      "skipReason": "Account cannot create symbolic links.",
+      "rerun": "Full suite passed after packaging finished. Previous runs during builds had worker timing failures and an immediate PID liveness assertion."
+    }
+  },
+  "package": {
+    "matchesSourceAndBuild": true,
+    "webFilesChecked": 24,
+    "frozenSource": {
+      "method": "all application PYZ modules plus entry script versus fresh optimize=0 compile; only co_filename normalized recursively",
+      "checkedModules": 56,
+      "passed": true
+    },
+    "offlineStartupAndShutdown": true,
+    "archiveExtractedFiles": [
+      {
+        "file": "resources/app.asar",
+        "sha256": "01e9052bc7f69dd708395d242ae94c7980cafee4ae5638ac8e3b65b265ad0119",
+        "matchesUnpacked": true
+      },
+      {
+        "file": "resources/backend/voicesubsep-server.exe",
+        "sha256": "c95082760fb184b6f8c9fe2103b047dfeabd0b9ffe4e6c775a4be201a4d64a91",
+        "matchesUnpacked": true
+      },
+      {
+        "file": "VOICESUBSEP.exe",
+        "sha256": "a899a78718a516b0c419beec3d98ef2becb50f0beb27c9585b96ec6425289a98",
+        "matchesUnpacked": true
+      }
+    ],
+    "payload": {
+      "name": "voicesubsep-0.3.8-x64.nsis.7z",
+      "size": 2400449263,
+      "sha256": "ae6f224c8914fa43f21a28b0cdaf97b5d9382e49e7399709e4fd605e52e3086d"
+    },
+    "archive": {
+      "files": 4936,
+      "folders": 782,
+      "uncompressedBytes": 5466508814,
+      "archiveBytes": 2397960561,
+      "trailingBytes": 2488702,
+      "embeddedBlockMap": {
+        "compressedBytes": 2488698,
+        "lengthTrailerBytes": 4,
+        "version": "2",
+        "fileEntries": 1,
+        "chunksVerified": 114399,
+        "checksumAlgorithm": "BLAKE2b-144",
+        "allChunkChecksumsPassed": true,
+        "trailingBytesFullyAccountedFor": true
+      }
+    },
+    "manifestSignature": "Ed25519",
+    "authenticodeSigned": false
+  },
+  "isolatedDesktop": {
+    "syntheticVideoBytes": 536905957,
+    "importAndRestart": [
+      {
+        "stage": "native-large-video-import",
+        "duration": 3,
+        "seekedTime": 1.25,
+        "rangeStatus": 206,
+        "tailStatus": 206,
+        "rangeBytesMatch": true,
+        "browserUploadCount": 0
+      },
+      {
+        "stage": "cached-original-reconnect",
+        "duration": 3,
+        "seekedTime": 1.25,
+        "rangeStatus": 206,
+        "tailStatus": 206,
+        "rangeBytesMatch": true,
+        "browserUploadCount": 0
+      }
+    ],
+    "analysisOptions": {
+      "cohereVariants": [
+        "nano",
+        "full"
+      ],
+      "offlineNotice": true,
+      "apiChoice": true,
+      "demucsSelected": true
+    },
+    "sourceSrtKoreanTextAndTimeVerified": true,
+    "videoExportPreflight": true,
+    "cleanExits": 2,
+    "profileCleaned": true
+  },
+  "offlineBackendSyntheticMedia": {
+    "executable": "voicesubsep-server.exe",
+    "status": "passed",
+    "offline": true,
+    "systemPathOnly": true,
+    "backendSha256": "c95082760fb184b6f8c9fe2103b047dfeabd0b9ffe4e6c775a4be201a4d64a91",
+    "indexSha256": "07b2cfaf4e15ddba487a77884f3f7c5d4dcebf71fa20269a7c2a78fb067b9b8d",
+    "version": "0.3.8",
+    "fixtureSha256": "01fc93317a1080afa774f5f13f4122031b5b0ab8dc689893abdabe58917f85ef",
+    "waveform": {
+      "start": 0.25,
+      "duration": 4.0,
+      "points": 256
+    },
+    "preflight": {
+      "duration": 5.319999999999999,
+      "width": 1280,
+      "height": 720,
+      "frameRate": 25.0,
+      "canBurnSubtitles": true,
+      "keepRanges": [
+        {
+          "start": 0.0,
+          "end": 0.96
+        },
+        {
+          "start": 1.44,
+          "end": 5.8
+        }
+      ]
+    },
+    "edited": {
+      "bytes": 404043,
+      "sha256": "d77ae000b8718ca15ef8b2ce69d5f2f221fc73a8e30a3811dd280987eb0fb8d9",
+      "encoder": "libx264"
+    },
+    "outputStreams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1280,
+        "height": 720,
+        "r_frame_rate": "25/1",
+        "start_time": "0.000000",
+        "duration": "5.320000",
+        "nb_frames": "133"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.320000",
+        "nb_frames": "251"
+      }
+    ],
+    "bottom90px": [
+      {
+        "white": 741,
+        "amber": 415
+      },
+      {
+        "white": 3624,
+        "amber": 419
+      },
+      {
+        "white": 0,
+        "amber": 0
+      }
+    ],
+    "selection": {
+      "start": 0.0625,
+      "end": 5.375,
+      "frames": 85000,
+      "sampleRate": 16000,
+      "words": 11,
+      "model": "whisper-tiny",
+      "invalidRangeRejected": true,
+      "sourceClockVerified": true,
+      "sha256": "624ee938da2ec7427d1555612559234dc71d9b3655b01e5e645649fb1331a0cb"
+    },
+    "sourceUnchanged": true,
+    "shutdown": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    }
+  },
+  "releaseAssets": [
+    {
+      "name": "VOICESUBSEP-0.3.8-Offline-Setup-x64.exe",
+      "size": 1045613,
+      "sha256": "ec12d29d62641ecdcf7fe43b4a60519c0bacf82c89c5dd39d2a245aea776175b"
+    },
+    {
+      "name": "voicesubsep-0.3.8-x64.nsis.7z.part001",
+      "size": 1073741824,
+      "sha256": "31fb7e96a6abe7c5f2b33686f2e65e50a00c99904a007013dca0f0fc42c47535"
+    },
+    {
+      "name": "voicesubsep-0.3.8-x64.nsis.7z.part002",
+      "size": 1073741824,
+      "sha256": "6696e6d534147048199fdbff097acfc0a2fbd2bd1651a7a354881821129c40b1"
+    },
+    {
+      "name": "voicesubsep-0.3.8-x64.nsis.7z.part003",
+      "size": 252965615,
+      "sha256": "8df3b5c5003df165ec0982d964b15c983f8bf929016226133c8688f6766d8aee"
+    },
+    {
+      "name": "installer-manifest.json",
+      "size": 1008,
+      "sha256": "fe86c1a01d5a807b1bbebb711f14528a44fe21eba774bd2322eeadc59dba8770"
+    },
+    {
+      "name": "installer-manifest.sig",
+      "size": 64,
+      "sha256": "965d087be9fb7e078a4027ce1dc965f4a9efb6b8d8a96c087b8d5ddaa8bfc1fd"
+    },
+    {
+      "name": "Assemble-Installer.ps1",
+      "size": 8603,
+      "sha256": "4e5128dc075044d9a4ead79034ad851bcfbfe20a901825d1a234e476e9f8fcdf"
+    },
+    {
+      "name": "VOICESUBSEP-0.3.8-Online-Setup-x64.exe",
+      "size": 166912,
+      "sha256": "4e39aab6659b1fbebe825241e2bb6f9c626d3134bb20ae1af3f727fd876a3217"
+    },
+    {
+      "name": "Online-Setup-SHA256.txt",
+      "size": 105,
+      "sha256": "ae21ea17f09ec64dd5a2b2148bacc2b907ffad0db4acbc0f51d0d94675e16169"
+    },
+    {
+      "name": "VOICESUBSEP-0.3.8-Cohere-Offline-Setup.zip",
+      "size": 17846,
+      "sha256": "eff4aa525b4d8958a545e44fd3da307e170c02d148d22f593b07c49824685d89"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 1000,
+      "sha256": "a42527755212722216d87911c499b8f6c83d80ecad781f3fda282e0c3248d244"
+    }
+  ],
+  "scopeLimits": [
+    "No installation over a user profile or post-install restart.",
+    "Synthetic media checks do not measure long 4K performance or transcription accuracy.",
+    "No Premiere import or new Cohere and Demucs inference benchmark."
+  ]
+}
