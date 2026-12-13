@@ -8,6 +8,11 @@ import { vocabularyMessages } from "./i18n-vocabulary";
 import { speechToolsMessages } from "./i18n-speech-tools";
 import { timelineZoomMessages } from "./i18n-timeline-zoom";
 import { captionStyleMessages } from "./i18n-caption-style";
+import { wordEditorMessages } from "./i18n-word-editor";
+import { wordAsrMessages } from "./i18n-word-asr";
+import { wordWaveformMessages } from "./i18n-word-waveform";
+import { timelineWordMessages } from "./i18n-timeline-words";
+import { renderStudioMessages } from "./i18n-render-studio";
 import { I18nContext, type I18nValue } from "./i18n-context";
 
 export const LOCALES = ["ko", "en", "ja", "zh", "es"] as const;
@@ -18,7 +23,12 @@ export const LOCALE_STORAGE_KEY = "voicesubsep-ui-locale";
 export function parseLocale(value: unknown): Locale {
   return LOCALES.includes(value as Locale) ? value as Locale : "ko";
 }
-const catalog = { ...messages, ...extraMessages, ...mediaReconnectMessages, ...speakerReviewMessages, ...captionRestructureMessages, ...vocabularyMessages, ...speechToolsMessages, ...timelineZoomMessages, ...captionStyleMessages };
+const catalog = {
+  ...messages, ...extraMessages, ...mediaReconnectMessages, ...speakerReviewMessages, ...captionRestructureMessages,
+  ...vocabularyMessages, ...speechToolsMessages, ...timelineZoomMessages, ...captionStyleMessages,
+  ...wordEditorMessages, ...wordAsrMessages, ...wordWaveformMessages,
+  ...timelineWordMessages, ...renderStudioMessages,
+};
 export const dictionaries: Record<Locale, Record<string, string>> = Object.fromEntries(
   LOCALES.map((locale, index) => [locale, Object.fromEntries(Object.entries(catalog).map(([key, values]) => [key, index === 0 ? key : values[index - 1]]))]),
 ) as Record<Locale, Record<string, string>>;

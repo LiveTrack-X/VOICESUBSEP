@@ -1,6 +1,7 @@
 import type { Caption, Project } from "./domain";
-import { CAPTION_LIMIT_ERROR, editCaption, MAX_CAPTION_TEXT } from "./editorOperations";
+import { CAPTION_LIMIT_ERROR, editCaption, MAX_CAPTION_TEXT, splitCaptionParts } from "./editorOperations";
 import { MAX_CAPTIONS } from "./domain";
+import { alignedWords, wordsAfterMerge } from "./wordTiming";
 
 export type CaptionEditAction = "splitCursor" | "splitTime" | "mergePrevious" | "mergeNext" | "mergeSelected";
 export type CaptionEditRequest = { action: CaptionEditAction; id?: string };
@@ -18,21 +19,14 @@ export function textBoundaries(text: string): number[] {
     .map(part => part.index).filter(offset => offset > first && offset < last);
 }
 
-/** Only use word times when they still describe the entire, unedited text. */
-function alignedWordBoundaries(caption: Caption): { offset: number; time: number }[] {
-  const words = caption.words;
-  if (!words || words.length < 2) return [];
-  const compact = (text: string) => text.replace(/\s/gu, "");
-  if (compact(caption.text) !== words.map(word => compact(word.text)).join("")) return [];
-  if (words.some((word, index) => !compact(word.text) || !Number.isFinite(word.start) || !Number.isFinite(word.end)
-    || word.start < caption.start || word.end > caption.end || word.start >= word.end
-    || (index > 0 && words[index - 1]!.end > word.start))) return [];
-  const positions: number[] = [];
-  for (let index = 0; index < caption.text.length; index++) if (!/\s/u.test(caption.text[index]!)) positions.push(index + 1);
-  let length = 0;
+function alignedWordBoundaries(caption: Caption) {
+  const words = alignedWords(caption);
+  if (!words) return [];
   return words.slice(0, -1).map((word, index) => {
-    length += compact(word.text).length;
-    return { offset: positions[length - 1]!, time: (word.end + words[index + 1]!.start) / 2 };
+    const next = words[index + 1]!;
+    // Adjacent words can touch at a fractional millisecond.
+    const midpoint = Math.round((word.end + next.start) * 500) / 1000;
+    return { offset: word.to, nextOffset: next.from, time: Math.min(next.start, Math.max(word.end, midpoint)) };
   });
 }
 
@@ -44,8 +38,7 @@ export function planCaptionSplit(caption: Caption, position: SplitPosition): Spl
   if (position.kind === "cursor") {
     offset = position.offset;
     if (!boundaries.includes(offset)) throw new Error("글자 사이에 커서를 놓으세요. 양쪽에 자막 내용이 있어야 합니다.");
-    const compactLeft = caption.text.slice(0, offset).replace(/\s/gu, "");
-    const match = aligned.find(item => caption.text.slice(0, item.offset).replace(/\s/gu, "") === compactLeft);
+    const match = aligned.find(item => offset >= item.offset && offset <= item.nextOffset);
     const all = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(caption.text)];
     time = match?.time ?? caption.start + (caption.end - caption.start) * all.filter(part => part.index < offset).length / all.length;
     timing = match ? "words" : "estimated";
@@ -63,7 +56,7 @@ export function planCaptionSplit(caption: Caption, position: SplitPosition): Spl
     offset = choices.reduce((best, item) => Math.abs(item.time - time) < Math.abs(best.time - time) ? item : best).offset;
     timing = "playhead";
   }
-  time = Math.round(time * 1000) / 1000;
+  if (timing !== "words") time = Math.round(time * 1000) / 1000;
   if (!Number.isFinite(time) || time <= caption.start || time >= caption.end) throw new Error("분할 후 양쪽 자막에 시간이 있어야 합니다.");
   return { source: caption, offset, time, left: caption.text.slice(0, offset), right: caption.text.slice(offset), timing };
 }
@@ -72,10 +65,8 @@ export function applyCaptionSplit(project: Project, plan: SplitPlan, newId: stri
   if (project.captions.find(caption => caption.id === plan.source.id) !== plan.source)
     throw new Error("자막이 변경되었습니다. 편집 창을 다시 열어주세요.");
   if (project.captions.length >= MAX_CAPTIONS) throw new Error(CAPTION_LIMIT_ERROR);
-  return { ...project, captions: project.captions.flatMap(caption => caption !== plan.source ? [caption] : [
-    editCaption(caption, { text: plan.left, end: plan.time }),
-    editCaption(caption, { id: newId, text: plan.right, start: plan.time }),
-  ]) };
+  const parts = splitCaptionParts(plan.source, plan.left, plan.right, plan.time, newId);
+  return { ...project, captions: project.captions.flatMap(caption => caption !== plan.source ? [caption] : parts) };
 }
 
 export function consecutiveCaptions(project: Project, ids: readonly string[]): Caption[] {
@@ -104,7 +95,7 @@ export function planCaptionMerge(project: Project, ids: readonly string[], speak
   const reasons = new Set(sources.flatMap(caption => caption.reasons));
   if (speakerId === null) reasons.add("unassigned"); else reasons.delete("unassigned");
   const result = editCaption(sources[0]!, { text, end, speakerId, reasons: [...reasons] });
-  return { sources, result: { ...result, reviewed: false, words: undefined, speakerEvidence: undefined }, gap, overlap };
+  return { sources, result: { ...result, reviewed: false, words: wordsAfterMerge(sources, result), speakerEvidence: undefined }, gap, overlap };
 }
 
 export function applyCaptionMerge(project: Project, plan: MergePlan): Project {

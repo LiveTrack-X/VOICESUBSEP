@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Scissors, Undo2, Play, Square, Download } from "lucide-react";
 import { formatTime, MAX_CUTS, parseTime, type Caption, type Project } from "../domain";
-import { buildKeepSpans, projectForEditedExport } from "../cuts";
+import { addCut, buildKeepSpans, cutIssues } from "../cuts";
 import { useI18n } from "../i18n";
 import "./cuts-ui.css";
 
@@ -19,18 +19,15 @@ export function CutPanel({project, update, time, selected, preview, previewRange
   const cuts = project.cuts ?? [];
   const spans = useMemo(()=>buildKeepSpans(project.cuts??[], project.duration),[project.cuts,project.duration]);
   const keptDuration = spans.at(-1)?.outputEnd ?? 0;
-  const issues = useMemo(()=>projectForEditedExport(project).issues,[project]);
+  const issues = useMemo(()=>cutIssues(project.captions, project.cuts ?? [], project.duration),[project.captions,project.cuts,project.duration]);
   function parsed(value: string) { try { return parseTime(value); } catch { return NaN; } }
   const from = parsed(start), to = parsed(end);
   const validRange = Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to <= project.duration;
   function exclude() {
-    if (!validRange) { setError(t("원본 길이 안에서 시작보다 늦은 끝 시간을 지정하세요.")); return; }
-    if (cuts.length >= MAX_CUTS) { setError(t("최대 200개 구간까지 제외할 수 있습니다.")); return; }
-    const next = [...cuts, {id: crypto.randomUUID(), start: from, end: to}];
-    const kept = buildKeepSpans(next, project.duration);
-    if (!kept.length) { setError(t("내보낼 구간을 하나 이상 남겨주세요.")); return; }
-    if (kept.length>200) { setError(t("최대 200개 구간까지 제외할 수 있습니다.")); return; }
-    update(p => ({...p, schemaVersion: 2, cuts: next})); setError("");
+    try {
+      update(p => addCut(p, from, to));
+      setError("");
+    } catch (cause) { setError(t((cause as Error).message)); }
   }
   return <details className="cut-panel cut-workspace">
     <summary><Scissors size={16}/><strong>{t("간단한 컷편집")}</strong><span>{t("제외 {count}개",{count:cuts.length})}</span></summary>

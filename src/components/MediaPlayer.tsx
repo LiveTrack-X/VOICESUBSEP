@@ -1,6 +1,7 @@
 import {
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   useId,
@@ -8,6 +9,7 @@ import {
 } from "react";
 import {
   Play,
+  AudioLines,
   Pause,
   SkipBack,
   SkipForward,
@@ -20,15 +22,20 @@ import {
 } from "lucide-react";
 import { formatTime, type Caption, type Speaker } from "../domain";
 import { CaptionOverlay, captionAppearance } from "./CaptionOverlay";
+import { createPlaybackIndex } from "../captionPlayback";
 import { useMediaFullscreen } from "./useMediaFullscreen";
+import { placementCells, useCaptionPlacement, type PositionChange } from "./useCaptionPlacement";
+import "./caption-placement.css";
 import { sourceToOutput, outputToSource, type KeepSpan } from "../cuts";
 import { useI18n } from "../i18n";
+import { useMediaClock } from "../useMediaClock";
 import { parsePreviewLayout, PREVIEW_LAYOUT_KEY } from "../previewLayout";
 import "./media-fullscreen.css";
 
 export type MediaPlayerHandle = {
   preview: (time: number) => void;
-  previewRange: (start: number, end: number) => void;
+  previewRange: (start: number, end: number, repeat?: boolean) => void;
+  stopRange: () => void;
   seek: (time: number) => void;
   toggle: () => void;
 };
@@ -48,6 +55,9 @@ export function MediaPlayer({
   speakers,
   selected,
   keepSpans,
+  highlightWords = false,
+  onRepeat,
+  onPositionChange,
 }: {
   controlRef: RefObject<MediaPlayerHandle | null>;
   source: string | null;
@@ -63,8 +73,13 @@ export function MediaPlayer({
   speakers: Speaker[];
   selected: Caption | undefined;
   keepSpans?: KeepSpan[];
+  highlightWords?: boolean;
+  onRepeat?: (active: boolean) => void;
+  onPositionChange?: PositionChange;
 }) {
   const {t} = useI18n();
+  const clock = useMediaClock(videoRef, time, playing && highlightWords);
+  const overlayTime = keepSpans ? sourceToOutput(clock, keepSpans) : clock;
   const playbackDuration = keepSpans ? (keepSpans.at(-1)?.outputEnd ?? 0) : duration;
   const playbackTime = keepSpans ? (sourceToOutput(time,keepSpans) ?? keepSpans.find(s=>s.sourceStart>time)?.outputStart ?? playbackDuration) : time;
   const [error, setError] = useState("");
@@ -75,18 +90,27 @@ export function MediaPlayer({
     catch { return parsePreviewLayout(null); }
   });
   const previewId = useId();
-  const rangeEnd = useRef<number | null>(null);
-  useEffect(() => { rangeEnd.current = null; }, [source]);
+  const range = useRef<{ start: number; end: number; repeat: boolean } | null>(null);
+  function cancelRange() {
+    if (range.current?.repeat) onRepeat?.(false);
+    range.current = null;
+  }
+  useEffect(() => { cancelRange(); }, [source, keepSpans]);
   useEffect(() => {
     if (!playing) return;
     let frame: number;
     const tick = () => {
       const media = videoRef.current;
-      const end = rangeEnd.current;
-      if (media && end !== null && media.currentTime >= end) {
-        rangeEnd.current = null;
-        media.pause(); media.currentTime = end; setTime(end);
-        return;
+      const segment = range.current;
+      if (media && segment && media.currentTime >= segment.end) {
+        if (segment.repeat) {
+          media.currentTime = segment.start;
+          setTime(segment.start);
+        } else {
+          cancelRange();
+          media.pause(); media.currentTime = segment.end; setTime(segment.end);
+          return;
+        }
       }
       frame = requestAnimationFrame(tick);
     };
@@ -139,13 +163,14 @@ export function MediaPlayer({
       if ((cause as { name?: string }).name === "AbortError") return;
       if (videoRef.current !== media || media.getAttribute("src") !== source)
         return;
+      cancelRange();
       setError(
         t("재생을 시작할 수 없습니다. 재생 버튼으로 다시 시도하거나 H.264 MP4 또는 WAV 파일을 연결하세요."),
       );
     }
   }
   function seek(t: number) {
-    rangeEnd.current = null;
+    cancelRange();
     const media = videoRef.current;
     if (!media || !source) {
       setTime(Math.max(0, t));
@@ -166,12 +191,17 @@ export function MediaPlayer({
   useImperativeHandle(controlRef, () => ({
     seek,
     toggle: () => { void toggle(); },
-    previewRange(start, end) {
+    stopRange() {
+      if (range.current) videoRef.current?.pause();
+      cancelRange();
+    },
+    previewRange(start, end, repeat = false) {
       const media = videoRef.current;
       if (!media || !source || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
       setLoop(false); setError("");
       seek(start);
-      rangeEnd.current = end;
+      range.current = { start, end, repeat };
+      if (repeat) onRepeat?.(true);
       void play(media);
     },
     preview(t) {
@@ -189,7 +219,7 @@ export function MediaPlayer({
     },
   }));
   async function toggle() {
-    rangeEnd.current = null;
+    cancelRange();
     if (!videoRef.current || !source) return;
     if (!videoRef.current.paused) videoRef.current.pause();
     else {
@@ -199,12 +229,14 @@ export function MediaPlayer({
       await play(videoRef.current);
     }
   }
-  const active = captions
-    .filter((c) => c.start <= (keepSpans?playbackTime:time) && c.end > (keepSpans?playbackTime:time))
-    .sort(
-      (a, b) => Number(b.id === selected?.id) - Number(a.id === selected?.id),
-    )
-    .slice(0, 4);
+  const activeAt = useMemo(() => createPlaybackIndex(captions), [captions]);
+  const active = activeAt(overlayTime, selected?.id);
+  const entries = active.map(c => captionAppearance(c, speakers.find(s => s.id === c.speakerId),
+    t("미배정"), highlightWords ? overlayTime : null));
+  const movable = !playing && !keepSpans && source && onPositionChange
+    ? entries.find(entry => entry.id === selected?.id) : undefined;
+  const placement = useCaptionPlacement(movable?.id, movable?.style, onPositionChange);
+  if (movable && placement.cell) movable.style = { ...movable.style, ...placement.cell };
   return (
     <section
       className={`media-player media-kind-${kind}${layout.collapsed ? " preview-collapsed" : ""}${fullscreen.expanded ? " media-player-expanded" : ""}`}
@@ -228,7 +260,7 @@ export function MediaPlayer({
         <button data-fullscreen-exit aria-label={t("확대 미리보기 닫기")} onClick={fullscreen.close}>
           <Minimize size={16} />{t("닫기 · Esc")}</button>
       </div>
-      <div className="video-stage" id={previewId}>
+      <div className="video-stage" id={previewId} {...placement.events}>
         {source ? (
           <video
             ref={videoRef}
@@ -259,8 +291,19 @@ export function MediaPlayer({
               setTime(v.currentTime);
             }}
             onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
+            onPause={e => {
+              if (!e.currentTarget.paused) return;
+              if (!e.currentTarget.ended) cancelRange();
+              setPlaying(false);
+              setTime(e.currentTarget.currentTime);
+            }}
+            onEnded={e => {
+              const segment = range.current;
+              if (segment?.repeat && segment.start < e.currentTarget.duration) {
+                e.currentTarget.currentTime = segment.start;
+                void play(e.currentTarget);
+              } else { cancelRange(); setPlaying(false); }
+            }}
             onError={() =>
               setError(
                 t("미리보기를 재생할 수 없습니다. H.264 MP4 또는 WAV를 사용하세요. 원본 분석은 계속 사용할 수 있습니다."),
@@ -275,10 +318,12 @@ export function MediaPlayer({
             <span>{t("영상·오디오 불러오기")}</span>
           </button>
         )}
-        {source && active.length > 0 && (
-          <CaptionOverlay entries={active.map((c) =>
-            captionAppearance(c, speakers.find((s) => s.id === c.speakerId), t("미배정")),
-          )} />
+        {audioOnly&&!entries.length&&<AudioLines aria-hidden="true" className="audio-source-symbol" size={21}/>}
+        {placement.cell && <div aria-hidden="true" className="caption-placement">
+          {placementCells.map(cell => <span key={cell.position + cell.align} data-chosen={cell === placement.cell || undefined}/>)}
+        </div>}
+        {source && entries.length > 0 && (
+          <CaptionOverlay entries={entries} draggableId={movable?.id} dragTitle={t("드래그로 자막 위치 변경 · Esc 취소")} />
         )}
       </div>
       {error && <p className="media-playback-error" role="alert">{error}</p>}

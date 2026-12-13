@@ -1,0 +1,20 @@
+.dialog:has(> .word-asr) { width: min(660px, calc(100vw - 32px)); max-width: 660px; }
+.word-asr { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.word-asr p { margin: 0; overflow-wrap: anywhere; }
+.word-asr-before, .word-asr-after { border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
+.word-asr-before p, .word-asr-after p { margin-top: 6px; white-space: pre-wrap; line-height: 1.65; max-height: 120px; overflow: auto; }
+.word-asr-after { border-color: var(--purple); }
+.word-asr mark { border-radius: 3px; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.word-asr-options { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+.word-asr label { display: grid; gap: 6px; min-width: 0; font-size: 12px; }
+.word-asr select { min-width: 0; width: 100%; }
+.word-asr audio, .word-asr progress { display: block; width: 100%; accent-color: var(--purple); }
+.word-asr summary { cursor: pointer; font-size: 13px; color: var(--accent-text); }
+.word-asr-timings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; font-size: 12px; }
+.word-asr-timings ol { padding: 0; list-style: none; max-height: 160px; overflow: auto; }
+.word-asr-timings li { display: grid; gap: 2px; padding: 4px 0; overflow-wrap: anywhere; border-top: 1px solid var(--border); }
+.word-asr-timings li span + span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.word-asr .dialog-actions { margin: 0; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .word-asr-options, .word-asr-timings { grid-template-columns: minmax(0, 1fr); }
+}

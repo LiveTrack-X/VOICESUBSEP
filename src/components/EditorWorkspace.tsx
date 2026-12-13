@@ -24,14 +24,24 @@ function readFocused(narrow: boolean): boolean {
   } catch { return narrow; }
 }
 
-export function EditorWorkspace({ children, noteReveal, tools }: {
+export function EditorWorkspace({ children, noteReveal, tools, modes, analysisApplied = 0 }: {
   children: ReactNode;
   noteReveal: { id: string } | null;
   tools?: ReactNode;
+  modes?: ReactNode;
+  analysisApplied?: number;
 }) {
   const { t } = useI18n();
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 1000px)").matches);
   const [focused, setFocused] = useState(() => readFocused(narrow));
+  useEffect(() => {
+    if (!analysisApplied) return;
+    try {
+      // Honour an explicit panel preference, but free the analysis space for
+      // first-time editors. Never persist this automatic transition.
+      if (localStorage.getItem(narrow ? NARROW_FOCUS_STORAGE_KEY : FOCUS_STORAGE_KEY) === null) setFocused(true);
+    } catch { /* Leave the user's existing layout alone. */ }
+  }, [analysisApplied]);
   const chooseFocused = (value: boolean) => {
     setFocused(value);
     try { localStorage.setItem(narrow ? NARROW_FOCUS_STORAGE_KEY : FOCUS_STORAGE_KEY, String(value)); }
@@ -138,7 +148,7 @@ export function EditorWorkspace({ children, noteReveal, tools }: {
     onChange: previewWidth.change, onCommit: previewWidth.commit, onCancel: previewWidth.cancel, onReset: previewWidth.reset,
   } : null}><div ref={workspace} className={`editor-workspace${focusedView ? " subtitle-focus" : ""}`}>
     <div className="workspace-view-bar">
-      <span className="workspace-view-label">{t(focusedView ? "자막 편집에 집중하는 화면입니다." : "편집 화면")}</span>
+      {modes ?? <span className="workspace-view-label">{t(focusedView ? "자막 편집에 집중하는 화면입니다." : "편집 화면")}</span>}
       {tools && <div className="workspace-tools">{tools}</div>}
       <button
         className="workspace-focus-button"

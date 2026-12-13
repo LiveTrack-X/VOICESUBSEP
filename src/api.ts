@@ -110,6 +110,10 @@ export async function request<T>(
 // single upload; later mounts validate the saved ID after server restarts or
 // manual cleanup. Filenames never establish identity.
 const mediaUploads = new WeakMap<File, { info?: MediaInfo; pending?: Promise<MediaInfo> }>();
+/** Metadata only, for display. Revalidate with uploadMedia before starting work. */
+export function mediaMetadata(file:MediaSource) {
+  return isDesktopMediaSource(file) ? file.media : mediaUploads.get(file)?.info;
+}
 export function uploadMedia(file: MediaSource): Promise<MediaInfo> {
   if (isDesktopMediaSource(file)) {
     // A cache eviction requires reconnecting the physical original. Never upload

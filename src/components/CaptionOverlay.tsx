@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { resolveCaptionStyle, resolveCaptionStyleFields, type Caption, type CaptionStyle, type ResolvedCaptionStyle, type Speaker } from "../domain";
 import { contrastColor } from "../colors";
+import { activeWord, displayWords } from "../captionPlayback";
+import { wordAccent } from "../wordEditing";
 
 export const CAPTION_FONTS: Record<CaptionStyle["fontFamily"], string> = {
   sans: '"Noto Sans KR", "Malgun Gothic", sans-serif',
@@ -14,10 +16,12 @@ export type CaptionAppearance = {
   name: string;
   nameColor: string;
   style: CaptionStyle;
+  activeWord?: { from: number; to: number };
 };
 
-export function captionAppearance(caption: Caption, speaker?: Speaker, unassigned = "미배정"): CaptionAppearance {
+export function captionAppearance(caption: Caption, speaker?: Speaker, unassigned = "미배정", time: number | null = null): CaptionAppearance {
   return {
+    ...(time === null ? {} : { activeWord: activeWord(displayWords(caption), time) }),
     id: caption.id,
     text: caption.text,
     name: speaker?.name || unassigned,
@@ -48,7 +52,9 @@ function textStyle(style: ResolvedCaptionStyle): CSSProperties {
 }
 
 /** Captions in the same position stack instead of painting over each other. */
-export function CaptionOverlay({ entries }: { entries: CaptionAppearance[] }) {
+export function CaptionOverlay({ entries, draggableId, dragTitle }: {
+  entries: CaptionAppearance[]; draggableId?: string; dragTitle?: string;
+}) {
   return (
     <>
       {(["top", "middle", "bottom"] as const).map((position) => {
@@ -62,6 +68,8 @@ export function CaptionOverlay({ entries }: { entries: CaptionAppearance[] }) {
                 <div
                   key={entry.id}
                   data-caption-id={entry.id}
+                  data-drag-caption={entry.id === draggableId || undefined}
+                  title={entry.id === draggableId ? dragTitle : undefined}
                   className={`styled-caption caption-align-${style.align}`}
                   style={lineStyle(style)}
                 >
@@ -74,7 +82,11 @@ export function CaptionOverlay({ entries }: { entries: CaptionAppearance[] }) {
                       {entry.name}
                     </span>
                   )}
-                  <span className="caption-text" style={textStyle(style)}>{entry.text}</span>
+                  <span className="caption-text" style={textStyle(style)}>{entry.activeWord ? <>
+                    {entry.text.slice(0, entry.activeWord.from)}
+                    <span className="spoken-word" style={{ color: wordAccent(style.textColor) }}>{entry.text.slice(entry.activeWord.from, entry.activeWord.to)}</span>
+                    {entry.text.slice(entry.activeWord.to)}
+                  </> : entry.text}</span>
                 </div>
               );
             })}

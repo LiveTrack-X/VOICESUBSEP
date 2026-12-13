@@ -41,7 +41,7 @@ class VoiceTarget(VoiceRange):
 
 class SpeechToolRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
-    kind: Literal["prepare-voice", "prepare-overlap", "voice-preview", "voice-match", "overlap-recovery"]
+    kind: Literal["prepare-voice", "prepare-overlap", "voice-preview", "voice-match", "overlap-recovery", "word-retranscribe"]
     mediaId: str | None = Field(default=None, pattern=ID_PATTERN)
     sourceIdentity: Identity | None = None
     audioTrack: int = Field(default=0, ge=0, le=4096)
@@ -50,6 +50,8 @@ class SpeechToolRequest(BaseModel):
     start: float | None = Field(default=None, ge=0)
     end: float | None = Field(default=None, gt=0)
     whisperModel: Literal["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"] = "small"
+    localAsrEngine: Literal["whisper", "cohere"] = "whisper"
+    cohereModel: Literal["nano", "full"] = "nano"
     language: str = Field(default="ko", pattern=r"^(?:auto|[a-z]{2,3})$")
     vocabulary: list[str] = Field(default_factory=list, max_length=50)
 
@@ -60,6 +62,8 @@ class SpeechToolRequest(BaseModel):
 
     @model_validator(mode="after")
     def operation(self):
+        if self.kind != "word-retranscribe" and {"localAsrEngine", "cohereModel"} & self.model_fields_set:
+            raise ValueError("선택 구간 재전사에서만 로컬 엔진을 지정할 수 있습니다.")
         if self.kind.startswith("prepare-"):
             if self.mediaId is not None or self.sourceIdentity is not None or self.references or self.targets or self.start is not None or self.end is not None:
                 raise ValueError("모델 준비에는 원본이나 분석 구간을 보내지 마세요.")
@@ -75,12 +79,25 @@ class SpeechToolRequest(BaseModel):
                 raise ValueError("기준 목소리는 3~15초, 비교 자막은 최대 15초여야 합니다.")
             if self.start is not None or self.end is not None:
                 raise ValueError("목소리 비교에는 각 자막의 구간을 사용하세요.")
+        elif self.kind == "word-retranscribe":
+            from .cloud_asr import COHERE_LANGUAGES
+            from .word_retranscribe import validate_interval
+            validate_interval(self.start, self.end)
+            if self.references or self.targets:
+                raise ValueError("재전사할 구간 하나만 선택하세요.")
+            if self.localAsrEngine == "cohere" and (self.language not in COHERE_LANGUAGES or self.vocabulary):
+                raise ValueError("로컬 Cohere는 지원 언어를 선택하고 용어 힌트를 제외하세요.")
         elif self.start is None or self.end is None or not (0.25 if self.kind == "voice-preview" else 2) <= self.end - self.start <= 20 or self.references or self.targets:
             raise ValueError("겹침 복원은 2~20초 구간 하나를 선택하세요.")
         return self
 
 
 def register_speech_tool_routes(app, manager, storage, jobs, live):
+    @app.get("/api/speech-tools/retranscription-models")
+    def retranscription_models():
+        from .word_retranscribe import available_models
+        return available_models()
+
     @app.get("/api/speech-tools/status")
     def status():
         from .voice_embedding import model_status as voice_status

@@ -11,7 +11,8 @@ type BoundResult = { mediaId: string; audioTrack: number; sourceIdentity: MediaI
 export type VoiceMatchResult = BoundResult & { candidates: VoiceCandidate[] };
 export type OverlapResult = BoundResult & { start: number; end: number; originalUrl: string; streams: { index: 0 | 1; audioUrl: string; captions: Caption[] }[] };
 export type OverlapSelection = { streamIndex: number; captionId: string; speakerId: string | null };
-export type SpeechToolKind = "prepare-voice" | "prepare-overlap" | "voice-preview" | "voice-match" | "overlap-recovery";
+const SPEECH_TOOL_KINDS = ["prepare-voice", "prepare-overlap", "voice-preview", "voice-match", "overlap-recovery", "word-retranscribe"] as const;
+export type SpeechToolKind = typeof SPEECH_TOOL_KINDS[number];
 export type SpeechToolJob = { id: string; kind: SpeechToolKind; status: "queued" | "running" | "completed" | "failed" | "cancelled";
   stage: string; progress: number; error?: string; result?: unknown; cancelRequested?: boolean };
 const STALE = "검토 중 프로젝트·원본·트랙이 변경되었습니다. 다시 실행하세요.";
@@ -50,7 +51,7 @@ export function makeSpeechToolSnapshot(project: Project, session: number, media:
 
 export function parseSpeechToolJob(value: unknown, expectedKind?: SpeechToolKind): SpeechToolJob {
   const v = object(value);
-  if (!/^[a-f0-9]{32}$/u.test(text(v.id, 32)) || !["prepare-voice", "prepare-overlap", "voice-preview", "voice-match", "overlap-recovery"].includes(v.kind as string)
+  if (!/^[a-f0-9]{32}$/u.test(text(v.id, 32)) || !SPEECH_TOOL_KINDS.includes(v.kind as SpeechToolKind)
     || expectedKind !== undefined && v.kind !== expectedKind || !["queued", "running", "completed", "failed", "cancelled"].includes(v.status as string)) return bad();
   return { id: v.id as string, kind: v.kind as SpeechToolKind, status: v.status as SpeechToolJob["status"], stage: text(v.stage, 512),
     progress: finite(v.progress, 0, 1), ...(v.error === undefined ? {} : { error: text(v.error, 3000) }),

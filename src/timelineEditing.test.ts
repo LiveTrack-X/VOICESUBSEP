@@ -9,12 +9,14 @@ describe("timeline boundary editing",()=>{
     expect(resizeCaption(caption,"end",10,5).end).toBe(5);
     expect(resizeCaption(caption,"start",-2,5).start).toBe(0);
   });
-  it("invalidates word alignment and requests timing review only after a change",()=>{
+  it("requests timing review after a change but drops word alignment only when clipped",()=>{
     expect(resizeCaption(caption,"start",1,5)).toBe(caption);
     expect(resizeCaption(caption,"start",NaN,5)).toBe(caption);
     const resized=resizeCaption(caption,"end",3.125,5);
     expect(resized).toMatchObject({end:3.13,reviewed:false,reasons:["timing"]});
-    expect(resized.words).toBeUndefined();
+    expect(resized.words).toBe(caption.words);
+    expect(resizeCaption(resized,"end",1.5,5).words).toBeUndefined();
+    expect(resizeCaption(resized,"start",1.1,5).words).toBeUndefined();
     expect(resizeCaption(resized,"end",4,5).reasons).toEqual(["timing"]);
   });
   it("positions waveform bins on original source time without stretching",()=>{

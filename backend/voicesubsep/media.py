@@ -34,7 +34,7 @@ def probe_media(path: Path) -> dict[str, Any]:
     try:
         result = subprocess.run(
             [binary, "-v", "error", "-protocol_whitelist", "file,pipe", "-show_entries",
-             "format=duration:stream=index,codec_type,codec_name,channels,duration,avg_frame_rate:stream_tags=title,language:stream_disposition=attached_pic",
+             "format=duration:stream=index,codec_type,codec_name,channels,duration,avg_frame_rate,width,height:stream_tags=title,language:stream_disposition=attached_pic:stream_side_data=rotation",
              "-of", "json", str(path)],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
             creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
@@ -146,7 +146,14 @@ def media_info(info: dict[str, Any], *, duration_fallback: Callable[[], float] |
                 rate_fraction = str(fraction) if rate else None
             except (ValueError, ZeroDivisionError, TypeError):
                 pass
-        return {"duration": max(seconds), "audioTracks": tracks, "hasVideo": video is not None,
+        dimensions = {}
+        if video and video.get("width") and video.get("height"):
+            width, height = int(video["width"]), int(video["height"])
+            rotation = next((item.get("rotation") for item in video.get("side_data_list", []) if "rotation" in item), 0)
+            if int(rotation) % 180 == 90:
+                width, height = height, width
+            dimensions = {"width": width, "height": height}
+        return {"duration": max(seconds), "audioTracks": tracks, "hasVideo": video is not None, **dimensions,
                 "frameRate": rate, "frameRateFraction": rate_fraction,
                 "videoStream": int(video["index"]) if video is not None else None}
     except (json.JSONDecodeError, KeyError, TypeError) as exc:

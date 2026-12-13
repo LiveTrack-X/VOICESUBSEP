@@ -1,0 +1,123 @@
+.word-wave {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.word-wave-track {
+  position: relative;
+  height: 44px;
+  margin-inline: 12px;
+  user-select: none;
+}
+
+.word-wave .word-wave-seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat var(--surface-alt);
+  cursor: crosshair;
+}
+
+.word-wave .word-wave-seek:disabled { cursor: default; }
+.word-wave-seek svg { width: 100%; height: 100%; }
+.word-wave-seek path {
+  fill: none;
+  stroke: var(--accent-text);
+  vector-effect: non-scaling-stroke;
+}
+
+.word-wave-region,
+.word-wave-now {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+}
+
+.word-wave-region {
+  background: color-mix(in srgb, var(--purple) 20%, transparent);
+  border-inline: 1px solid var(--purple);
+}
+
+.word-wave-now {
+  width: 2px;
+  z-index: 1;
+  translate: -50% 0;
+  background: var(--danger-text);
+}
+
+.word-wave-now::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top-color: var(--danger-text);
+}
+
+.word-wave .word-wave-handle {
+  position: absolute;
+  top: 6px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  color: var(--on-accent);
+  background: var(--purple);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.word-wave .word-wave-handle.at-start {
+  translate: -100% 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.word-wave .word-wave-handle::before {
+  content: "";
+  width: 4px;
+  height: 12px;
+  border-inline: 1px solid currentColor;
+}
+
+.word-wave .word-wave-handle:hover { background: var(--accent-hover); }
+.word-wave .word-wave-handle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.word-wave-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 24px;
+  margin-top: 2px;
+}
+
+.word-wave-time {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.word-wave-footer button,
+.word-wave-footer select {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 5px;
+  font-size: inherit;
+  color: var(--button-ink);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.word-wave-footer select { max-width: min(100%, 145px); }
+.word-wave-footer button:hover { color: var(--accent-text); background: var(--accent-soft); }

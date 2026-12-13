@@ -1,0 +1,49 @@
+.dialog:has(.render-studio) { width:min(1120px,96vw); max-height:94dvh; padding:0; background:var(--surface); }
+.dialog:has(.render-studio) > .dialog-heading { margin:0; padding:12px 20px; border-bottom:1px solid var(--border); }
+.render-studio { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,36%); font-size:13px; color:var(--ink); }
+.render-review,.render-options { min-width:0; display:flex; flex-direction:column; gap:14px; padding:18px 20px; }
+.render-review { background:var(--panel-bg); border-right:1px solid var(--border); }
+.render-review video { width:100%; max-height:44vh; border-radius:7px; background:#111827; aspect-ratio:16 / 9; object-fit:contain; }
+.render-review video.render-sound { display:none; }
+.render-scrub {display:flex;align-items:center;gap:10px;font-size:12px;font-variant-numeric:tabular-nums}
+.render-scrub input {flex:1;min-width:40px;padding:0;accent-color:var(--purple);cursor:pointer}
+.render-scrub span {white-space:nowrap}
+.render-line,.render-switch,.render-options label,.render-check label,.render-sidecars > div { display:flex;align-items:center;gap:8px; flex-wrap:wrap; }
+.render-line, .render-options fieldset > label { justify-content:space-between; }
+.render-switch { padding:3px;background:var(--surface-alt); gap:3px; border-radius:7px; }
+.render-switch button { border:0; background:transparent; }
+.render-switch button[aria-pressed=true] { background:var(--surface); color:var(--accent-text);font-weight:700;box-shadow:0 1px 3px #1e20511a; }
+.render-studio button,.render-studio select { font-size:12px; min-height:31px; padding:5px 9px; max-width:100%; }
+.render-studio p {margin:0;line-height:1.55;}
+.render-stats { font-variant-numeric:tabular-nums; color:var(--muted); }
+.render-options fieldset { display:flex;flex-direction:column;gap:10px;min-width:0;border:none;margin:0;padding:0; }
+.render-options legend { font-weight:700; padding:0 0 14px; font-size:15px; }
+.render-options fieldset > label { flex-wrap:nowrap;font-size:13px; margin:0;cursor:pointer; }
+.render-options fieldset select { width:54%;min-width:0; }
+.render-options fieldset > label.check-option { justify-content:flex-start; }
+.render-options fieldset > label.trial-option { border-top:1px solid var(--border); padding-top:14px; color:var(--accent-text); font-weight:600; }
+.render-options input[type=checkbox], .render-check input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--purple); }
+.render-studio .render-check { display:grid;gap:8px; border-radius:8px;padding:12px;color:var(--success-text);background:var(--success-bg); }
+.render-check .render-line { justify-content:flex-start; }
+.render-studio .render-check.warn { color:var(--warning-text);background:var(--warning-bg); }
+.render-issues { display:flex; flex-wrap:wrap; max-height:100px; overflow:auto; gap:6px; }
+.render-issues button { white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.render-sidecars { border-top:1px solid var(--border);padding-top:12px; }
+.render-sidecars strong { display:block;margin-bottom:8px; }
+.render-options progress {width:100%}
+.render-studio .dialog-actions { margin-top:auto;padding-top:14px;border-top:1px solid var(--border); }
+.render-studio .primary { flex:1; justify-content:center; min-height:38px; font-size:13px; }
+.render-studio .render-save { flex:none; display:flex; gap:6px; align-items:center; }
+.render-options summary { cursor:pointer; }
+.workspace-tools .quick-transcribe,.app-header .quick-srt { color:var(--accent-text);background:var(--accent-soft);font-weight:650; }
+.app-header .header-actions { gap:5px; }
+.preview-proxy {margin-top:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.preview-proxy button {width:100%;font-size:12px;min-height:32px}
+.caption-presets {display:flex; align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0;}
+.caption-presets button {min-height:29px;font-size:12px;padding:5px 9px}
+@media(max-width:820px) {
+  .render-studio {grid-template-columns:minmax(0,1fr)}
+  .render-review {border-right:0;border-bottom:1px solid var(--border)}
+  .render-review,.render-options {padding:14px;gap:10px}
+  .render-review video{max-height:32vh}
+}

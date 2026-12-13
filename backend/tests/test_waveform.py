@@ -2,6 +2,7 @@ import array
 import io
 import math
 import shutil
+import subprocess
 import threading
 import wave
 
@@ -45,7 +46,8 @@ def test_waveform_bounded_bins_silence_original_time_and_cache(tmp_path, monkeyp
 def test_active_waveform_protects_cache_without_holding_up_other_requests(tmp_path,monkeypatch):
     entered,release=threading.Event(),threading.Event()
     def extract(*args,**kwargs):
-        entered.set();assert release.wait(3)
+        if kwargs.get("start") is None:
+            entered.set();assert release.wait(3)
         return {"values":[0]*128,"secondsPerPoint":1/128,"requestedPoints":128}
     monkeypatch.setattr(waveform,"extract_peaks",extract)
     probe=lambda _: {"duration":1,"audioTracks":[{"index":0,"channels":1,"label":"A"}]}
@@ -58,7 +60,57 @@ def test_active_waveform_protects_cache_without_holding_up_other_requests(tmp_pa
             assert entered.wait(2)
             assert client.delete(f"/api/media/{info['id']}").status_code==409
             assert client.get(path).status_code==429
+            # The detail slot can finish independently while the timeline
+            # continues to protect this same media from cache cleanup.
+            assert client.get(path + "&start=0&end=0.25").status_code == 200
+            assert client.delete(f"/api/media/{info['id']}").status_code == 409
         finally:
             release.set();thread.join(3)
         assert results[0].status_code==200
         assert client.delete(f"/api/media/{info['id']}").status_code==200
+
+
+def test_word_waveform_uses_source_window_without_polluting_timeline_cache(tmp_path):
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg required")
+    with TestClient(create_app(data_dir=tmp_path), base_url="http://127.0.0.1:8787") as client:
+        info = client.post("/api/media", files={"file": ("source.wav", tone(), "audio/wav")}).json()
+        path = f"/api/media/{info['id']}/waveform?audioTrack=0&points=128"
+        full = client.get(path).json()
+        response = client.get(path + "&start=0.75&end=1.25")
+        assert response.status_code == 200, response.text
+        value = response.json()
+        assert value["start"] == .75 and value["duration"] == .5
+        assert value["peaks"]["secondsPerPoint"] == 32 / 8000
+        peaks = value["peaks"]["values"]
+        assert min(peaks[1:60]) > .25 and max(peaks[65:]) < .001
+        assert max(client.get(path + "&start=1.25&end=1.75").json()["peaks"]["values"]) == 0
+        assert client.get(path).json() == full
+        assert len(list(tmp_path.rglob("waveform-*.json"))) == 1
+
+
+def test_word_waveform_rejects_incomplete_and_unbounded_ranges(tmp_path, monkeypatch):
+    def probe(_):
+        return {"duration": 90, "audioTracks": [{"index": 0, "channels": 1, "label": "A"}]}
+
+    monkeypatch.setattr(waveform, "extract_peaks", lambda *a, **kw: pytest.fail("Invalid range reached decoder"))
+    with TestClient(create_app(data_dir=tmp_path, probe=probe), base_url="http://127.0.0.1:8787") as client:
+        info = client.post("/api/media", files={"file": ("source.wav", b"fixture", "audio/wav")}).json()
+        path = f"/api/media/{info['id']}/waveform?audioTrack=0"
+        for query in ["start=1", "end=1", "start=-1&end=2", "start=2&end=2", "start=89&end=91",
+                      "start=1&end=43", "start=12&end=8", "start=10&end=inf"]:
+            assert client.get(f"{path}&{query}").status_code == 422, query
+
+
+def test_word_waveform_preserves_delayed_track_after_seek(tmp_path):
+    binary = shutil.which("ffmpeg")
+    if not binary:
+        pytest.skip("FFmpeg required")
+    source = tmp_path / "delayed.mkv"
+    subprocess.run([binary, "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono:d=4",
+                    "-itsoffset", "2.25", "-f", "lavfi", "-i", "sine=frequency=350:duration=1.75:sample_rate=8000",
+                    "-map", "0:a", "-map", "1:a", "-c:a", "pcm_s16le", str(source)], check=True, timeout=10)
+    peaks = waveform.extract_peaks(source, start=1.25, duration=2, audio_track=1, points=128)["values"]
+    assert len(peaks) == 128
+    assert max(peaks[:63]) < .001
+    assert min(peaks[65:]) > .1

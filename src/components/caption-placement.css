@@ -1,0 +1,26 @@
+.video-stage [data-drag-caption] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.video-stage [data-drag-caption]:hover {
+  outline: 1px dashed white;
+  outline-offset: 2px;
+}
+.video-stage:has(.caption-placement),
+.caption-placement ~ .caption-overlay [data-drag-caption] { cursor: grabbing; }
+.audio-source-symbol {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c3baff;pointer-events:none}
+.caption-placement {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  pointer-events: none;
+  background: #12213630;
+}
+.caption-placement span { outline: 1px dashed #ffffff80; }
+.caption-placement [data-chosen] {
+  background: #7558ee66;
+  box-shadow: inset 0 0 0 2px white;
+}

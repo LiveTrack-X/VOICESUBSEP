@@ -1,5 +1,8 @@
 import { exportNotesCsv, exportSrt, parseProject, resolveCaptionStyle, safeFilename, type CaptionStyle, type Project } from "./domain";
 
+import { alignedWords } from "./wordTiming";
+import { wordAccent } from "./wordEditing";
+
 const encoder = new TextEncoder();
 const FONT_NAMES: Record<CaptionStyle["fontFamily"], string> = { sans: "Malgun Gothic", serif: "Batang", mono: "Consolas" };
 const STYLE_FORMAT = "Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding";
@@ -13,8 +16,15 @@ export function escapeAssText(value: string): string {
   return value.replace(/\r\n?/gu, "\n").replace(/\\/gu, "\\\u200b").replace(/\{/gu, "\\{").replace(/\}/gu, "\\}").replace(/\n/gu, "\\N").replace(/\t/gu, " ");
 }
 
-/** Styled ASS uses a 1920×1080 canvas and separate box/text layers. Fonts remain local. */
-export function exportAss(project: Project): string {
+export type AssEffect = "normal" | "words" | "karaoke" | "pop";
+export type AssOptions = { effect?:AssEffect; edited?:boolean; width?:number|null; height?:number|null };
+/** Preserve the original canvas for source sidecars. For a render, use the
+ * actual aspect ratio, including a portrait canvas for vertical output. */
+export function exportAss(project: Project, highlightWords = false, options:AssOptions = {}): string {
+  const ratio = options.width && options.height ? options.width / options.height : 16/9;
+  const canvasHeight = ratio < 1 ? 1920 : 1080;
+  const canvasWidth = Math.max(200, Math.round(canvasHeight * ratio));
+  const effect = options.effect ?? (highlightWords ? "words" : "normal");
   const valid = parseProject(JSON.stringify(project));
   const speakers = new Map(valid.speakers.map((speaker) => [speaker.id, speaker]));
   const styleLines: string[] = [];
@@ -28,13 +38,13 @@ export function exportAss(project: Project): string {
     const plain = `${style.showSpeaker ? `${name}: ` : ""}${caption.text}`;
     const size = style.fontSize * 3;
     const start = Math.round(caption.start * 100), end = Math.max(start + 1, Math.round(caption.end * 100));
-    const height = Math.ceil(plain.split(/\r?\n/u).reduce((rows, line) => rows + Math.max(1, Math.ceil(Array.from(line).length * size / 1740)), 0) * size * 1.35 + 12);
+    const height = Math.ceil(plain.split(/\r?\n/u).reduce((rows, line) => rows + Math.max(1, Math.ceil(Array.from(line).length * size / (canvasWidth - 180))), 0) * size * 1.35 + 12);
     const occupied = active[style.position].filter((row) => row.end > start).sort((a, b) => a.offset - b.offset);
     let offset = 0;
     for (const row of occupied) { if (offset + height <= row.offset) break; offset = Math.max(offset, row.offset + row.height); }
     active[style.position] = [...occupied, { end, offset, height }];
-    const x = ({ left: 60, center: 960, right: 1860 })[style.align];
-    const y = style.position === "bottom" ? 1040 - offset : style.position === "top" ? 40 + offset : 540 + offset;
+    const x = ({ left: 60, center: Math.round(canvasWidth/2), right: canvasWidth-60 })[style.align];
+    const y = style.position === "bottom" ? canvasHeight - (ratio < 1 ? 150 : 40) - offset : style.position === "top" ? 40 + offset : canvasHeight/2 + offset;
     const position = (shadow = false) => `{\\pos(${x + (shadow ? style.shadowOffsetX * 3 : 0)},${y + (shadow ? style.shadowOffsetY * 3 : 0)})\\an${alignment(style)}${shadow ? `\\blur${style.shadowBlur * 3}` : ""}}`;
     const id = `Caption${index}`;
     const styleLine = (name: string, kind: "box" | "text" | "shadow") => `Style: ${[name, style.fontName || FONT_NAMES[style.fontFamily], size,
@@ -46,10 +56,27 @@ export function exportAss(project: Project): string {
     if (style.backgroundOpacity > 0) { styleLines.push(styleLine(`${id}Box`, "box")); events.push(event(0, `${id}Box`, escapeAssText(plain))); }
     if (style.shadow) { styleLines.push(styleLine(`${id}Shadow`, "shadow")); events.push(event(0, `${id}Shadow`, escapeAssText(plain), true)); }
     styleLines.push(styleLine(id, "text"));
-    const text = style.showSpeaker ? `{\\1c${inlineColor(speaker?.color ?? "#ffffff")}}${escapeAssText(name)}: {\\1c${inlineColor(style.textColor)}}${escapeAssText(caption.text)}` : escapeAssText(caption.text);
+    const prefix = style.showSpeaker ? `{\\1c${inlineColor(speaker?.color ?? "#ffffff")}}${escapeAssText(name)}: {\\1c${inlineColor(style.textColor)}}` : "";
+    const words = effect !== "normal" && alignedWords(caption);
+    let text = prefix, cursor = 0;
+    if (words) {
+      // ASS transforms use milliseconds relative to the rounded dialogue start.
+      const base = inlineColor(style.textColor), accent = inlineColor(wordAccent(style.textColor));
+      for (const word of words) {
+        const from = Math.max(0, Math.round(word.start * 1000) - start * 10);
+        const to = Math.max(from + 1, Math.round(word.end * 1000) - start * 10);
+        text += escapeAssText(caption.text.slice(cursor, word.from));
+        const rise = Math.min(to,from+Math.min(80,Math.max(1,Math.round((to-from)/3))));
+        const enter = effect === "pop" ? `\\t(${from},${rise},\\fscx114\\fscy114)\\t(${rise},${Math.max(rise+1,to)},\\fscx100\\fscy100)` : "";
+        const exit = effect === "karaoke" ? "" : `\\t(${to},${to + 1},\\1c${base})`;
+        text += `{\\1c${base}\\t(${from},${from + 1},\\1c${accent})${exit}${enter}}${escapeAssText(word.text)}{\\1c${base}${enter ? "\\fscx100\\fscy100" : ""}}`;
+        cursor = word.to;
+      }
+    }
+    text += escapeAssText(caption.text.slice(cursor));
     events.push(event(1, id, text));
   });
-  return `[Script Info]\nTitle: ${valid.name.replace(/[\r\n\u0000-\u001f]/gu, " ")}\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nScaledBorderAndShadow: yes\nYCbCr Matrix: None\nWrapStyle: 0\n; Source times; centisecond precision. Font fallback and wrapping may vary by player.\n; Name colors, text styling and backgrounds are portable approximations of the editor preview.\n\n[V4+ Styles]\nFormat: ${STYLE_FORMAT}\n${styleLines.join("\n")}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n${events.join("\n")}\n`;
+  return `[Script Info]\nTitle: ${valid.name.replace(/[\r\n\u0000-\u001f]/gu, " ")}\nScriptType: v4.00+\nPlayResX: ${canvasWidth}\nPlayResY: ${canvasHeight}\nScaledBorderAndShadow: yes\nYCbCr Matrix: None\nWrapStyle: 0\n; ${options.edited ? "Output" : "Source"} times; centisecond precision. Font fallback and wrapping may vary by player.\n; Name colors, text styling and backgrounds are portable approximations of the editor preview.\n\n[V4+ Styles]\nFormat: ${STYLE_FORMAT}\n${styleLines.join("\n")}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n${events.join("\n")}\n`;
 }
 
 const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, value) => {

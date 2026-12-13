@@ -1,4 +1,5 @@
 import { MAX_CAPTIONS, MAX_TIME_SECONDS, type Caption, type Project } from "./domain";
+import { wordsAfterEdit, wordsAfterMerge, wordsAfterSplit } from "./wordTiming";
 
 export const MAX_CAPTION_TEXT = 10_000;
 export const CAPTION_PAGE_SIZE = 100;
@@ -28,7 +29,9 @@ export function editCaption(caption: Caption, change: Partial<Caption>): Caption
     if (next.speakerId === null) reasons.add("unassigned");
     else reasons.delete("unassigned");
   }
-  return { ...next, ...(textChanged || timeChanged ? { words: undefined } : {}), speakerEvidence: undefined, reasons: [...reasons], reviewed: false };
+  next.reasons = [...reasons];
+  if (textChanged || timeChanged) next.words = wordsAfterEdit(caption, next);
+  return { ...next, speakerEvidence: undefined, reviewed: false };
 }
 
 export function addCaption(project: Project, time: number, text: string, id: string = crypto.randomUUID()): Project {
@@ -43,6 +46,13 @@ export function addCaption(project: Project, time: number, text: string, id: str
   }] };
 }
 
+export function splitCaptionParts(caption: Caption, leftText: string, rightText: string, time: number, newId: string): [Caption, Caption] {
+  const left = editCaption(caption, { text: leftText, end: time });
+  const right = editCaption(caption, { id: newId, text: rightText, start: time });
+  const [leftWords, rightWords] = wordsAfterSplit(caption, left, right);
+  return [{ ...left, words: leftWords }, { ...right, words: rightWords }];
+}
+
 export function splitCaption(project: Project, id: string, time: number, newId: string = crypto.randomUUID()): Project {
   const caption = project.captions.find((item) => item.id === id);
   if (!caption) return project;
@@ -52,10 +62,8 @@ export function splitCaption(project: Project, id: string, time: number, newId: 
   if (words.length < 2) throw new Error("두 단어 이상인 자막을 선택하세요.");
   const index = Math.max(1, Math.min(words.length - 1,
     Math.round(words.length * (splitAt - caption.start) / (caption.end - caption.start))));
-  return { ...project, captions: project.captions.flatMap((item) => item.id === id ? [
-    editCaption(item, { end: splitAt, text: words.slice(0, index).join(" ") }),
-    editCaption(item, { id: newId, start: splitAt, text: words.slice(index).join(" ") }),
-  ] : [item]) };
+  const parts = splitCaptionParts(caption, words.slice(0, index).join(" "), words.slice(index).join(" "), splitAt, newId);
+  return { ...project, captions: project.captions.flatMap((item) => item.id === id ? parts : [item]) };
 }
 
 export function mergeCaptions(project: Project, firstId: string, secondId: string): Project {
@@ -64,10 +72,12 @@ export function mergeCaptions(project: Project, firstId: string, secondId: strin
   if (!first || !second || first === second || first.speakerId !== second.speakerId) return project;
   const text = `${first.text} ${second.text}`;
   validText(text);
+  const merged = editCaption(first, { start: Math.min(first.start, second.start), end: Math.max(first.end, second.end),
+    text, reasons: [...new Set([...first.reasons, ...second.reasons])],
+    reviewed: first.reviewed && second.reviewed });
+  const result = { ...merged, words: wordsAfterMerge([first, second], merged) };
   return { ...project, captions: project.captions.filter((item) => item.id !== secondId).map((item) =>
-    item.id === firstId ? editCaption(item, { start: Math.min(first.start, second.start), end: Math.max(first.end, second.end),
-      text, reasons: [...new Set([...first.reasons, ...second.reasons])],
-      reviewed: first.reviewed && second.reviewed }) : item) };
+    item.id === firstId ? result : item) };
 }
 
 export type BulkCaptionAction = { kind: "speaker"; speakerId: string | null } |

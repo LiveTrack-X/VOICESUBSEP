@@ -1,12 +1,10 @@
 import { MAX_TIME_SECONDS, type Caption } from "./domain";
-export function resizeCaption(caption: Caption, edge: "start" | "end", position: number, mediaDuration: number): Caption {
+import { editCaption } from "./editorOperations";
+export function resizeCaption(caption: Caption, edge: "start" | "end", position: number, mediaDuration: number, exact = false): Caption {
   if (!Number.isFinite(position)) return caption;
   const limit = Math.min(MAX_TIME_SECONDS, mediaDuration > 0 ? Math.max(mediaDuration, caption.end) : MAX_TIME_SECONDS);
-  const value = Math.round(position * 100) / 100;
-  const next = { ...caption, [edge]: edge === "start" ? Math.max(0, Math.min(caption.end - 0.01, value)) : Math.min(limit, Math.max(caption.start + 0.01, value)) };
-  if (next.start === caption.start && next.end === caption.end) return caption;
-  const { words: _words, ...withoutWords } = next;
-  return { ...withoutWords, reviewed: false, reasons: caption.reasons.includes("timing") ? caption.reasons : [...caption.reasons, "timing"] };
+  const value = exact ? position : Math.round(position * 100) / 100;
+  return editCaption(caption, { [edge]: edge === "start" ? Math.max(0, Math.min(caption.end - 0.01, value)) : Math.min(limit, Math.max(caption.start + 0.01, value)) });
 }
 export function waveformPath(values: readonly number[], secondsPerPoint: number, duration: number): string {
   if (!(duration > 0) || !(secondsPerPoint > 0)) return "";

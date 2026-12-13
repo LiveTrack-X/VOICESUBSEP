@@ -1,6 +1,6 @@
 # Audio mixer / 오디오 믹서
 
-This guide targets 0.3.0; publication, packaging and installation status are in the [release record](releases/v0.3.0.md). / 0.3.0 대상 사용법이며 게시·패키지·설치 상태는 [릴리즈 기록](releases/v0.3.0.md)을 확인하세요.
+**0.3.8** · [Release record / 릴리즈 기록](releases/v0.3.8.md) · [Video export / 영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력) · [Original 0.3.0 record / 초기 기록](releases/v0.3.0.md)
 
 The mixer combines up to 16 audio tracks from multiple files or an OBS recording. It runs locally through FFmpeg. It does not require an AI model, upload audio to a cloud provider, or modify the originals. The mixer is a separate export operation; it does not change ASR, speaker assignments, or caption text.
 
@@ -8,7 +8,7 @@ The mixer combines up to 16 audio tracks from multiple files or an OBS recording
 
 ## Workflow / 사용 순서
 
-1. Open **Audio mixer / 오디오 믹서**. Add the current project source or other audio/video files. To mix several OBS tracks, duplicate its row with **Add another track from this file / 같은 파일의 트랙 추가**, then select a different audio track in each row.
+1. Open **Audio track mixer / 오디오 트랙 믹서**. Add the current project source or other audio/video files. To mix several OBS tracks, duplicate its row with **Add another track from this file / 같은 파일의 트랙 추가**, then select a different audio track in each row.
 2. Set each track's gain, offset and mute. Gain is −60 to +12 dB. A positive offset inserts silence before a track; a negative offset removes its beginning. Existing delays between video and audio streams remain part of the source timeline.
 3. Before exporting, use **Listen to this track** for one row, **Solo** to select rows for a **solo preview**, or **Preview mix** for enabled tracks. The start defaults to the editor's current position; change it to audition another section. FFmpeg extracts the selected stream, including non-default OBS streams, for up to ten seconds.
 4. Read the **peak before limiter** and **playback peak**. Lower gains when the sum clips; the enabled limiter controls sample peaks with its lookahead compensated. The peak check covers only the preview window. This limiter is separate from the ASR VST chain and does not automatically apply VST effects.
@@ -16,7 +16,7 @@ The mixer combines up to 16 audio tracks from multiple files or an OBS recording
 6. Choose WAV, MP3, M4A or MP4. MP4 needs one added video source and original/30/60 fps; video is re-encoded at a constant frame rate and holds its final frame if shorter. Audio is 48 kHz stereo.
 7. Save the mixer settings to the project, or start mixing (which also saves them). Download/listen to the result. Mixer history reopens exports after the dialog or app closes; short previews are disposable and excluded from that history.
 
-1. **오디오 믹서**를 열고 현재 원본 또는 다른 음성·영상 파일을 추가합니다. OBS 트랙 여러 개를 합치려면 **같은 파일의 트랙 추가**로 행을 늘린 뒤 각 행에서 다른 트랙을 고릅니다.
+1. **오디오 트랙 믹서**를 열고 현재 원본 또는 다른 음성·영상 파일을 추가합니다. OBS 트랙 여러 개를 합치려면 **같은 파일의 트랙 추가**로 행을 늘린 뒤 각 행에서 다른 트랙을 고릅니다.
 2. 행마다 음량, 시간 이동, 음소거를 지정합니다. 음량은 −60~+12 dB입니다. 양수 시간 이동은 시작 앞에 무음을 넣고, 음수는 앞부분을 잘라냅니다. 원본 영상과 오디오 사이에 이미 존재하는 지연은 유지합니다.
 3. 출력 전에 **이 트랙 듣기**로 한 행, **솔로**로 선택한 행들, **믹스 미리듣기**로 활성 트랙을 듣습니다. 시작점은 편집기의 현재 위치이며 다른 구간을 들으려면 시간을 바꿉니다. FFmpeg가 OBS 기본 트랙이 아닌 **선택한 실제 스트림**을 최대 10초 추출합니다.
 4. **리미터 전 피크·재생 피크**를 확인합니다. 합산 신호가 클리핑되면 음량을 낮추세요. 켜진 리미터는 샘플 피크를 제한하고 미리 보기 지연을 보정합니다. 측정은 미리듣기 구간만 대상으로 합니다. 음성 인식 VST 체인과는 별개이며 믹스에 VST를 자동 적용하지 않습니다.
@@ -38,6 +38,16 @@ Changing settings/start/solo cancels the old preview and removes it from the pla
 
 설정·시작점·솔로를 바꾸면 이전 미리듣기를 취소하고 플레이어에서 제거하며 늦은 응답도 다시 표시하지 않습니다. 창을 닫으면 미리듣기를 취소합니다. 미리듣기 파일은 제한된 임시 자료이며 백엔드 재시작 때 정리합니다. 별도로 시작한 전체 출력 작업은 창을 닫아도 계속됩니다.
 
+## Use a saved mix for subtitles and video / 저장한 믹스와 자막을 함께 출력하기
+
+Save your tracks in the project. Choose **Export → Export video → Audio track → Saved audio mix**. The picture comes from the project source. Choose cuts in the export window, then use **Test render** to check the mix with the subtitles. The test covers up to ten seconds of the edited output. The separate mixer preview plays audio on the source timeline.
+
+믹서에서 트랙 구성을 프로젝트에 저장하고 **내보내기 → 영상 내보내기 → 오디오 트랙 → 저장한 오디오 믹스**를 선택하세요. 영상은 프로젝트의 원본을 사용합니다. 출력 창에서 컷 적용 여부를 고르고 **시험 출력**으로 자막과 믹스를 함께 확인합니다. 시험 출력은 편집본의 최대 10초이며, 믹서 안의 미리듣기는 원본 시간 기준입니다.
+
+The video exporter uses the project duration and requires the source video among the 16 tracks. If missing, it can add it as a muted track when a slot is free. Demucs export is available only with a single source track.
+
+영상 출력은 프로젝트 길이를 기준으로 하며 최대 16개 트랙 중 하나에 원본 영상이 필요합니다. 믹스에 원본 영상이 빠졌고 빈자리가 있으면 출력할 때 해당 원본을 음소거 트랙으로 추가합니다. Demucs 출력은 원본 오디오 트랙 하나를 선택했을 때만 사용할 수 있습니다.
+
 ## Source identity and recovery / 원본 확인과 복구
 
 Project JSON stores file names, SHA-256 hashes, cache IDs and mix decisions. It contains no media bytes or absolute file paths. After moving to another computer or removing cached media, reconnect each missing file. Reconnection requires the same SHA-256; a different file with the same name cannot silently replace a source. Mix history protects its referenced media from manual cache cleanup until its history/output is deleted. Deleting history/output does not remove the original media.
@@ -50,13 +60,13 @@ Cancel terminates the owned FFmpeg process and removes temporary mix files. An e
 
 ## Timing and limits / 시간과 제한
 
-- Offsets never move captions automatically. Keep the main dialogue track on its original clock when exporting existing captions. Optional SRT/notes sidecars use the completed renderer's actual cut boundaries, and are available only for the current dialog's immutable project snapshot with project cuts enabled. History reopens media output only. Captions crossing a cut must be reviewed before SRT export.
+- Offsets never move captions automatically. Keep the main dialogue track on its original clock when exporting existing captions. For jobs started from **Export video**, reopen **Mixer history** to save SRT, ASS or notes using the stored project snapshot and final cut boundaries. Exports started directly in the mixer offer SRT and notes in the current window with cuts enabled. History for these jobs reopens media only. Check captions crossing a cut before saving.
 - Mix offsets are rounded to 48 kHz samples. Video cuts align to output frames. MP3/AAC may have codec padding. The result reports retained content duration and cut boundaries.
 - Up to 16 tracks, 8 queued/active mixer jobs, 200 retained cut ranges and a seven-day timeline. Export checks free cache space conservatively before starting. Long files need substantial temporary disk space; duration does not imply a tested performance guarantee.
 - No automatic clock-drift correction, beat matching, arbitrary track stretching, VST mix rendering, or acoustic separation of a mixed track is included. A stereo mix is not an editable multitrack session export.
 - Synthetic offline tests cover offset, gain, mute, sum, limiter delay/clipping, actual OBS stream preview/late seeking, sample peaks, cuts, WAV/MP3/M4A/MP4, frame rates, cancellation/stale-response rejection, hash validation, cache protection and history recovery. They do not establish real recording quality or a shipped installer version.
 
-- 시간 이동은 자막을 자동으로 옮기지 않습니다. 기존 자막을 출력하려면 대화 원본의 시간축을 유지하세요. 컷을 적용한 현재 창의 프로젝트 스냅샷에서는 실제 출력 컷 경계에 맞춘 SRT·메모 CSV를 저장할 수 있습니다. 이력에서는 미디어만 다시 엽니다. 컷에 걸친 자막은 검수해야 SRT를 저장할 수 있습니다.
+- 시간 이동은 자막을 자동으로 옮기지 않습니다. 기존 자막을 출력하려면 대화 원본의 시간축을 유지하세요. **영상 내보내기**에서 시작한 작업은 **믹서 작업 이력**에서도 출력 당시 프로젝트 사본과 실제 컷 경계에 맞춘 SRT·ASS·메모 CSV를 저장할 수 있습니다. 믹서에서 직접 출력한 작업은 컷을 켠 현재 창에서 SRT·메모 CSV를 저장할 수 있고 이력에서는 미디어만 엽니다. 컷에 걸친 자막은 저장 전에 검수하세요.
 - 시간 이동은 48 kHz 샘플 단위, 영상 컷은 출력 프레임 단위로 맞춥니다. MP3/AAC에는 코덱 패딩이 생길 수 있습니다. 결과는 보존한 내용의 길이와 컷 경계를 제공합니다.
 - 최대 16트랙·대기/실행 작업 8개·보존 구간 200개·7일 길이를 허용합니다. 시작 전에 캐시 디스크의 여유 공간을 보수적으로 확인합니다. 긴 파일에는 큰 임시 공간이 필요하며, 허용 길이가 처리 성능 보장은 아닙니다.
 - 자동 녹음 시계 드리프트 보정, 박자 맞추기, 임의 시간 늘이기, VST 믹스 출력, 이미 섞인 음원에서 사람별 소리 분리는 포함하지 않습니다. 스테레오 믹싱 결과는 다시 편집할 수 있는 멀티트랙 세션 파일이 아닙니다.

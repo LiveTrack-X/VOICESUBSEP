@@ -1,10 +1,21 @@
 # Feature status / 요청 기능 현황
 
-Scope of the **0.3.7 Windows release**, reviewed on 2026-12-08. See the release record for source, package and publication verification. [0.3.7 release record](releases/v0.3.7.md)
+This page describes the **Windows 0.3.8** features and limits. See the [release record](releases/v0.3.8.md) for build, publication and installation checks.
 
-2026-12-08 기준 **0.3.7 Windows 릴리즈** 범위입니다. 소스·패키지·게시 검증은 릴리즈 기록에 남깁니다. [0.3.7 릴리즈 기록](releases/v0.3.7.md)
+**Windows 0.3.8**의 기능과 한계를 정리했습니다. 빌드·게시·설치 검증 상태는 [릴리즈 기록](releases/v0.3.8.md)을 확인하세요.
 
-Earlier release records / 이전 릴리즈 기록 · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+Earlier release records / 이전 릴리즈 기록 · [0.3.7](releases/v0.3.7.md) · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+
+## 0.3.8 changes / 0.3.8 변경
+
+| Workflow / 작업 | What you can do / 사용 범위 | Limits / 제한 |
+| --- | --- | --- |
+| [Subtitles](USER-GUIDE.md#4-자막인물타임라인-편집) / 자막 | Save SRT immediately, omit speaker names or apply cuts to SRT and ASS without rendering. / 상단 SRT 저장, 이름 없는 대사만 저장, 영상 없이 컷 적용 SRT·ASS 출력 | The header uses source time. A cut through a word needs review. / 상단 SRT는 원본 시간 기준이며 단어 중간을 자르면 검수가 필요합니다. |
+| [Words and transcript](../src/components/WordEditor.tsx) / 단어·대본 | Replay, correct timing, select across captions, review fillers and pauses, or retry recognition. / 구간 반복, 단어 시각 수정, 여러 자막 선택, 추임새·발화 공백 검토, 선택 재인식 | Requires matching word times. Retranscription uses one caption, 0.1–30 s and a prepared local Whisper or Cohere model on CPU. / 단어 편집은 원문과 맞는 시각이 필요합니다. 재인식은 한 자막 안의 0.1~30초, 준비된 로컬 Whisper·Cohere와 CPU를 사용합니다. |
+| [Preview](../src/components/usePreviewProxy.tsx) / 미리보기 | Reuse a 720p copy and scroll a long transcript continuously. / 720p 사본 재사용과 긴 대본 연속 스크롤 | First conversion uses disk and processes the full video. Analysis and export use the original. / 첫 변환에 원본 전체 처리와 디스크 공간이 필요합니다. 분석과 출력은 원본을 씁니다. |
+| [Styles and timeline](CAPTION-STYLE-ZOOM.md) / 스타일·타임라인 | Apply presets, drag text into nine positions and snap caption edges to words. / 프리셋, 드래그로 9개 위치 선택, 단어 경계 맞춤 | Word selection on the timeline starts at 2×. SRT stores plain text and timing. / 타임라인 단어 선택은 2배부터 지원합니다. SRT는 글자와 시간만 저장합니다. |
+| [Video](USER-GUIDE.md#5-간단한-컷과-출력) / 영상 | Test up to ten seconds. Burn standard or timed subtitles into MP4, including portrait output. Use a saved mix or local Demucs on a single track. / 최대 10초 시험 출력, 일반·단어 효과 자막을 입힌 가로·세로 MP4, 저장한 믹스 또는 단일 트랙 Demucs | Demucs processes the entire source even for tests. Automatic GPU encoding can fall back to CPU. / Demucs는 시험 출력도 원본 전체 트랙을 처리합니다. GPU 자동 선택 시 실패하면 CPU로 재시도합니다. |
+| [EDL and XML](../src/editDecision.ts) / 컷 목록 | Export cuts at the source frame rate. / 원본 프레임률 기준 컷 내보내기 | Relink media with starting timecode zero. Premiere import remains unverified. / 원본 재연결과 시작 타임코드 0을 가정합니다. Premiere에서의 실제 가져오기는 미검증입니다. |
 
 ## 0.3.7 changes / 0.3.7 변경
 
@@ -57,17 +68,13 @@ Verification / 검증: **843 frontend + 84 Node tests**, **1,023 backend passed 
 
 ## Editing / 자막 편집
 
-The 0.3.6 candidate includes [named local fonts, configurable outlines/shadows and anchored 1–64× timeline zoom](CAPTION-STYLE-ZOOM.md). Project/ASS output supports the richer styles; SRT stays plain and YTT retains documented approximations. / 0.3.6 후보에 실제 글꼴 이름, 획·그림자 설정과 현재 위치를 유지하는 1~64배 확대를 추가했습니다. 프로젝트·ASS에 새 스타일을 반영하며 SRT는 평문, YTT는 문서화된 근사 표현입니다.
-
-The 0.3.6 candidate adds [project vocabulary, acoustic reference candidates (beta) and selected-window separation/retranscription (experimental)](SPEECH-TOOLS.md). Model preparation and explicit review are required; local synthetic execution did not establish Korean overlap restoration quality. Package/runtime/publication checks belong in the release record. / 0.3.6 후보에 프로젝트 사전·기준 목소리 후보(베타)·선택 구간 분리/재전사(실험)를 추가했습니다. 모델 준비·명시적 검수가 필요하며 합성 음성 실행은 한국어 겹침 복원 품질을 입증하지 않습니다. 패키지·실행환경·게시 검증은 릴리즈 기록을 따릅니다.
-
-The 0.3.6 candidate includes flexible split/merge; see the [user guide](USER-GUIDE.md). / 0.3.6 후보에 유연한 나누기·합치기를 반영했습니다. [사용자 가이드](USER-GUIDE.md)를 참고하세요.
+See the [editing guide](USER-GUIDE.md#4-자막인물타임라인-편집) for precise timing, [subtitle styles](CAPTION-STYLE-ZOOM.md) for format differences and [speech tools](SPEECH-TOOLS.md) for optional models. / [편집 안내](USER-GUIDE.md#4-자막인물타임라인-편집)에서 시간 조정 방법을, [자막 스타일](CAPTION-STYLE-ZOOM.md)에서 형식별 차이를, [음성 도구](SPEECH-TOOLS.md)에서 선택형 모델의 제한을 확인하세요.
 
 | Request / 요청 | Status / 상태 | Actual scope / 실제 범위 |
 | --- | --- | --- |
-| Flexible split/merge / 유연한 나누기·합치기 | 0.3.6 candidate; unit and isolated browser checked / 0.3.6 후보·단위 및 격리 브라우저 확인 | Cursor/playback split, exact whitespace, time adjustment, previous/next/consecutive selection merge, explicit mixed-speaker choice, spacing/line breaks, preview/undo, context menus, customizable shortcuts and legacy preference migration. No automatic resegmentation or audio realignment / 커서·재생 시점 분할, 공백·줄바꿈 보존, 시간 조절, 이전·다음·연속 선택 병합, 화자 직접 선택, 연결 방식, 미리보기·실행 취소, 우클릭·단축키·이전 설정 호환. 자동 재분절·음성 재정렬 없음 |
-| Subtitle editor as main pane / 자막 중심 화면 | Implemented; 0.3.1 layout revision / 구현·0.3.1 배치 개선 | 0.3.1 preview fits available width/height with original aspect ratio; manual height/collapse/fullscreen remain. Notes below the editor collapse and use little room when empty; narrow layouts reserve caption space / 0.3.1은 원본 비율로 미리보기 폭·높이 자동 맞춤, 수동 높이·접기·전체 화면 유지. 편집기 아래 메모 접기·빈 공간 축소, 좁은 창 자막 공간 확보 |
-| Stable preview-height control / 미리보기 높이 조절 안정화 | Fixed in 0.3.3 / 0.3.3 수정 | The height slider changes only the video stage height; column width and the slider position stay stable / 높이 슬라이더가 영상 영역 높이만 변경하고 열 너비·슬라이더 위치는 유지 |
+| Flexible split/merge / 유연한 나누기·합치기 | Introduced in 0.3.6 / 0.3.6 도입 | Cursor/playback split, exact whitespace, time adjustment, previous/next/consecutive selection merge, explicit mixed-speaker choice, spacing/line breaks, preview/undo, context menus, customizable shortcuts and legacy preference migration. No automatic resegmentation or audio realignment / 커서·재생 시점 분할, 공백·줄바꿈 보존, 시간 조절, 이전·다음·연속 선택 병합, 화자 직접 선택, 연결 방식, 미리보기·실행 취소, 우클릭·단축키·이전 설정 호환. 자동 재분절·음성 재정렬 없음 |
+| Subtitle editor as main pane / 자막 중심 화면 | Implemented / 구현 | Subtitle focus leaves quick extraction and SRT available. Show all panels to return to the media and speaker settings. / 자막 집중 중에도 자막 추출과 SRT를 사용할 수 있습니다. 전체 패널 보기로 원본과 인물 설정을 다시 엽니다. |
+| Preview sizing / 미리보기 크기 | Automatic since 0.3.4 / 0.3.4부터 자동 맞춤 | The old height slider was replaced by automatic fitting. Adjust the panel width, collapse or expand the preview. / 기존 높이 슬라이더는 자동 맞춤으로 바뀌었습니다. 패널 폭 조절, 접기, 전체 화면 보기를 지원합니다. |
 | Light/Dark and clear Language control / 라이트·다크·Language 표시 | Implemented in 0.3.1 / 0.3.1 구현 | Explicit device-persisted theme, native controls follow theme; interface language visibly labeled separately from ASR language / 기기에 기억하는 테마 직접 선택·기본 선택 목록 반영, 화면 언어와 음성 언어 구분 |
 | Timeline click → caption and playback / 타임라인 클릭→자막·재생 | Implemented / 구현 | Seeks, selects and reveals caption; playback requires connected original media / 시간 이동·자막 선택·스크롤, 재생에는 원본 연결 필요 |
 | Personal shortcuts / 개인 단축키 | Implemented in 0.3.3 / 0.3.3 구현 | F1 hub, command search, assign/unassign/defaults, conflicts/reserved-key validation, device persistence. Space/undo/5-second/caption navigation defaults; text, IME, dialogs and button activation protected / F1 검색·변경·해제·기본값·충돌/예약 키·기기 저장. Space/실행취소/5초/자막 이동, 입력·IME·대화상자·버튼 고유 동작 보호 |
@@ -83,7 +90,7 @@ The 0.3.6 candidate includes flexible split/merge; see the [user guide](USER-GUI
 | Large source-media upload / 큰 원본 업로드 | 0.3.2 removes fixed cap / 0.3.2 고정 상한 제거 | No application byte cap for raw media; retired MAX_UPLOAD_BYTES ignored. Disk spool, 1 MiB copy/hash blocks, invalid-media rejection and failure cleanup remain. Real free space/filesystem constraints and separate JSON/live/provider limits still apply / 원본 파일 고정 바이트 상한·옛 환경변수 제한 제거. 디스크 임시 저장·1MiB 복사/해시·미디어 검사·실패 정리 유지. 실제 여유 공간·파일시스템과 JSON/라이브/API 별도 한도 유지 |
 | Simple cuts and actual output / 간단 컷·파일 출력 | Implemented / 구현 | Non-destructive exclusions, kept-range preview, MP4/WAV/MP3/M4A rendering and output-time SRT/notes / 원본 보존 제외·미리보기·렌더·편집본 시간 자막과 메모 |
 | Audio track mixing / 여러 파일·트랙 합치기 | Implemented / 구현 | Up to 16 file/OBS tracks, gain/offset/mute/limiter, project cuts, WAV/MP3/M4A/MP4 and history. Individual/solo previews extract the selected stream for up to 10 seconds and show pre-limiter/playback sample peaks. No whole-file true-peak guarantee, drift correction or VST mix rendering / 최대 16트랙·음량·시간 이동·음소거·리미터·컷·출력·이력, 선택 OBS 스트림 개별/솔로 최대 10초·샘플 피크. 전체 true-peak·드리프트·VST 믹스 없음 |
-| Cutback-like automation / Cutback 수준 자동 편집 | Not implemented / 미구현 | No Premiere plug-in, clip rearrangement/transitions, automatic silence/filler removal or complete NLE / 프리미어 플러그인·클립 재배열·전환·자동 무음/군더더기 제거 없음 |
+| Automatic edits / 자동 편집 | Review required / 검토 후 적용 | Filler and pause candidates need confirmation. A gap may contain unrecognized speech. No Premiere plug-in or clip rearrangement. / 추임새·공백 후보는 확인 후 적용합니다. 공백에 미인식 발화가 있을 수 있습니다. Premiere 플러그인·클립 재배열은 지원하지 않습니다. |
 | Undo, bulk editing, search/replace / 실행 취소·일괄 수정·치환 | Implemented; 0.3.1 continuous list / 구현·0.3.1 연속 목록 | Bounded undo, literal replacement and review navigation. 0.3.1 removes 100-row pages; captions/transcripts scroll continuously while only nearby rows are drawn. Bulk filtered selection and full exports include off-screen content / 실행 취소·문자열 치환·검수 이동. 0.3.1은 100행 페이지 대신 연속 스크롤·주변 행 표시, 필터 전체 선택·출력에는 화면 밖 내용 포함 |
 | New project retains names / 새 프로젝트 이름 잔존 | Main reset fixed / 주요 경로 수정 | New/open project changes reset session/undo. Old job results cannot silently apply to another project. The sample-project action was removed in 0.3.3 / 새 프로젝트·열기 전환 시 세션·실행 취소 분리, 다른 프로젝트 결과 자동 적용 없음. 샘플 프로젝트 조작은 0.3.3에서 제거 |
 | Expected one speaker shows two / 예상 1명인데 두 인물 | Display fixed; explicit correction / 표시 수정·명시적 보정 | Sidebar uses assigned speakers; interview/report participants come from captions/evidence. Expected count does not silently merge distinct existing identities; explicit merge supports undo / 실제 배정·근거의 인물만 표시. 예상 수 변경으로 임의 통합하지 않고 명시적 통합·실행 취소 제공 |
@@ -168,5 +175,6 @@ Sources / 근거: [live capture](../src/liveCapture.ts), [persistent live engine
 3. Check mixer timing, Word/Excel rendering and native PDF saving with real user files; use the release record for final packaged/installed evidence. / 실사용 믹서·Word/Excel·PDF 검증, 최종 패키지·설치 증거는 릴리즈 기록 확인.
 4. Exercise signed-manifest updates from an installed previous version through restart and data preservation. Windows Authenticode signing remains separate and incomplete. / 설치본의 명세 서명 업데이트·재시작·데이터 보존 검증, Windows Authenticode 서명은 별도 미완료.
 5. Resolve Qwen distribution declarations before bundling, and separately validate real models and paid ASR/diarization quality. / Qwen 배포 고지 해소 후 번들 검토, 실제 모델·유료 인식·화자 품질 검증.
+6. Check long 4K projects and round-trip the cut lists in Premiere with relinked media. / 장시간 4K 프로젝트와 Premiere 원본 재연결 후 컷 목록 검증.
 
 These are open work items, not promises that they are already in the installer. Removed translation and AI summarization are intentional scope decisions, not outstanding implementation tasks. / 위 항목은 남은 작업이며 설치기에 포함됐다는 뜻이 아닙니다. 제거한 번역·AI 요약은 사용자의 범위 결정이며 미완료 개발 항목으로 계산하지 않습니다.

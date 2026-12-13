@@ -1,4 +1,4 @@
-import type { Caption, CutRange, Note, Project, Word } from "./domain";
+import { MAX_CUTS, type Caption, type CutRange, type Note, type Project, type Word } from "./domain";
 
 export type KeepSpan = {
   sourceStart: number;
@@ -10,6 +10,16 @@ export type CutExportIssue = {
   captionId: string;
   reason: "missing_word_timing" | "stale_word_text" | "invalid_word_timing" | "cut_through_word";
 };
+
+export function addCut(project: Project, start: number, end: number, id: string = crypto.randomUUID()): Project {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > project.duration || tick(end) <= tick(start))
+    throw new Error("원본 길이 안에서 시작보다 늦은 끝 시간을 지정하세요.");
+  const cuts = [...(project.cuts ?? []), { id, start, end }];
+  const kept = buildKeepSpans(cuts, project.duration);
+  if (cuts.length > MAX_CUTS || kept.length > MAX_CUTS) throw new Error("최대 200개 구간까지 제외할 수 있습니다.");
+  if (!kept.length) throw new Error("내보낼 구간을 하나 이상 남겨주세요.");
+  return { ...project, schemaVersion: 2, cuts };
+}
 
 /** Integer microseconds keep repeated joins from accumulating floating error. */
 function tick(time: number): number {
@@ -135,6 +145,21 @@ function wordEvidence(caption: Caption, spans: readonly KeepSpan[], cuts: readon
     if (overlapsKept && overlapsCut) return { issue: "cut_through_word" };
   }
   return { separator };
+}
+
+/** Editor diagnostics don't need a clone of the media, notes and evidence. */
+export function cutIssues(captions:readonly Caption[], ranges:readonly CutRange[], duration:number):CutExportIssue[] {
+  if (!ranges.length) return [];
+  const cuts = normalizeCuts(ranges,duration);
+  const spans = buildKeepSpans(cuts,duration);
+  const issues:CutExportIssue[] = [];
+  for (const c of captions) {
+    if (!cuts.some(cut => cut.start < c.end && c.start < cut.end)) continue;
+    if (!spans.some(span => intersects(c.start,c.end,span)) || spans.some(span => contains(c.start,c.end,span))) continue;
+    const reason = wordEvidence(c,spans,cuts).issue;
+    if (reason) issues.push({captionId:c.id,reason});
+  }
+  return issues;
 }
 
 function mapWord(word: Word, span: KeepSpan): Word {

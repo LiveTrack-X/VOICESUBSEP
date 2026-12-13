@@ -15,7 +15,7 @@ export function WorkspaceModeSwitcher({ mode, onSelect }: {
 }) {
   const { t } = useI18n();
   const options = [
-    { id: "editing", label: t("자막·영상 편집"), hint: t("자막·컷·타임라인 편집"), Icon: Captions },
+    { id: "editing", label: t("자막·영상 편집"), hint: t("자막 추출 · 교정 · 영상 출력"), Icon: Captions },
     { id: "documents", label: t("인터뷰·회의록"), hint: t("발언록·문서로 저장"), Icon: BookOpenText },
     { id: "recording", label: t("실시간 자막·녹음"), hint: t("라이브 자막 또는 녹음 후 분석"), Icon: Mic },
   ] as const;

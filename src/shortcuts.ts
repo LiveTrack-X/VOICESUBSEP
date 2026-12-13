@@ -139,6 +139,8 @@ export function shortcutActionForEvent(event: ShortcutEvent, bindings: ShortcutB
   const target = event.target as (ShortcutTarget | null);
   const within = (selector: string) => typeof target?.closest === "function" && !!target.closest(selector);
   if (within('[role="dialog"], [aria-modal="true"]')) return null;
+  // These handles commit directly to project history and have no text draft.
+  if ((action === "undo" || action === "redo") && key.includes("Mod+") && within('[data-word-boundary="true"]')) return action;
   const captionCommand = CAPTION_EDIT_SHORTCUTS.includes(action) && (key.includes("Mod+") || key.includes("Alt+")) && within('textarea[data-caption-text="true"]');
   if (within('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="slider"]') && !(action === "save" && key.includes("Mod+")) && !captionCommand) return null;
   if (["Space", "Enter"].includes(event.code) && !key.includes("Mod+") && !key.includes("Alt+") && within('button, a[href], [role="button"], summary, video, audio')) return null;

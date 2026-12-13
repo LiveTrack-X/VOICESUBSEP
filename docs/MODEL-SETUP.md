@@ -151,7 +151,7 @@ Whisper 가중치와 faster-whisper 코드는 각 upstream MIT 조건, Nemotron 
 
 ## Cohere Transcribe 2 로컬 준비
 
-Windows 설치형 사용자는 0.3.7의 **Cohere Offline Setup ZIP**을 내려받아 압축을 풀고, `scripts` 폴더가 보이는 위치에서 PowerShell을 엽니다. 같은 버전의 소스 ZIP이나 로컬 저장소에서도 아래 명령을 실행할 수 있습니다. `uv`가 `PATH`에 등록되어 있어야 합니다. [Cohere 설치 준비 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.7/VOICESUBSEP-0.3.7-Cohere-Offline-Setup.zip) · [0.3.7 소스 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/archive/refs/tags/v0.3.7.zip) · [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+Windows 설치형 사용자는 0.3.8의 **Cohere Offline Setup ZIP**을 내려받아 압축을 풀고, `scripts` 폴더가 보이는 위치에서 PowerShell을 엽니다. 같은 버전의 소스 ZIP이나 로컬 저장소에서도 아래 명령을 실행할 수 있습니다. `uv`가 `PATH`에 등록되어 있어야 합니다. [Cohere 설치 준비 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Cohere-Offline-Setup.zip) · [0.3.8 소스 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/archive/refs/tags/v0.3.8.zip) · [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-cohere.ps1 -Model nano

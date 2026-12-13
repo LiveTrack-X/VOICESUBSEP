@@ -1,6 +1,8 @@
 # Project speech tools / 프로젝트 음성 보완 도구
 
-0.3.6 대상 기능입니다. 패키지·게시·설치 검증 상태는 [0.3.6 릴리즈 기록](releases/v0.3.6.md)을 따릅니다. 실제 방송 정확도 개선은 입증하지 않았습니다.
+0.3.6에서 추가한 도구의 당시 검증은 [0.3.6 기록](releases/v0.3.6.md), 현행 패키지 범위는 [0.3.8 기록](releases/v0.3.8.md)을 참고하세요. 실제 방송 정확도 개선은 입증하지 않았습니다.
+
+For a single phrase, use [Words → Retranscribe](USER-GUIDE.md#4-자막인물타임라인-편집) to compare a new local transcript. / 한 자막의 일부만 다시 듣고 고칠 때는 [단어 → 다시 인식](USER-GUIDE.md#4-자막인물타임라인-편집)을 사용하세요. 아래의 겹침 분리 실험은 두 음원이 섞인 구간을 분리해 후보를 추가하는 별도 기능입니다.
 
 [소스·화면·실제 모델 실행 검증 기록](evidence/speech-tools-source-validation.json)
 

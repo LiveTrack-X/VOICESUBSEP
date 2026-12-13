@@ -16,6 +16,7 @@ export function Sidebar({
   hasMedia,
   mediaVerifying = false,
   mediaStatus,
+  previewControls,
 }: {
   project: Project;
   update: (fn: (p: Project) => Project) => void;
@@ -25,6 +26,7 @@ export function Sidebar({
   hasMedia: boolean;
   mediaVerifying?: boolean;
   mediaStatus?: string;
+  previewControls?: React.ReactNode;
 }) {
   const { t, locale, setLocale } = useI18n();
   const languageLabel = locale === "en" ? t("앱 화면 언어") : `${t("앱 화면 언어")} / Language`;
@@ -54,6 +56,7 @@ export function Sidebar({
           <span>{project.mediaName ?? t("영상·음성 파일을 선택하세요")}</span>
           <small>{t(mediaVerifying ? "원본 파일을 확인하고 있습니다." : hasMedia ? "클릭하여 원본 미디어 변경" : project.mediaName ? "저장된 자막은 유지되며, 원본 파일 연결이 필요합니다." : "분석 방식은 음성 분석 창에서 선택합니다")}</small>
         </button>
+        {previewControls}
         {mediaStatus && <p className="media-connection-detail" role="status">{mediaStatus}</p>}
       </div>
       <div className="sidebar-section">

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, ChevronUp, Magnet, AudioLines, ZoomIn, ZoomOut } from "lucide-react";
 import { formatTime, type Project } from "../domain";
 import type { MediaSource } from "../mediaSource";
 import { request, uploadMedia, type MediaInfo } from "../api";
@@ -12,6 +12,7 @@ import { editableSpeakers } from "../speakerOperations";
 import { renameTimelineSpeaker } from "../timelineSpeakerName";
 import { deleteTimelineTarget, moveTimelineTarget, timelineMovePlan, timelineTarget, type TimelineMenuAnchor, type TimelineTarget } from "../timelineContext";
 import { TimelineContextMenu } from "./TimelineContextMenu";
+import { TimelineGaps } from "./TimelineGaps";
 import "./timeline-layout.css";
 import { orderedCaptions, type CaptionEditAction } from "../captionRestructure";
 import { CaptionEditActions } from "./CaptionEditActions";
@@ -50,6 +51,9 @@ export function Timeline({
   onError,
   time,
   preview,
+  previewWord,
+  previewRange,
+  stopRange,
   selected,
   previewNote,
   selectedNote,
@@ -64,6 +68,9 @@ export function Timeline({
   onError: (message: string) => void;
   time: number;
   preview: (time: number, captionId?: string, speakerId?: string) => void;
+  previewWord?: (time: number, id: string) => void;
+  previewRange?: (start: number, end: number) => void;
+  stopRange?: () => void;
   selected: string | null;
   previewNote: (id: string) => void;
   selectedNote: string | null;
@@ -74,6 +81,9 @@ export function Timeline({
 }) {
   const {t}=useI18n();
   const [zoom, setZoom] = useState(1);
+  const [snap, setSnap] = useState(false);
+  const [gapReview, setGapReview] = useState<Project | null>(null);
+  const hasWords = useMemo(() => project.captions.some(c => c.words?.length), [project.captions]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<HTMLDivElement>(null);
   const pendingZoomAnchor = useRef<{ projectId: string; anchor: TimelineZoomAnchor } | null>(null);
@@ -137,7 +147,8 @@ export function Timeline({
   function changeBoundary(id:string,edge:"start"|"end",position:number) {
     update(p=>{
       const current=p.captions.find(c=>c.id===id);if(!current)return p;
-      const next=resizeCaption(current,edge,position,p.duration);if(next===current)return p;
+      // The lane already applied drag snapping or the keyboard step.
+      const next=resizeCaption(current,edge,position,p.duration,true);if(next===current)return p;
       return {...p,captions:p.captions.map(c=>c.id===id?next:c)};
     });
   }
@@ -270,6 +281,13 @@ export function Timeline({
         <span className="timeline-heading-hint">{t("클릭하면 해당 위치부터 재생 · 원본 시간 기준")}</span>
         <div className="timeline-heading-actions">
           {!collapsed&&<>
+            <button className="timeline-word-action" aria-pressed={snap && hasWords} disabled={!hasWords}
+              aria-label={t("단어 맞춤")} title={t("자막 경계를 드래그하면 같은 화자의 단어 경계에 맞춥니다.")}
+              onClick={() => setSnap(!snap)}><Magnet size={14}/><span>{t("단어 맞춤")}</span></button>
+            <button className="timeline-word-action" disabled={!hasWords || !project.duration}
+              aria-label={t("발화 공백 검토")} title={t("발화 공백 검토")} onClick={() => { stopRange?.(); setGapReview(project); }}>
+              <AudioLines size={14}/><span>{t("발화 공백 검토")}</span>
+            </button>
             {!!media&&media.audioTracks.length>1&&<select aria-label={t("파형 오디오 트랙")} disabled={waveBusy} value={audioTrack} onChange={e=>{setAudioTrack(Number(e.target.value));setWaveform(null);}}>{media.audioTracks.map(track=><option key={track.index} value={track.index}>{track.label}</option>)}</select>}
             <button disabled={!file||waveBusy} onClick={()=>void loadWaveform()}>{t(waveBusy?"파형 준비 중":"파형 불러오기")}</button>
           </>}
@@ -349,9 +367,15 @@ export function Timeline({
               {normalizeCuts(project.cuts,project.duration).map(cut=><button key={cut.id} className="cut-block" style={{left:`${cut.start/duration*100}%`,width:`${(cut.end-cut.start)/duration*100}%`}} title={`${formatTime(cut.start)} → ${formatTime(cut.end)}`} aria-label={t("제외 구간 {start}부터 {end}",{start:formatTime(cut.start),end:formatTime(cut.end)})} onClick={()=>preview(cut.start)}>{t("제외")}</button>)}
             </div>
           </div>}
-          {lanes.map(s=><CaptionTimelineLane key={s.id} speaker={s} captions={captionGroups.get(s.id)??[]} duration={duration} mediaDuration={project.duration} time={time} selected={selected} preview={preview} onResize={changeBoundary} onRename={renameSpeaker} onContextMenu={(id,anchor)=>openContext({kind:"caption",id},anchor)}/>)}
+          {lanes.map(s=><CaptionTimelineLane key={s.id} speaker={s} captions={captionGroups.get(s.id)??[]}
+            duration={duration} mediaDuration={project.duration} time={time} selected={selected}
+            showWords={!collapsed && zoom >= 2} snap={snap} previewWord={previewWord}
+            preview={preview} onResize={changeBoundary} onRename={renameSpeaker}
+            onContextMenu={(id,anchor)=>openContext({kind:"caption",id},anchor)}/>)}
         </div>
       </div>
+      {gapReview && <TimelineGaps source={gapReview} current={project} update={update}
+        previewRange={file ? previewRange : undefined} stopRange={stopRange} onClose={() => setGapReview(null)}/>}
       {contextMenu&&menuItem&&!collapsed&&<TimelineContextMenu anchor={contextMenu.anchor}
         title={`${formatTime(menuItem.start)} · ${menuItem.text || t("내용 없는 메모")}`}
         canMove={!!movePlan?.changed} adjustedStart={movePlan?.adjusted ? movePlan.start : null}

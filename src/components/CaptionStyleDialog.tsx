@@ -66,6 +66,11 @@ export function CaptionStyleDialog({
             }]} />
           </div>
 
+          <div role="group" className="caption-presets" aria-label={t("자막 스타일 프리셋")}>
+            <button onClick={()=>setDraft(prev=>({...prev,fontSize:18,bold:true,textColor:"#ffffff",outline:true,outlineWidth:1.5,outlineColor:"#101427",shadow:false,showSpeaker:true,backgroundOpacity:0}))}>{t("방송 자막")}</button>
+            <button onClick={()=>setDraft(prev=>({...prev,fontSize:16,bold:false,textColor:"#ffffff",outline:true,outlineWidth:1,outlineColor:"#141414",shadow:true,showSpeaker:false,backgroundOpacity:0}))}>{t("영화 자막")}</button>
+            <button onClick={()=>setDraft(prev=>({...prev,fontSize:21,bold:true,textColor:"#ffd54a",outline:true,outlineWidth:2,outlineColor:"#080808",shadow:true,showSpeaker:false,backgroundOpacity:0}))}>{t("강조 자막")}</button>
+          </div>
           <div className="style-fields">
             <label className="style-wide">{t("글꼴 이름")}
               <input aria-label={t("글꼴 이름")} type="text" list={fontListId} maxLength={120}

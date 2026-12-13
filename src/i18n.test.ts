@@ -42,6 +42,20 @@ describe("interface translations", () => {
     expect(translate("ja", "인물 {name}")).toBe("話者{name}");
   });
 
+  it("covers word editing modes, conditional labels, export and timing errors", () => {
+    const keys = new Set(["단어 강조 ASS", "단어 강조는 시간이 일치하는 자막에만 적용됩니다."]);
+    for (const name of ["WordEditor", "WordRetranscribeDialog", "WordWaveform"]) {
+      const source = readFileSync(new URL(`./components/${name}.tsx`, import.meta.url), "utf8");
+      // Include mode names in arrays and both branches of conditional labels.
+      for (const match of source.matchAll(/"([^"\n]*[가-힣][^"\n]*)"/g)) keys.add(match[1]);
+    }
+    for (const name of ["wordTiming", "wordEditing"]) {
+      const source = readFileSync(new URL(`./${name}.ts`, import.meta.url), "utf8");
+      for (const match of source.matchAll(/throw new Error\("([^"]*[가-힣][^"]*)"\)/g)) keys.add(match[1]);
+    }
+    expect([...keys].filter(key => !dictionaries.en[key])).toEqual([]);
+  });
+
   it("preserves unknown diagnostics and supplied content", () => {
     expect(translate("en", "CUDA error 123")).toBe("CUDA error 123");
     expect(translate("ja", "Speaker Minji")).toBe("Speaker Minji");

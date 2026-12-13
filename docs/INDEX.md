@@ -1,8 +1,10 @@
 # Documentation / 문서 안내
 
-The current Windows version, download and validation status are in the [0.3.7 release record](releases/v0.3.7.md).
+For Windows 0.3.8, see the [release record](releases/v0.3.8.md) for download and verification status. Start with [subtitle extraction and editing](USER-GUIDE.md#4-자막인물타임라인-편집) or [video export](USER-GUIDE.md#5-간단한-컷과-출력).
 
-현재 Windows 버전, 설치 파일과 검증 결과는 [0.3.7 릴리즈 기록](releases/v0.3.7.md)을 확인하세요.
+Windows 0.3.8 설치 파일과 검증 상태는 [릴리즈 기록](releases/v0.3.8.md)에서 확인하세요. [자막 추출과 편집](USER-GUIDE.md#4-자막인물타임라인-편집)부터 시작하고 필요할 때 [영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력)를 사용하세요.
+
+**0.3.8** adds direct SRT downloads, word and transcript editing, reusable 720p previews and optional MP4 subtitle effects. / SRT 바로 저장, 단어·대본 편집, 720p 미리보기 재사용과 MP4 자막 효과를 추가했습니다.
 
 **0.3.7** improves large video import and adds Demucs vocal enhancement and Cohere Transcribe 2/Nano. / 대용량 영상 가져오기를 개선하고 Demucs 보컬 강화와 Cohere Transcribe 2/Nano를 추가했습니다.
 
@@ -22,6 +24,7 @@ The current Windows version, download and validation status are in the [0.3.7 re
 
 | Purpose / 목적 | Document / 문서 |
 | --- | --- |
+| Windows 0.3.8 installer and verification / Windows 0.3.8 설치 파일·검증 | [0.3.8 release record / 릴리즈 기록](releases/v0.3.8.md) |
 | Windows 0.3.7 installer and verification / Windows 0.3.7 설치 파일·검증 | [0.3.7 release record / 릴리즈 기록](releases/v0.3.7.md) |
 | 0.3.6 subtitle editor and optional speech tools / 0.3.6 자막 편집·선택 음성 도구 | [0.3.6 release record / 릴리즈 기록](releases/v0.3.6.md) |
 | 0.3.5 speaker review and VST window controls / 0.3.5 화자 검토·VST 창 조작 | [0.3.5 release record / 릴리즈 기록](releases/v0.3.5.md) |
@@ -44,6 +47,7 @@ The current Windows version, download and validation status are in the [0.3.7 re
 
 ## Development and release / 개발·배포
 
+- [0.3.8 release and verification record / 0.3.8 릴리즈·검증 기록](releases/v0.3.8.md)
 - [0.3.7 release and verification record / 0.3.7 릴리즈·검증 기록](releases/v0.3.7.md)
 - [0.3.6 release and verification record / 0.3.6 릴리즈·검증 기록](releases/v0.3.6.md)
 - [0.3.5 release and verification record / 0.3.5 릴리즈·검증 기록](releases/v0.3.5.md)

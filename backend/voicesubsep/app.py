@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import mimetypes
 import hashlib
-import json
 import os
 import secrets
 import shutil
@@ -36,7 +35,9 @@ from .media_cache import MediaCache
 from .media_upload import RawMediaUpload, copy_desktop_media, uploaded_media
 from .waveform import Waveforms
 from .render_jobs import Renderer, RenderJobManager
-from .rendering import validate_request as validate_render_request
+from .rendering import preflight
+from .export_options import ExportOptions, KeepRange
+from .media_identity import verify_snapshot_media
 from .storage import ID_PATTERN, Storage, new_id
 from .speech_tools import SpeechToolsManager
 from .speech_tools_api import register_speech_tool_routes
@@ -65,7 +66,11 @@ class RequestSizeLimit:
         if scope.get("path") == "/api/media":
             return await self.app(scope, receive, send)
         path = scope.get("path")
-        limit = (8 * 1024**2 + 64 * 1024 if path == "/api/renders"
+        with_subtitles = (path in {"/api/renders", "/api/audio-mixes"}
+                          and (b"x-render-subtitles", b"ass") in scope.get("headers", ()))
+        limit = (32 * 1024**2 if with_subtitles
+                 else 8 * 1024**2 + 64 * 1024 if path in {"/api/renders", "/api/audio-mixes",
+                                                           "/api/renders/preflight", "/api/audio-mixes/preflight"}
                  else 2 * 1024**2 if path in {"/api/jobs", "/api/vst/previews", "/api/vst/editors"}
                  else 64 * 1024)
         received = 0
@@ -207,32 +212,15 @@ class ProviderCredentialRequest(BaseModel):
     key: str = Field(min_length=12, max_length=512, repr=False)
 
 
-class KeepRange(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
-    start: float = Field(ge=0)
-    end: float = Field(gt=0)
-
-
-class RenderRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+class RenderRequest(ExportOptions):
+    previewProxy: bool = False
     mediaId: str = Field(pattern=ID_PATTERN)
     keepRanges: list[KeepRange] = Field(min_length=1, max_length=200)
     format: Literal["mp4", "wav", "mp3", "m4a"]
     audioTrack: int = Field(ge=0, le=4096)
+    vocalModel: str | None = Field(default=None, min_length=1, max_length=64)
     projectId: str | None = Field(default=None, min_length=1, max_length=128)
     projectName: str = Field(default="", max_length=200)
-    projectSnapshot: dict | None = None
-    frameRate: Literal["original", "30", "60"] = "30"
-
-    @field_validator("projectSnapshot")
-    @classmethod
-    def bounded_snapshot(cls, value):
-        if value is not None and (len(json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")) > 8 * 1024**2
-                                  or value.get("schemaVersion") not in {1, 2}
-                                  or not isinstance(value.get("captions"), list)
-                                  or not isinstance(value.get("notes"), list)):
-            raise ValueError("Invalid or oversized project snapshot.")
-        return value
 
 
 class DesktopMediaImport(BaseModel):
@@ -255,7 +243,7 @@ def create_app(
     # VOICESUBSEP_MAX_UPLOAD_BYTES is retired and intentionally ignored. Actual
     # filesystem capacity and media validity still constrain source uploads.
     storage = Storage(root)
-    diagnostics = Diagnostics(storage, "0.3.7")
+    diagnostics = Diagnostics(storage, "0.3.8")
     provider_credentials = ProviderCredentials()
     jobs = JobManager(storage, analyzer, diagnostics=diagnostics, provider_credentials=provider_credentials)
     live = LiveManager(storage, live_engine_factory)
@@ -302,7 +290,7 @@ def create_app(
                 provider_credentials.clear()
                 await run_in_threadpool(jobs.stop)
 
-    application = FastAPI(title="VOICESUBSEP", version="0.3.7", lifespan=lifespan)
+    application = FastAPI(title="VOICESUBSEP", version="0.3.8", lifespan=lifespan)
     application.state.storage = storage
     application.state.jobs = jobs
     application.state.live = live
@@ -327,7 +315,8 @@ def create_app(
     application.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"])
     application.add_middleware(CORSMiddleware, allow_origins=sorted(origins),
                                allow_methods=["GET", "POST", "DELETE"],
-                               allow_headers=["Content-Type", "Range", "X-Media-Name", "X-Media-Size", "X-Media-SHA256"],
+                               allow_headers=["Content-Type", "Range", "X-Media-Name", "X-Media-Size", "X-Media-SHA256",
+                                              "X-Render-Subtitles"],
                                expose_headers=["Accept-Ranges", "Content-Range", "Content-Length"])
 
     @application.middleware("http")
@@ -545,9 +534,12 @@ def create_app(
             raise HTTPException(404, "Media was not found.")
 
     @application.get("/api/media/{media_id}/waveform")
-    def media_waveform(media_id: Identifier, audioTrack: int = Query(ge=0, le=4096), points: int = Query(default=2000, ge=128, le=4000)):
+    def media_waveform(media_id: Identifier, audioTrack: int = Query(ge=0, le=4096),
+                       points: int = Query(default=2000, ge=128, le=4000),
+                       start: float | None = Query(default=None, ge=0),
+                       end: float | None = Query(default=None, gt=0)):
         try:
-            return waveforms.get(media_id, audioTrack, points)
+            return waveforms.get(media_id, audioTrack, points, start=start, end=end)
         except FileNotFoundError:
             raise HTTPException(404, "Media was not found.")
         except ValueError as exc:
@@ -645,14 +637,19 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
 
+    @application.post("/api/renders/preflight")
+    def check_render(request: RenderRequest):
+        with storage.media_lock:
+            return submit_render(request, check_only=True)
+
     @application.post("/api/renders", status_code=202)
     def create_render(request: RenderRequest):
         with storage.media_lock:
             return submit_render(request)
 
-    def submit_render(request: RenderRequest):
+    def submit_render(request: RenderRequest, *, check_only=False):
         try:
-            _, source = storage.get_media(request.mediaId)
+            metadata, source = storage.get_media(request.mediaId)
         except (ValueError, FileNotFoundError, OSError):
             raise HTTPException(404, "Upload or re-link the source media before export.")
         try:
@@ -660,7 +657,19 @@ def create_app(
             # Probe the actual file, including older uploads whose metadata did
             # not include video presence, instead of trusting client durations.
             info = inspect_media(source)
-            validate_render_request(info, payload["keepRanges"], request.format, request.audioTrack, request.frameRate)
+            verify_snapshot_media(request.projectSnapshot, metadata)
+            if request.previewProxy and (request.format != "mp4" or request.resolution != "720p"
+                    or request.subtitleAss is not None or request.projectSnapshot is not None
+                    or request.vocalModel is not None or request.normalizeAudio or request.cutFadeMs
+                    or len(request.keepRanges) != 1 or request.keepRanges[0].start != 0
+                    or abs(request.keepRanges[0].end - info["duration"]) > .15):
+                raise ValueError("Preview requires one full-length, unmodified 720p video.")
+            plan = preflight(info, payload, storage.root)
+            if check_only:
+                return plan
+            if request.subtitleAss is not None and not plan["canBurnSubtitles"]:
+                raise ValueError("This FFmpeg installation cannot burn ASS subtitles.")
+            payload["expectedKeepRanges"] = plan["keepRanges"]
             return {"id": renders.submit(payload)}
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc

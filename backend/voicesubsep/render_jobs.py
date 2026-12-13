@@ -1,4 +1,4 @@
-"""Persistent CPU render queue sharing the application's existing storage lock."""
+"""Persistent render queue sharing the application's existing storage lock."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from .jobs import timestamp
 from .rendering import FORMATS, RenderCancelled, render_media
+from .export_options import render_options
 from .storage import Storage, new_id, valid_id
 from .diagnostics import Diagnostics
 from .media_identity import verify_snapshot_media, verify_snapshot_source
@@ -91,16 +92,44 @@ class RenderJobManager:
         metadata, _ = self.storage.get_media(request["mediaId"])
         verify_snapshot_media(request.get("projectSnapshot"), metadata)
 
+    def _completed_proxy(self, request: dict) -> str | None:
+        # Identical input and encoding settings can share a completed file
+        # across projects. Never attach a new session to a cancellable job.
+        def settings(data: dict) -> dict:
+            return {k: v for k, v in data.items() if k not in
+                    {"projectId", "projectName", "projectSnapshot", "subtitleAss"}}
+
+        expected = settings(request)
+        for record in self._jobs.values():
+            saved = record["request"]
+            if (record["status"] != "completed" or not saved.get("previewProxy")
+                    or record.get("hasSubtitleAss") or saved.get("hasSnapshot") or settings(saved) != expected):
+                continue
+            try:
+                path, _ = self.file(record["id"])
+                if path.stat().st_size:
+                    return record["id"]
+            except (OSError, ValueError, KeyError):
+                continue
+        return None
+
     def submit(self, request: dict) -> str:
         with self._mutex:
             if self._thread is None or not self._thread.is_alive() or self._stopping.is_set():
                 raise RuntimeError("The render worker is not available.")
+            if request.get("previewProxy"):
+                cached = self._completed_proxy(request)
+                if cached:
+                    return cached
             if self._queue.full() or sum(record["status"] not in TERMINAL for record in self._jobs.values()) >= 8:
                 raise OverflowError("The export queue is full (8 jobs). Wait for an export to finish.")
             self._validate_submission_sources(request)
             job_id = new_id()
             saved_request = copy.deepcopy(request)
             snapshot = saved_request.pop("projectSnapshot", None)
+            subtitles = saved_request.pop("subtitleAss", None)
+            if subtitles is not None:
+                self.storage.write_json(self.folder(job_id) / "subtitles.json", {"text": subtitles})
             if snapshot is not None:
                 # Write the immutable revision once; progress updates must not
                 # rewrite megabytes of captions and documents every tick.
@@ -108,6 +137,8 @@ class RenderJobManager:
                 saved_request["hasSnapshot"] = True
             record = {"id": job_id, "request": saved_request, "status": "queued", "stage": "queued",
                       "progress": 0.0, "createdAt": timestamp(), "updatedAt": timestamp()}
+            if subtitles is not None:
+                record["hasSubtitleAss"] = True
             self.storage.write_json(self.folder(job_id) / "job.json", record)
             self._jobs[job_id] = record
             self._cancel[job_id] = threading.Event()
@@ -119,6 +150,18 @@ class RenderJobManager:
             record = self._jobs[job_id]
             return copy.deepcopy({key: record[key] for key in
                 ("id", "status", "progress", "stage", "error", "result") if key in record})
+
+    def _worker_request(self, record: dict) -> dict:
+        # Do not expose caption text through polling or rewrite it on every tick.
+        with self._mutex:
+            request = record["request"]
+            if not record.get("hasSubtitleAss"):
+                return request
+            path = self.folder(record["id"]) / "subtitles.json"
+        data = self.storage.read_json(path)
+        if not isinstance(data.get("text"), str):
+            raise ValueError("Missing subtitle data. Restart the export.")
+        return {**request, "subtitleAss": data["text"]}
 
     def history(self) -> list[dict]:
         with self._mutex:
@@ -202,11 +245,16 @@ class RenderJobManager:
             verify_snapshot_source(snapshot, metadata, source, event.is_set)
             result = self.renderer(source, destination, keep_ranges=request["keepRanges"], format=request["format"],
                                    audio_track=request["audioTrack"], progress=progress, cancelled=event.is_set,
+                                   **render_options(self._worker_request(record)),
                                    **({"frame_rate": request["frameRate"]} if request.get("frameRate", "30") != "30" else {}))
             if not destination.is_file() or not destination.stat().st_size:
                 raise RuntimeError("The renderer did not create a completed export.")
             filename = Path(metadata["name"]).stem[:120] + f"-edited.{request['format']}"
             result = {**result, "url": f"/api/renders/{job_id}/file", "filename": filename}
+            if request.get("hasSnapshot"):
+                # A restored project can reconcile sub-frame cut adjustments
+                # without returning the private request or any caption text.
+                result["requestedKeepRanges"] = request["keepRanges"]
             with self._mutex:
                 # Successful atomic commit wins a cancellation arriving afterward.
                 self._update(record, status="completed", stage="completed", progress=1.0, result=result)

@@ -251,3 +251,103 @@ def test_actual_contained_worker_previews_selected_source_clock(tmp_path):
         with wave.open(io.BytesIO(client.get(record["result"]["originalUrl"]).content)) as audio:
             assert audio.getnframes() == 16000
             assert audio.getframerate() == 8000
+
+
+@pytest.mark.parametrize("engine", ["whisper", "cohere"])
+def test_word_retranscription_only_receives_selected_samples(tmp_path, monkeypatch, engine):
+    import io
+    import shutil
+    import wave
+    from voicesubsep import word_retranscribe as module
+    from voicesubsep.speech_tools import run_speech_tool
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg and FFprobe required for selected source samples.")
+    output = io.BytesIO()
+    samples = b"\x41\x00" * 16000
+    with wave.open(output, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(16000)
+        audio.writeframes(b"\x19\x00" * 8000 + samples + b"\x72\x00" * 8000)
+
+    def local_model(path, **options):
+        with wave.open(str(path), "rb") as audio:
+            assert (audio.getnframes(), audio.getframerate()) == (16000, 16000)
+            assert audio.readframes(16000) == samples
+        assert options["language"] == "ko"
+        records = [{"words": [{"text": " 원본", "start": 0, "end": .3},
+                              {"text": " 구간", "start": .4, "end": 1.01, "probability": .8}]}]
+        if engine == "cohere":
+            assert options["model"] == "nano" and options["device"] == "cpu"
+            return records
+        assert options["vocabulary"] == ["용어"] and options["model_path"] == tmp_path / "small"
+        return records, []
+
+    monkeypatch.setattr(module, "_resolve_local_whisper", lambda name: tmp_path / name)
+    monkeypatch.setattr(module, "_transcribe_candidate", local_model)
+    monkeypatch.setattr(module.cohere_local, "require_model", lambda name: None)
+    monkeypatch.setattr(module.cohere_local, "transcribe", local_model)
+    with client_for(create_app(data_dir=tmp_path, speech_tool_runner=run_speech_tool)) as client:
+        media = client.post("/api/media", files={"file": ("input.wav", output.getvalue(), "audio/wav")}).json()
+        payload = {"kind": "word-retranscribe", "mediaId": media["id"], "audioTrack": 0,
+                   "sourceIdentity": {"sha256": media["sha256"], "bytes": media["bytes"]},
+                   "localAsrEngine": engine, "start": .5, "end": 1.5, "language": "ko"}
+        if engine == "whisper":
+            payload["vocabulary"] = ["용어"]
+        reply = client.post("/api/speech-tools/jobs", json=payload)
+        assert reply.status_code == 202, reply.text
+        job = wait(client, reply.json()["id"])
+        assert job["status"] == "completed", job
+        result = job["result"]
+        assert result["sourceIdentity"] == payload["sourceIdentity"]
+        assert result["model"] == ("whisper-small" if engine == "whisper" else "cohere-nano")
+        assert result["words"] == [{"text": " 원본", "start": .5, "end": .8},
+                                   {"text": " 구간", "start": .9, "end": 1.5, "probability": .8}]
+        with wave.open(io.BytesIO(client.get(result["originalUrl"]).content)) as preview:
+            assert preview.readframes(20000) == samples
+
+
+def test_word_retranscription_bounds_and_local_only_models(tmp_path, monkeypatch):
+    from voicesubsep import word_retranscribe as module
+
+    def cached(name):
+        if name != "small":
+            raise RuntimeError("absent")
+        return tmp_path / name
+
+    monkeypatch.setattr(module, "_resolve_local_whisper", cached)
+    monkeypatch.setattr(module.cohere_local, "status", lambda: (True, {"nano": True, "full": False}, None))
+    calls = []
+    with client_for(create_app(data_dir=tmp_path, probe=probe, speech_tool_runner=lambda *a, **k: calls.append(1))) as client:
+        assert client.get("/api/speech-tools/retranscription-models").json() == ["whisper-small", "cohere-nano"]
+        payload = {**source(client), "kind": "word-retranscribe", "start": 2., "end": 3.}
+        for invalid in [
+            {"end": 2.09}, {"end": 32.1}, {"start": None}, {"start": -1}, {"end": 31.},
+            {"localAsrEngine": "cloud"}, {"cohereModel": "path"}, {"asrProvider": "cohere"},
+            {"localAsrEngine": "cohere", "language": "zz"}, {"localAsrEngine": "cohere", "vocabulary": ["hint"]},
+            {"audioTrack": 0}, {"sourceIdentity": {"sha256": "0" * 64, "bytes": 1}},
+            {"targets": [{"captionId": "1", "start": .1, "end": 1.}]},
+        ]:
+            response = client.post("/api/speech-tools/jobs", json={**payload, **invalid})
+            assert response.status_code in {409, 422}, (invalid, response.text)
+        assert not calls
+
+
+def test_word_retranscription_rejects_unusable_words_and_honors_cancellation(tmp_path):
+    from voicesubsep.word_retranscribe import _source_words, retranscribe, validate_interval
+
+    validate_interval(1.2, 1.3)
+    validate_interval(120, 150)
+    with pytest.raises(ValueError):
+        validate_interval(120, 150.001)
+    word = {"start": .1, "end": .6, "text": "단어"}
+    for records in [[], [{"text": "시간 없음"}], [{"words": [word, word]}],
+                    [{"words": [{**word, "text": ",,,,,,"}]}], [{"words": [{**word, "start": float("nan")}]}],
+                    [{"words": [{**word, "end": .1}]}], [{"words": [{**word, "start": 2., "end": 3.}]}]]:
+        with pytest.raises(ValueError):
+            _source_words(records, 7., 8.)
+    with pytest.raises(AnalysisCancelled):
+        retranscribe(tmp_path / "original.wav", audio_track=0, start=0., end=1., engine="cohere",
+                     whisper_model="small", cohere_model="nano", language="ko", vocabulary=[], output_dir=tmp_path,
+                     progress=lambda *_: None, cancelled=lambda: True)

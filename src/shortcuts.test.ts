@@ -12,6 +12,13 @@ function target(kind: "input" | "textarea" | "select" | "contenteditable" | "tex
 }
 
 describe("shortcut matching and typing protection", () => {
+  it("allows project undo and redo while a word boundary handle has focus", () => {
+    const handle = { closest: (s: string) => s.includes('[role="slider"]') || s.includes('[data-word-boundary="true"]') } as unknown as EventTarget;
+    const event = keyboard({ code: "KeyZ", target: handle, ctrlKey: true });
+    expect(shortcutActionForEvent(event, defaultShortcuts(), false, false)).toBe("undo");
+    expect(shortcutActionForEvent({ ...event, shiftKey: true }, defaultShortcuts(), false, false)).toBe("redo");
+    expect(shortcutActionForEvent(keyboard({ target: handle }), defaultShortcuts(), false, false)).toBeNull();
+  });
   it("dispatches Space once, consumes held repeats, and leaves textarea Space entirely native", () => {
     const onAction = vi.fn(), preventDefault = vi.fn();
     expect(dispatchShortcut({ ...keyboard(), preventDefault }, defaultShortcuts(), onAction, false, false)).toBe(true);

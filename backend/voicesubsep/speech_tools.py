@@ -39,6 +39,12 @@ def run_speech_tool(media_path, *, kind, output_dir, progress, cancelled, **opti
     if kind == "voice-preview":
         return preview_voice_range(Path(media_path), audio_track=options["audio_track"], start=options["start"],
             end=options["end"], output_dir=Path(output_dir), progress=progress, cancelled=cancelled)
+    if kind == "word-retranscribe":
+        from .word_retranscribe import retranscribe
+        return retranscribe(media_path, audio_track=options["audio_track"], start=options["start"], end=options["end"],
+            engine=options["local_asr_engine"], whisper_model=options["whisper_model"], cohere_model=options["cohere_model"],
+            language=options["language"], vocabulary=options["vocabulary"], output_dir=Path(output_dir),
+            progress=progress, cancelled=cancelled)
     if kind == "overlap-recovery":
         from .overlap_recovery import recover_overlap
         return recover_overlap(Path(media_path), audio_track=options["audio_track"], start=options["start"],
@@ -207,6 +213,8 @@ class SpeechToolsManager:
             options = {"kind": payload["kind"], "output_dir": str(directory), "audio_track": payload["audioTrack"],
                 "whisper_model": payload["whisperModel"], "language": payload["language"], "vocabulary": payload["vocabulary"],
                 "references": payload["references"], "targets": payload["targets"], "start": payload.get("start"), "end": payload.get("end")}
+            if payload["kind"] == "word-retranscribe":
+                options.update(local_asr_engine=payload["localAsrEngine"], cohere_model=payload["cohereModel"])
             if self.runner:
                 result = self.runner(path, **options, progress=progress, cancelled=event.is_set)
             else:

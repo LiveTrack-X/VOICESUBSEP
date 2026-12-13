@@ -1,20 +1,12 @@
 # VOICESUBSEP User Guide / 사용자 가이드
 
-0.3.6 caption styling / 0.3.6의 글꼴·획·그림자 설정과 64× 타임라인은 [별도 사용법](CAPTION-STYLE-ZOOM.md)을 확인하세요. 공개 설치본·검증 여부는 릴리즈 기록을 따릅니다.
+**Windows 0.3.8** · [Release record / 릴리즈 기록](releases/v0.3.8.md) · [Feature status / 기능 현황](FEATURE-STATUS.md)
 
-0.3.6 speech tools / 0.3.6의 프로젝트 사전·확인한 목소리 후보(베타)·겹침 분리(실험)는 [별도 사용법](SPEECH-TOOLS.md)을 확인하세요. 가중치는 별도 준비하며 한국어 겹침 복원 품질은 입증하지 않았습니다.
+**For subtitles only**, select **Extract subtitles**, open your recording and start analysis. Check the results before choosing **Apply results**. Click **SRT** in the header to save captions or choose **Export → Dialogue only SRT** to omit names. See [editing](#4-자막인물타임라인-편집) and [optional media export](#5-간단한-컷과-출력).
 
-This guide covers **Windows 0.3.7**. See the release record for downloads and verification and the feature status for current scope. [0.3.7 release record](releases/v0.3.7.md) · [Feature status](FEATURE-STATUS.md)
+자막만 필요하면 **자막 추출**을 누르고 파일을 선택해 분석을 시작하세요. 결과를 확인하고 **결과 적용**을 누른 뒤 상단 **SRT**로 저장합니다. 인물 이름을 빼려면 **내보내기 → 대사만 SRT**를 선택하세요. [자막 편집](#4-자막인물타임라인-편집)과 [선택형 영상 출력](#5-간단한-컷과-출력)도 지원합니다.
 
-이 가이드는 **Windows 0.3.7**을 기준으로 합니다. 설치 파일과 검증 결과는 릴리즈 기록에서, 기능 범위는 기능 현황에서 확인할 수 있습니다. [0.3.7 릴리즈 기록](releases/v0.3.7.md) · [기능 현황](FEATURE-STATUS.md)
-
-In 0.3.7, large video import uses the faster route automatically. To use Cohere offline, prepare the runtime and a model, then select **Advanced → Local GPU/CPU → Cohere Transcribe 2** in file analysis. For Demucs, enable **Audio preprocessing → Local vocal enhancement · Demucs** and download the model once. [Cohere setup](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs setup](VST-CHAIN.md#demucs-보컬-강화)
-
-0.3.7에서는 큰 영상 파일을 열 때 새 가져오기 경로를 자동으로 사용합니다. Cohere 오프라인 전사는 실행환경과 모델을 준비한 뒤 파일 분석의 **고급 설정 → 로컬 GPU/CPU → Cohere Transcribe 2**에서 선택합니다. Demucs는 **오디오 사전처리 → 로컬 보컬 강화 · Demucs**를 켜고 모델을 한 번 받으면 됩니다. [Cohere 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs 준비](VST-CHAIN.md#demucs-보컬-강화)
-
-**0.3.6 additions:** split/merge, local font/outline/shadow controls, 64× zoom, project vocabulary and explicitly reviewed beta/experimental speech tools. Check the [0.3.6 release record](releases/v0.3.6.md) for package and update evidence.
-
-**0.3.6 추가 기능:** 나누기·합치기, 글꼴·획·그림자 설정, 64배 확대, 프로젝트 사전과 직접 검수하는 베타·실험 음성 도구입니다. 패키지·업데이트 검증은 [0.3.6 릴리즈 기록](releases/v0.3.6.md)에서 확인하세요.
+**Optional tools / 선택 기능** · [Caption styling and zoom / 자막 스타일·확대](CAPTION-STYLE-ZOOM.md) · [Vocabulary, voice candidates and overlap / 프로젝트 사전·화자 후보·겹침 실험](SPEECH-TOOLS.md) · [Cohere offline setup / Cohere 오프라인 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs / 보컬 강화](VST-CHAIN.md#demucs-보컬-강화)
 
 Whisper transcribes **what was said**; Nemotron identifies **who spoke when**. Review both against the source. Diarization does not separate mixed voices into audio stems or reconstruct inaudible speech.
 
@@ -31,7 +23,7 @@ VOICESUBSEP은 로컬 음성 인식과 화자 구분으로 자막을 만들고, 
 
 ## Features introduced in 0.3.3 / 0.3.3에서 추가된 기능
 
-These controls remain available in 0.3.4. The [0.3.3 release record](releases/v0.3.3.md) retains that version's publication and verification evidence; it does not prove a later build's installation. / 아래 조작은 0.3.4에서도 유지합니다. [0.3.3 릴리즈 기록](releases/v0.3.3.md)은 해당 버전의 게시·검증 증거를 보존하며 이후 빌드의 설치 증거를 대신하지 않습니다.
+These controls remain available in 0.3.8. The [0.3.3 release record](releases/v0.3.3.md) retains that version's publication and verification evidence; it does not prove a later build's installation. / 아래 조작은 0.3.8에서도 유지합니다. [0.3.3 릴리즈 기록](releases/v0.3.3.md)은 해당 버전의 게시·검증 증거를 보존하며 이후 빌드의 설치 증거를 대신하지 않습니다.
 
 - **Shortcuts:** press **F1** or open the shortcut hub to search commands, assign/unassign keys and restore defaults. Defaults include Space for play/pause, Left/Right for five-second jumps, Ctrl+Z / Ctrl+Shift+Z for undo/redo, and Alt+Up/Down for caption navigation. Conflicting/reserved keys are rejected and preferences stay on this device. Editing shortcuts do not interrupt text input, Korean IME composition, dialogs or a focused button's normal Space action. Modified project-save shortcuts still save focused drafts. / **단축키:** **F1** 또는 단축키 허브에서 검색·개인 지정·해제·기본값 복원을 합니다. 기본 Space 재생/일시 정지, 좌우 5초 이동, Ctrl+Z/Ctrl+Shift+Z 실행 취소/다시 실행, Alt+상하 자막 이동을 제공합니다. 중복·예약 키는 거절하고 기기에 저장합니다. 입력·한글 조합·대화상자·버튼 고유 Space 동작을 방해하지 않으며 Ctrl/Command 조합 프로젝트 저장은 입력 중 초안에도 적용됩니다.
 - **Playback follow:** the caption-list toggle starts enabled and remembers your choice. It centers the current caption during playback and paused seeking without changing selected cues, filters or playback. Typing/composition, held pointer gestures and a four-second pause after manual navigation protect editing. / **재생 따라가기:** 기본 켜짐이며 선택을 기억합니다. 재생과 일시정지 중 시간 이동에 맞춰 현재 자막을 중앙에 놓고 자막 선택·필터·재생 시점은 바꾸지 않습니다. 입력·한글 조합·포인터 조작 중, 직접 이동 후 4초 동안은 자동 이동을 멈춥니다.
@@ -43,9 +35,9 @@ These controls remain available in 0.3.4. The [0.3.3 release record](releases/v0
 
 *Install and first launch*
 
-After publication is confirmed in the [0.3.4 release record](releases/v0.3.4.md), download `VOICESUBSEP-0.3.4-Online-Setup-x64.exe`, choose a speed limit, and start. It downloads the NSIS installer and data parts, verifies every file and the assembled SHA256, then opens the installation wizard. Verified downloads are reused; partial downloads resume when the server supports Range. It needs .NET Framework 4.8. See the [online installer guide](ONLINE-INSTALLER.md), or use the manual method below if necessary.
+After publication is confirmed in the [0.3.8 release record](releases/v0.3.8.md), download `VOICESUBSEP-0.3.8-Online-Setup-x64.exe`, choose a speed limit, and start. It downloads the NSIS installer and data parts, verifies every file and the assembled SHA256, then opens the installation wizard. Verified downloads are reused; partial downloads resume when the server supports Range. It needs .NET Framework 4.8. See the [online installer guide](ONLINE-INSTALLER.md), or use the manual method below if necessary.
 
-[0.3.4 릴리즈 기록](releases/v0.3.4.md)에서 게시를 확인한 뒤 `VOICESUBSEP-0.3.4-Online-Setup-x64.exe`를 실행하고 속도 제한을 선택합니다. NSIS 설치 프로그램·데이터 조각을 받고 각 파일과 재조립 결과를 SHA256로 검증한 뒤 설치 마법사를 엽니다. 검증된 파일은 재사용하고 미완료 파일은 서버의 Range 지원 시 이어받습니다. .NET Framework 4.8이 필요합니다. [온라인 설치 안내](ONLINE-INSTALLER.md)를 참고하고 문제가 있으면 아래 수동 방법을 사용합니다.
+[0.3.8 릴리즈 기록](releases/v0.3.8.md)에서 게시를 확인한 뒤 `VOICESUBSEP-0.3.8-Online-Setup-x64.exe`를 실행하고 속도 제한을 선택합니다. NSIS 설치 프로그램·데이터 조각을 받고 각 파일과 재조립 결과를 SHA256로 검증한 뒤 설치 마법사를 엽니다. 검증된 파일은 재사용하고 미완료 파일은 서버의 Range 지원 시 이어받습니다. .NET Framework 4.8이 필요합니다. [온라인 설치 안내](ONLINE-INSTALLER.md)를 참고하고 문제가 있으면 아래 수동 방법을 사용합니다.
 
 The app data is several GB; exact sizes are in the release record. Allow **at least 16 GiB free**, plus models/projects; the helper checks a 12 GiB cache-drive minimum. Speeds are 40/80 Mbps or unlimited, default 80 Mbps. Save project JSON and finish recording/analysis/rendering before replacing the app. The Windows executables are **not Authenticode-signed**. In-app manifest authentication is a separate check, explained in section 11. The source-code ZIP is not an installer. Read the [dependency notices](BUNDLED-NOTICES.md) before redistribution.
 
@@ -53,9 +45,9 @@ The app data is several GB; exact sizes are in the release record. Allow **at le
 
 **Manual fallback / 수동 설치 대안**
 
-Download the matching Offline Setup EXE, **all** `.partNNN` files listed in the release manifest, `installer-manifest.json`, `SHA256SUMS.txt`, and `Assemble-Installer.ps1` into one folder. The command below verifies and assembles `voicesubsep-0.3.4-x64.nsis.7z`; then run the colocated EXE yourself. Do not manually extract the 7z or continue after a hash mismatch. The assembly script does not launch the installer.
+Download the matching Offline Setup EXE, **all** `.partNNN` files listed in the release manifest, `installer-manifest.json`, `SHA256SUMS.txt`, and `Assemble-Installer.ps1` into one folder. The command below verifies and assembles `voicesubsep-0.3.8-x64.nsis.7z`; then run the colocated EXE yourself. Do not manually extract the 7z or continue after a hash mismatch. The assembly script does not launch the installer.
 
-같은 버전의 Offline Setup EXE, 명세에 적힌 **모든** `.partNNN`, `installer-manifest.json`, `SHA256SUMS.txt`, `Assemble-Installer.ps1`을 같은 폴더에 받습니다. 아래 명령으로 `voicesubsep-0.3.4-x64.nsis.7z`를 검증·재조립한 뒤 같은 폴더의 EXE를 실행합니다. 7z 직접 압축 해제는 필요 없으며 해시가 다르면 설치하지 마세요. 조립 스크립트는 설치기를 자동 실행하지 않습니다.
+같은 버전의 Offline Setup EXE, 명세에 적힌 **모든** `.partNNN`, `installer-manifest.json`, `SHA256SUMS.txt`, `Assemble-Installer.ps1`을 같은 폴더에 받습니다. 아래 명령으로 `voicesubsep-0.3.8-x64.nsis.7z`를 검증·재조립한 뒤 같은 폴더의 EXE를 실행합니다. 7z 직접 압축 해제는 필요 없으며 해시가 다르면 설치하지 마세요. 조립 스크립트는 설치기를 자동 실행하지 않습니다.
 
 ```powershell
 powershell -NoProfile -File .\Assemble-Installer.ps1
@@ -77,17 +69,17 @@ Use the three **Workspace** buttons below the header: **Subtitles & video** for 
 
 상단의 작업 모드에서 **자막·영상 편집 / 인터뷰·회의록 / 실시간 자막·녹음**을 선택합니다. 편집은 타임라인, 인터뷰·회의록은 문서 창, 실시간 자막·녹음은 라이브·녹음 및 복구 창을 엽니다. 같은 프로젝트를 사용하므로 전환만으로 자막·메모·인물을 초기화하지 않으며, 문서·녹음 창을 닫으면 편집으로 돌아갑니다. 다른 자료를 새 프로젝트로 시작하려면 별도의 `새로` 또는 녹음 결과의 `새 프로젝트로 분석`을 사용하세요.
 
-Open video or MP3/M4A/WAV/FLAC audio; preview support depends on the codec even when analysis is possible. **0.3.2 removes the fixed source-upload size limit** and ignores `VOICESUBSEP_MAX_UPLOAD_BYTES`. Large sources still need room for the multipart temporary file, cached copy, extracted audio and outputs. Memory stays bounded during copy/hash; disk capacity, filesystem limits and media validity still apply. Separate project JSON, live recording and provider limits are unchanged. Start unrelated work with **New project**, which resets speakers and edits.
+Open video or MP3/M4A/WAV/FLAC audio; preview support depends on the codec even when analysis is possible. **0.3.2 removes the fixed source-upload size limit** and ignores `VOICESUBSEP_MAX_UPLOAD_BYTES`. Allow space for the source cache, extracted audio, any 720p preview and output files. Memory stays bounded during copy/hash; disk capacity, filesystem limits and media validity still apply. Separate project JSON, live recording and provider limits are unchanged. Start unrelated work with **New project**, which resets speakers and edits.
 
-Save project JSON and the original media separately: JSON contains edits, styles, cuts and documents, and preserves legacy translation data, **not media**. Reopen JSON; 0.3.4 desktop reconnection checks a remembered source automatically as described above. Otherwise reconnect it manually. **0.3.2:** source identity uses SHA256 and byte count from the streamed upload. Identical content under a new name keeps edits and cuts; different content requires explicit confirmation to start a new project. Cancelling keeps the current work. An old project without identity requires confirmation of the first linked source before its hash is saved: the app cannot prove that legacy choice from its name or duration. Source verification can be cancelled; a late upload must not bind itself to a different project. 0.3.1 did not have this fingerprint protection.
+Save project JSON and the original media separately: JSON contains edits, styles, cuts and documents, and preserves legacy translation data, **not media**. Reopen JSON; the desktop app checks a remembered source automatically as described above. Otherwise reconnect it manually. **0.3.2:** source identity uses SHA256 and byte count from the streamed upload. Identical content under a new name keeps edits and cuts; different content requires explicit confirmation to start a new project. Cancelling keeps the current work. An old project without identity requires confirmation of the first linked source before its hash is saved: the app cannot prove that legacy choice from its name or duration. Source verification can be cancelled; a late upload must not bind itself to a different project. 0.3.1 did not have this fingerprint protection.
 
-영상 또는 MP3·M4A·WAV·FLAC 등 음성 파일을 열 수 있습니다. 컨테이너 코덱에 따라 미리보기 지원은 분석 지원과 다를 수 있습니다. **0.3.2는 원본 업로드의 고정 용량 제한을 제거**하고 `VOICESUBSEP_MAX_UPLOAD_BYTES`도 적용하지 않습니다. 큰 원본은 multipart 임시 파일·캐시 사본·추출 오디오·출력 파일을 위한 공간이 필요합니다. 복사·해시는 제한된 메모리로 처리하지만 실제 디스크·파일시스템·미디어 유효성 제약은 남습니다. 프로젝트 JSON·라이브 녹음·공급자별 한도는 별개로 유지합니다.
+영상 또는 MP3·M4A·WAV·FLAC 등 음성 파일을 열 수 있습니다. 컨테이너 코덱에 따라 미리보기 지원은 분석 지원과 다를 수 있습니다. **0.3.2는 원본 업로드의 고정 용량 제한을 제거**하고 `VOICESUBSEP_MAX_UPLOAD_BYTES`도 적용하지 않습니다. 원본 캐시 사본·추출 오디오·선택한 720p 미리보기·출력 파일을 위한 공간이 필요합니다. 복사·해시는 제한된 메모리로 처리하지만 실제 디스크·파일시스템·미디어 유효성 제약은 남습니다. 프로젝트 JSON·라이브 녹음·공급자별 한도는 별개로 유지합니다.
 
 새 작업은 `새 프로젝트`로 시작합니다. 새 프로젝트는 인물 이름·색·스타일과 편집 내용을 초기화합니다.
 
 `프로젝트 저장`으로 JSON 파일을 보관합니다. 자막·인물·스타일·노트·컷·인터뷰/회의록 정보와 이전 프로젝트의 번역 데이터가 보존되며 **원본 미디어는 들어가지 않습니다**. 프로젝트 JSON과 원본 파일을 함께 보관하세요.
 
-다시 열 때는 프로젝트 JSON을 엽니다. 0.3.4 설치형은 위 설명처럼 기억한 원본을 자동 확인하고, 해당하지 않으면 같은 원본을 직접 연결합니다. **0.3.2:** 업로드를 스트리밍하며 계산한 SHA256·바이트 수로 원본을 식별합니다. 이름이 바뀌어도 내용이 같으면 편집·컷을 유지하고, 내용이 다르면 새 프로젝트를 시작할지 직접 확인합니다. 취소하면 기존 작업을 유지합니다. 식별 정보 없는 옛 프로젝트는 첫 원본을 사용자가 확인한 뒤 해시를 저장하며 파일명·길이만으로 그 선택의 진위를 보증하지 않습니다. 확인 중 `연결 취소`나 프로젝트 전환은 늦게 끝난 업로드가 현재 프로젝트에 연결되는 것을 막습니다. 0.3.1에는 이 해시 보호가 없습니다.
+다시 열 때는 프로젝트 JSON을 엽니다. 설치형은 위 설명처럼 기억한 원본을 자동 확인하고, 해당하지 않으면 같은 원본을 직접 연결합니다. **0.3.2:** 업로드를 스트리밍하며 계산한 SHA256·바이트 수로 원본을 식별합니다. 이름이 바뀌어도 내용이 같으면 편집·컷을 유지하고, 내용이 다르면 새 프로젝트를 시작할지 직접 확인합니다. 취소하면 기존 작업을 유지합니다. 식별 정보 없는 옛 프로젝트는 첫 원본을 사용자가 확인한 뒤 해시를 저장하며 파일명·길이만으로 그 선택의 진위를 보증하지 않습니다. 확인 중 `연결 취소`나 프로젝트 전환은 늦게 끝난 업로드가 현재 프로젝트에 연결되는 것을 막습니다. 0.3.1에는 이 해시 보호가 없습니다.
 
 **0.3.2 export check:** a bound single-source render rechecks the actual cached file's SHA256 and byte count just before rendering. Changed files and missing/corrupt export snapshots fail before the renderer runs. The check reads bounded blocks, accepts cancellation and never changes the original. Legacy API snapshots genuinely lacking identity keep compatibility; mixer inputs retain their separate per-track identity contract.
 
@@ -98,6 +90,10 @@ Save project JSON and the original media separately: JSON contains edits, styles
 *Create speaker-aware subtitles*
 
 Choose expected participants and conversation/review mode; open analysis, select the intended audio track, set AUTO or a known speech language, then choose large-v3/large-v3-turbo and GPU/CPU. Keep Whisper + Nemotron for speaker-aware results, or choose transcription only and assign speakers yourself. Review warnings before applying: applying replaces current captions, so save work first. Listen, rename speaker numbers, and inspect unassigned/overlap/boundary-adjusted captions.
+
+To use Cohere offline, [prepare the runtime and a model](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비), then choose **Advanced → Local GPU/CPU → Cohere Transcribe 2**. For optional vocal enhancement, enable **Audio preprocessing → Local vocal enhancement · Demucs** and download the model once.
+
+Cohere 오프라인 전사는 [실행환경과 모델을 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비)한 뒤 **고급 설정 → 로컬 GPU/CPU → Cohere Transcribe 2**에서 선택합니다. 보컬 강화가 필요하면 **오디오 사전처리 → 로컬 보컬 강화 · Demucs**를 켜고 모델을 한 번 받으세요.
 
 **0.3.1 local Whisper AUTO:** file analysis detects the main language near the beginning and keeps it, instead of detecting a different language for every segment. Live mode retains the first detected language with committed speech and a detection probability of at least 0.5; empty/uncertain windows try again. No Korean or other fallback language is forced. If the recording mainly uses a known language, select it directly before analysis. Neither choice removes genuine foreign-language text or guarantees hallucination-free output. Mixed-language recordings need review; cloud ASR policies are unchanged.
 
@@ -147,6 +143,30 @@ The UI stays in stopping state until owned-process exit is confirmed; only then 
 ## 4. 자막·인물·타임라인 편집
 
 *Edit captions, speakers and the timeline*
+
+### Extract subtitles / 자막 추출
+
+Open a file with **Extract subtitles**. For text without diarization, turn off speaker analysis and choose **Start transcription**. Applying results replaces the current captions. Save the project first if you want to keep an existing edit.
+
+If the media is disconnected, open the project JSON to save existing captions. To make large files easier to preview, use **Create preview video · 720p** under the connected source. The first conversion processes the whole video. The app reuses a matching completed preview and keeps the original for analysis and export.
+
+1. **자막 추출**을 누르고 영상이나 음성 파일을 선택합니다. 대사만 필요하면 화자 구분을 끄고 **전사만 시작**을 누릅니다. 결과를 적용하면 기존 자막이 교체되므로 이전 작업이 필요할 때는 먼저 프로젝트를 저장하세요.
+2. **결과 적용** 후 상단 **SRT**로 전체 원본 시간 자막을 저장합니다. 자막만 필요할 때는 여기서 끝입니다. 인물 이름이나 ‘미지정’ 표시 없이 문구만 저장하려면 **내보내기 → 대사만 SRT**를 선택합니다. **내보내기**에서는 인물별 SRT, 스타일 포함 ASS, ZIP 등을 고를 수 있습니다. 저장된 자막 프로젝트는 원본 파일을 다시 연결하지 않아도 자막을 저장할 수 있습니다.
+3. 새 빈 프로젝트는 원본 확인 중에도 브라우저가 지원하는 영상부터 미리 볼 수 있습니다. 분석과 영상 출력은 원본 확인 후 열립니다. 재생이 무거울 때는 원본 연결 아래 **미리보기용 영상 만들기 · 720p**를 누릅니다. 완료 후 **미리보기용 영상 사용**으로 바꾸거나 **원본으로 보기**로 돌아옵니다. 첫 변환은 원본 전체를 처리하며 디스크 공간이 필요합니다. 같은 원본과 설정으로 다시 만들면 완료된 720p 파일을 재사용합니다. 필요가 없어지면 원본으로 전환하고 **작업 이력·저장 공간**에서 해당 720p 출력을 삭제하세요. 편집 중 재생에만 사용하고 음성 인식과 최종 출력은 원본을 사용합니다.
+
+### Word and transcript editing / 단어·대본 편집
+
+Use **Words** to replay a word, correct its text or drag its timing handles. In **Transcript**, drag across adjacent captions to mark a range for the edited output. Exclusions apply to every track and preserve the source. **Retranscribe** runs on the CPU with a prepared local Whisper or Cohere model. Select 0.1 to 30 seconds in one caption and compare the suggestion before replacing text. If a caption lacks matching word times, use the caption editor.
+
+At 2× zoom or higher, click a timed word on the timeline. Use **Snap to words** when adjusting cue boundaries. **Review pauses** finds gaps between timed words or captions. Listen before excluding any gap because music or unrecognized speech may be present. Undo restores the selected gaps together.
+
+1. **자막**에서 기존 방식으로 문장을 수정하거나 **단어**로 전환합니다. 단어를 클릭하면 그 부분만 들을 수 있습니다. 단어에 포커스가 있을 때 `←`와 `→`로 이동하고, 드래그 또는 `Shift`와 클릭·방향키로 범위를 선택합니다. `Space`로 선택 구간을 다시 듣거나 **반복**을 누릅니다.
+2. **교정 적용**으로 자막 표기를 바꿉니다. 단어 하나를 선택하면 파형 양끝의 손잡이로 시작과 끝을 조절할 수 있습니다. 손잡이에 포커스를 두고 방향키로 0.01초, `Shift`와 함께 0.1초씩 조절합니다. **뒤에서 나누기**로 선택한 마지막 단어 뒤에서 자막을 나눕니다.
+3. **다시 인식**은 원본을 연결하고 한 자막 안에서 0.1~30초를 선택하면 사용할 수 있습니다. 준비된 로컬 Whisper 또는 Cohere 모델과 오디오 트랙을 고르면 CPU로 처리합니다. 원음과 후보 문구·시간을 비교한 뒤 **선택 문구 교체**를 눌러야 프로젝트에 적용됩니다.
+4. **대본**에서는 여러 자막을 가로질러 선택할 수 있습니다. **추임새·반복**은 검토 후보로 이동합니다. **편집본에서 제외**를 확인하면 해당 시간의 영상과 모든 오디오 트랙을 건너뜁니다. 함께 말한 사람의 대사도 영향을 받으므로 확인 창을 살펴보세요. **편집본 듣기**로 연결을 확인하고 **간단한 컷편집**에서 제외 구간을 복원하거나 편집본을 내보냅니다.
+5. **단어 강조 ASS**는 원본 시간 기준입니다. 시각 정보가 없거나 문구와 맞지 않는 자막은 일반 자막으로 출력합니다. SRT처럼 단어 시간이 없는 자료는 **자막**에서 편집하세요. 수정 전후에 단어 경계를 확인할 수 없으면 잘못된 시간이 남지 않도록 해당 자막의 단어 정보를 해제합니다.
+6. **대본**은 연속 스크롤을 지원합니다. 타임라인을 2배 이상 확대하면 단어 시각이 있는 자막에서 단어를 선택할 수 있습니다. **단어 맞춤**으로 자막 양끝을 가까운 단어 경계로 맞춥니다. **발화 공백 검토**는 자막과 단어 시각 사이의 빈 구간을 찾습니다. 실제 무음 여부는 앞뒤를 듣고 확인하세요. 선택한 구간은 한 번에 제외하거나 실행 취소할 수 있습니다.
+7. 미리보기 재생을 멈춘 뒤 자막을 드래그해 가로와 세로 위치를 각각 세 단계로 맞춥니다. 드래그 중 Esc를 누르면 취소됩니다. **자막 스타일**에서 방송·영화·강조 프리셋을 선택하고 글꼴, 획, 그림자를 조정할 수 있습니다.
 
 ### 0.3.6: flexible split and merge / 유연한 나누기·합치기
 
@@ -204,7 +224,7 @@ In **0.3.1**, wide layouts keep the caption editor beside the preview. Automatic
 
 *Cuts and export*
 
-Exclude time ranges without overwriting the source, preview the kept material, and restore cuts or undo. Project captions/notes retain source times. Save project JSON for continued editing; export SRT for plain subtitles, ASS for styles, or a ZIP for all/speaker SRTs, notes and a manifest. These regular exports use **source time**. Render MP4/WAV/MP3/M4A and use that completed render's SRT/notes for **output time**. Cuts across captions may block export until reviewed. The basic renderer selects one audio track; use the separate **Audio mixer** for multiple file/OBS tracks. Multiple-video arrangements and burned-in subtitles are not included.
+Use **Export** to save SRT, styled ASS, notes or a ZIP on the source timeline. After making cuts, **Save edited subtitles only** applies the cut times without encoding media. To match a video frame for frame, save subtitles from the completed export. A cut through speech can require manual review. Keep your project JSON and source file for future editing.
 
 `간단한 컷편집`에서 시작·끝을 지정해 구간을 제외합니다. 원본을 덮어쓰지 않고 편집 결정을 저장하며, 제외 구간 복원과 실행 취소를 지원합니다. 편집본 미리보기는 해당 구간을 건너뜁니다. 원본 편집 화면의 자막·노트 시간은 계속 원본 기준입니다.
 
@@ -214,12 +234,28 @@ Exclude time ranges without overwriting the source, preview the kept material, a
 | 여러 편집기에서 쓸 기본 자막 | 전체 또는 인물별 SRT. 색·글꼴 스타일은 보존하지 않음 |
 | 자막 스타일 전달 | ASS. 지원 플레이어의 글꼴·줄바꿈에 따라 표시가 달라짐 |
 | 인물별 자막을 한 번에 전달 | SRT 묶음 ZIP. 전체/인물별 SRT, 메모 CSV, 인물 명세 포함 |
-| 잘린 영상·음성 | MP4·WAV·MP3·M4A 렌더. 현재 한 오디오 트랙 선택 |
+| 영상 없이 컷을 반영한 자막 | 편집본 자막만 저장에서 SRT·ASS 선택. 원본의 단어 시각 기준 |
+| 잘린 영상·음성 | MP4·WAV·MP3·M4A에서 원본 오디오 트랙 또는 저장한 오디오 믹스 선택 |
 | 컷 뒤 시간에 맞는 자막·메모 | 완료한 렌더 창의 편집본 SRT·메모 CSV |
 
 일반 내보내기의 SRT·ASS·ZIP은 **원본 시간**입니다. 렌더 결과의 SRT·메모는 **출력 시간**입니다. 컷이 자막 중간을 가로지르는데 유효한 단어 시간이 없으면 편집본 SRT 저장이 차단될 수 있습니다. 원본 편집기에서 컷 경계에 맞게 자막을 나누고 내용·시간을 검수하세요.
 
-MP4는 원본 프레임률·30·60fps를 선택합니다. `원본`도 고정 프레임률로 재인코딩하며 가변 프레임률을 그대로 복사하지 않습니다. 기본 렌더는 한 오디오 트랙을 고릅니다. 여러 파일·OBS 트랙을 합치려면 별도의 **오디오 믹서**를 사용하세요. 자막 직접 입히기와 여러 영상 배치는 지원하지 않습니다.
+MP4는 원본 프레임률·30·60fps를 선택합니다. `원본`도 고정 프레임률로 재인코딩하며 가변 프레임률을 그대로 복사하지 않습니다. 여러 파일·OBS 트랙을 합치려면 **오디오 트랙 믹서**에서 트랙 구성을 저장한 뒤 출력 설정에서 **저장한 오디오 믹스**를 선택하세요. 영상은 원본 한 개를 사용합니다.
+
+### Export video / 영상 내보내기
+
+1. Choose **Export → Export video**. Keep the source size or choose a landscape or portrait frame. The app preserves the picture ratio and pads empty space with black. Choose a source audio track or the **Saved audio mix**.
+2. **Burn in subtitles** is off by default. Text burned into MP4 stays visible. Word effects need matching word times. Other captions use the standard style.
+3. Review any cut that crosses a caption. If only frame rounding caused the conflict, **Align just the subtitles to output frames** adjusts the exported copy. The source project stays unchanged.
+4. Use **Test render** for up to ten seconds near the selected cut or playhead. Compare the result with the original, then return to the full export settings. Optional Demucs enhancement processes the entire single source track even for a test. Reopen completed mixes under **Audio track mixer → Mixer history**.
+5. For another editor, export EDL or XML from the full video settings. Relink the source and check cut positions. These lists assume zero starting timecode and carry cuts only. Import in Premiere has not been verified.
+
+- **내보내기 → 영상 내보내기**에서 제외 구간 적용 여부와 화면 크기를 고릅니다. 원본, 720p, 1080p, 2160p, 세로 1080×1920을 지원합니다. 원본 비율을 유지하고 빈 부분은 검게 채웁니다. GPU 자동을 선택하면 하드웨어 인코딩 실패 시 CPU로 다시 시도합니다.
+- **영상에 자막 넣기**는 기본으로 꺼져 있습니다. 일반 자막, 단어 강조, 순차 강조, 단어 팝업을 고를 수 있습니다. 영상에 입힌 자막은 재생 중 끌 수 없습니다. 단어 시각과 문구가 맞지 않는 자막은 일반 자막으로 표시합니다.
+- 컷 경계에서 자막이 걸리면 해당 문구를 눌러 편집기로 돌아갑니다. 프레임 반올림만으로 생긴 충돌은 **출력 프레임에 맞춰 자막만 보정**을 선택할 수 있습니다. 선택된 단어와 원본 프로젝트를 유지하고 출력용 자막 시각만 조정합니다. 영상과 소리의 경계는 실제 출력 프레임을 따릅니다.
+- **시험 출력**으로 현재 컷 경계 또는 재생 위치 주변을 최대 10초 출력합니다. 원본과 편집본을 번갈아 확인한 뒤 **전체 출력 설정**을 선택하세요. 시험 구간에서 저장한 자막은 그 구간만 포함합니다. 음량 정규화와 컷 경계 페이드는 선택 사항입니다. 단일 트랙에 준비된 로컬 Demucs 모델이 있으면 보컬 강화를 선택할 수 있습니다. 이 옵션은 시험 출력도 전체 원본 트랙을 먼저 분리합니다.
+- 출력용 SRT·ASS·메모 CSV는 출력 시간 기준입니다. 전체 출력 설정의 **컷 목록 EDL·XML**은 원본 프레임률과 시작 타임코드 0을 가정합니다. 다른 편집기에서 같은 원본을 다시 연결한 뒤 프레임 위치를 확인하세요. 자막 효과와 오디오 믹스는 컷 목록에 포함되지 않습니다. Premiere에서 실제 가져오기는 아직 확인하지 않았습니다.
+- 렌더 중 창을 닫은 경우 단일 트랙은 **작업 이력·저장 공간**, 저장한 믹스는 **오디오 트랙 믹서 → 믹서 작업 이력**에서 다시 열 수 있습니다.
 
 In the mixer, use **Listen to this track**, **Solo**, or **Preview mix** before exporting. Up to ten seconds from the current playback position are rendered from the selected audio streams. Adjust the start field to check another section. The displayed peaks are pre-limiter and playback **sample peaks for that window**, not whole-file or true-peak certification. Solo/listen do not change saved mutes. See [Audio mixer](AUDIO-MIXER.md).
 
@@ -367,7 +403,7 @@ There is **no automatic age/quota deletion**. Retained job history continues to 
 | 상황 | 조치 |
 | --- | --- |
 | 자동 저장이 손상됐거나 이전 정상본이 필요함 | `자동 저장 복구`에서 현재·이전·오류 원본을 확인하고 JSON을 내려받은 뒤 복구합니다. 이전본 하나는 전체 편집 이력이나 외부 백업을 대신하지 않습니다. |
-| 분석·렌더 창을 닫았음 | `작업 이력·저장 공간`에서 다시 엽니다. 0.3.1은 하단 분석 상태로도 다시 엽니다. 서버가 살아 있어야 작업이 계속됩니다. |
+| 분석·렌더 창을 닫았음 | `작업 이력·저장 공간`에서 다시 엽니다. 저장한 믹스로 출력한 작업은 `오디오 트랙 믹서 → 믹서 작업 이력`에서 엽니다. 서버가 살아 있어야 작업이 계속됩니다. |
 | 서버 연결이 끊김 | 재연결하거나 화면에서 나갈 수 있습니다. 서버 재시작은 진행 중 계산을 자동 재개하지 않습니다. |
 | 이전 분석을 현재 프로젝트에 적용할 수 없음 | 해당 프로젝트와 확인된 같은 원본인지 확인합니다. 다른 프로젝트의 결과는 자동으로 덮어쓰지 않습니다. |
 | 디스크 공간 부족 | 0.3.1의 `정리 가능한 캐시 정리`에서 개수·크기를 확인합니다. 보호된 사본이 더 이상 필요 없다면 결과를 먼저 저장하고 종료 이력을 삭제한 뒤 다시 검토합니다. 녹음 보관함과 모델 캐시는 별도입니다. |
@@ -379,9 +415,9 @@ There is **no automatic age/quota deletion**. Retained job history continues to 
 
 *App updates*
 
-The desktop updater uses the project's public GitHub releases. Open **App update**, **check** for a new version, then choose **download**. Save project JSON and finish live, analysis and render jobs before choosing **save and restart/install**. Older builds with an unconfigured updater need a manual install of a published version first. [0.3.7 release record](releases/v0.3.7.md)
+Open **App update → Check for updates → Download**. Once the download is ready, save the project JSON and finish recording, analysis and rendering before choosing **Install and restart**. Downloading alone leaves the running version unchanged. If your updater is unconfigured, use the [online installer](ONLINE-INSTALLER.md) first.
 
-설치형의 **앱 업데이트**는 프로젝트의 GitHub 공개 릴리즈를 사용합니다. 새 버전 **확인 → 다운로드 → 저장 후 다시 시작/설치**를 각각 누릅니다. 설치 전 프로젝트 JSON을 저장하고 라이브·분석·렌더 작업을 끝내세요. 업데이트 미설정인 이전 설치본은 게시된 버전을 먼저 수동 설치해야 합니다. [0.3.7 릴리즈 기록](releases/v0.3.7.md)
+설치형에서 **앱 업데이트 → 업데이트 확인 → 다운로드**를 누릅니다. 다운로드만 완료하면 실행 중인 버전은 그대로입니다. **설치할 준비가 되었습니다**가 표시되면 프로젝트 JSON을 저장하고 녹음·분석·렌더를 마친 뒤 **설치하고 재시작**을 누르세요. 업데이트 경로가 설정되지 않은 설치본은 먼저 [온라인 설치기](ONLINE-INSTALLER.md)를 사용합니다.
 
 The updater authenticates `installer-manifest.json` with its bundled **Ed25519 public key**, then checks each file and the assembled payload with SHA256, including another check before launching the installer. The private key is outside the repository. This authenticates the release manifest; **Windows EXEs remain Authenticode-unsigned**. Downloads run serially at **80 Mbps** and reuse complete verified files; an interrupted file restarts on retry. This differs from the online setup's partial Range resume. Neither feature reserves OS bandwidth or limits all model downloads. User data/model caches remain outside the install folder; keep a separate project backup.
 

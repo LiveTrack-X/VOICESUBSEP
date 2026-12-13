@@ -14,48 +14,64 @@ from .media_cache import signature
 class Waveforms:
     def __init__(self, storage):
         self.storage = storage
-        self._active: set[str] = set()
+        # Reserve one slot for each view. A long timeline scan must not block
+        # short requests in the word editor, or the other way around.
+        self._active: dict[str, str] = {}
         self._mutex = threading.RLock()
-        self._worker = threading.Lock()
 
     def referenced_media_ids(self):
         with self._mutex:
-            return set(self._active)
+            return set(self._active.values())
 
-    def get(self, media_id: str, audio_track: int, points: int = 2000):
+    def get(self, media_id: str, audio_track: int, points: int = 2000, *,
+            start: float | None = None, end: float | None = None):
         if not 128 <= points <= 4000:
             raise ValueError("Choose between 128 and 4000 waveform points.")
         with self.storage.media_lock:
             metadata, source = self.storage.get_media(media_id)
             if audio_track not in {t["index"] for t in metadata["audioTracks"]}:
                 raise ValueError("Select an audio track in this recording.")
-            cache = source.parent / f"waveform-{audio_track}-{points}.json"
+            duration = metadata["duration"]
+            # Word-level requests are transient. Only cache the whole-file
+            # summary, so moving through thousands of cues cannot fill the disk.
+            cache = None
+            if start is None and end is None:
+                cache = source.parent / f"waveform-{audio_track}-{points}.json"
+            else:
+                if (start is None or end is None or not 0 <= start < end <= duration
+                        or not 0.001 - 1e-9 <= end - start <= 30 + 1e-9):
+                    raise ValueError("Choose a waveform range within the recording, up to 30 seconds.")
+                duration = end - start
             source_signature = signature(source)
-            try:
-                saved = self.storage.read_json(cache)
-                if saved.get("sourceSignature") == source_signature:
-                    return saved["waveform"]
-            except (OSError, ValueError, KeyError):
-                pass
-            if not self._worker.acquire(blocking=False):
-                raise OverflowError("Another waveform is being prepared. Try again shortly.")
+            if cache:
+                try:
+                    saved = self.storage.read_json(cache)
+                    if saved.get("sourceSignature") == source_signature:
+                        return saved["waveform"]
+                except (OSError, ValueError, KeyError):
+                    pass
+            slot = "timeline" if cache else "detail"
             with self._mutex:
-                self._active.add(media_id)
+                if slot in self._active:
+                    raise OverflowError("Another waveform is being prepared. Try again shortly.")
+                self._active[slot] = media_id
         try:
-            result = extract_peaks(source, duration=metadata["duration"], audio_track=audio_track, points=points)
-            value = {"mediaId": media_id, "audioTrack": audio_track, "duration": metadata["duration"], "peaks": result}
+            result = extract_peaks(source, duration=duration, audio_track=audio_track, points=points, start=start)
+            value = {"mediaId": media_id, "audioTrack": audio_track, "duration": duration, "peaks": result}
+            if start is not None:
+                value["start"] = start
             with self.storage.media_lock:
                 if signature(source) != source_signature:
                     raise ValueError("The source changed while preparing its waveform.")
-                self.storage.write_json(cache, {"sourceSignature": source_signature, "waveform": value})
+                if cache:
+                    self.storage.write_json(cache, {"sourceSignature": source_signature, "waveform": value})
             return value
         finally:
             with self._mutex:
-                self._active.discard(media_id)
-            self._worker.release()
+                del self._active[slot]
 
 
-def extract_peaks(source: Path, *, duration: float, audio_track: int, points: int):
+def extract_peaks(source: Path, *, duration: float, audio_track: int, points: int, start: float | None = None):
     binary = shutil.which("ffmpeg")
     if not binary:
         raise RuntimeError("FFmpeg is required to prepare waveforms.")
@@ -66,13 +82,20 @@ def extract_peaks(source: Path, *, duration: float, audio_track: int, points: in
                f"apad=whole_dur={duration:.9f},atrim=duration={duration:.9f},"
                f"asetnsamples=n={samples_per_bin}:p=1,astats=metadata=1:reset=1,"
                "ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=-")
+    seek = []
+    if start is not None:
+        # Seek before opening the input. Trim preroll against the source clock,
+        # retaining a delayed track's initial silence within the selected window.
+        seek = ["-ss", f"{max(0., start - 1):.9f}"]
+        filters = (f"atrim=start={start:.9f}:end={start + duration:.9f},"
+                   f"asetpts=PTS-({start:.9f})/TB," + filters)
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         try:
             completed = subprocess.run([binary, "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "2",
-                "-copyts", "-start_at_zero", "-protocol_whitelist", "file,pipe", "-i", str(source),
+                "-copyts", "-start_at_zero", *seek, "-protocol_whitelist", "file,pipe", "-i", str(source),
                 "-map", f"0:{audio_track}", "-vn", "-sn", "-dn", "-filter_threads", "1",
-                "-af", filters, "-f", "null", "-"], stdout=output, stderr=errors, timeout=180,
+                "-af", filters, "-f", "null", "-"], stdout=output, stderr=errors, timeout=30 if seek else 180,
                 creationflags=flags, check=False)
         except subprocess.TimeoutExpired as exc:
             raise RuntimeError("Waveform preparation timed out. The recording can still be edited.") from exc

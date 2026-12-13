@@ -83,21 +83,22 @@ def _load_separator(directory: Path, cancelled):
     return torch, model
 
 
-def _extract_original(source: Path, track: int, first: int, frames: int, destination: Path, cancelled):
+def _extract_original(source: Path, track: int, first: int, frames: int, destination: Path, cancelled,
+                      *, sample_rate: int = SAMPLE_RATE):
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("FFmpeg가 필요합니다.")
     # Reconstruct the same zero-based source clock as normal file inference.
     # Sample trim occurs after timestamp gap filling, never input seeking.
-    filters = (f"aresample={SAMPLE_RATE}:async=1:first_pts=0,"
+    filters = (f"aresample={sample_rate}:async=1:first_pts=0,"
                f"atrim=start_sample={first}:end_sample={first + frames},asetpts=PTS-STARTPTS,"
                f"apad=whole_len={frames},atrim=end_sample={frames}")
     _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-threads", "2",
           "-copyts", "-start_at_zero", "-protocol_whitelist", "file,pipe", "-i", str(source),
           "-map", f"0:{track}", "-vn", "-sn", "-dn", "-filter_threads", "1", "-af", filters,
-          "-ac", "1", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", str(destination)], cancelled)
+          "-ac", "1", "-ar", str(sample_rate), "-c:a", "pcm_s16le", str(destination)], cancelled)
     with wave.open(str(destination), "rb") as audio:
-        if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth(), audio.getnframes()) != (SAMPLE_RATE, 1, 2, frames):
+        if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth(), audio.getnframes()) != (sample_rate, 1, 2, frames):
             raise RuntimeError("원본 비교 음성의 샘플 수가 선택 구간과 일치하지 않습니다.")
 
 

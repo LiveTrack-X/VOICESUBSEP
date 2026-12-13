@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "./Dialog";
+import { RenderDialog } from "./RenderDialog";
 import type { MediaSource } from "../mediaSource";
 import { ApiError, download, request, uploadMedia, type MediaInfo } from "../api";
 import { emptyAudioMix, MAX_MIX_TRACKS, mixRequest, mixPreviewRequest, parseAudioMix, relinkMix, type AudioMixPlan, type AudioMixTrack } from "../audioMixer";
@@ -10,7 +11,7 @@ import { renderedProject, type RenderJob } from "../render";
 import { useI18n } from "../i18n";
 import "./audio-mixer.css";
 
-type MixJob=RenderJob & {request?:ReturnType<typeof mixRequest>};
+type MixJob=RenderJob & {request?:ReturnType<typeof mixRequest> & {hasSnapshot?:boolean}};
 type MixHistory={id:string;status:RenderJob["status"];createdAt:string;format:string;tracks:number};
 export function AudioMixerDialog({project,file,initialTime=0,onSave,onClose}:{project:Project;file:MediaSource|null;initialTime?:number;onSave:(plan:AudioMixPlan)=>void;onClose:()=>void}) {
   const {t}=useI18n();
@@ -19,6 +20,7 @@ export function AudioMixerDialog({project,file,initialTime=0,onSave,onClose}:{pr
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [saved,setSaved]=useState(false);
+  const [studioJob,setStudioJob]=useState<string|null>(null);
   const [job,setJob]=useState<MixJob|null>(null);
   const [snapshot,setSnapshot]=useState<Project|null>(null);
   const [history,setHistory]=useState<MixHistory[]>([]);
@@ -99,7 +101,16 @@ export function AudioMixerDialog({project,file,initialTime=0,onSave,onClose}:{pr
     }catch(e){if(alive.current)setError((e as Error).message);}finally{if(alive.current)setBusy(false);}
   }
   async function cancel(){if(!job)return;try{setJob(await request<MixJob>(`/api/audio-mixes/${job.id}`,{method:"DELETE"}));}catch(e){setError((e as Error).message);}}
-  async function openHistory(id:string){try{setJob(await request<MixJob>(`/api/audio-mixes/${id}`));setSnapshot(null);setError("");}catch(e){setError((e as Error).message);}}
+  async function openHistory(id:string){
+    setBusy(true);
+    try{
+      const saved=await request<MixJob>(`/api/audio-mixes/${id}`);
+      if(saved.request?.hasSnapshot){previewSession.cancel();setStudioJob(id);}
+      else {setJob(saved);setSnapshot(null);}
+      setError("");
+    }catch(e){setError((e as Error).message);}
+    finally{setBusy(false);}
+  }
   async function removeHistory(id:string){try{await request(`/api/audio-mixes/${id}/history`,{method:"DELETE"});if(job?.id===id){setJob(null);setSnapshot(null);}void refreshHistory();}catch(e){setError((e as Error).message);}}
   const result=job?.status==="completed"?job.result:undefined;
   let derived:ReturnType<typeof renderedProject>|null=null;
@@ -110,6 +121,7 @@ export function AudioMixerDialog({project,file,initialTime=0,onSave,onClose}:{pr
     catch(e){setError((e as Error).message);}
   }
   const status={queued:"렌더 대기 중",running:"렌더링 중",completed:"렌더 완료",failed:"렌더 실패",cancelled:"렌더 취소"};
+  if(studioJob)return <RenderDialog project={project} file={null} resumeId={studioJob} resumeMix onClose={()=>{setStudioJob(null);void refreshHistory();}}/>;
   return <Dialog title={t("오디오 믹서")} onClose={onClose} closeDisabled={busy}>
     <p className="dialog-intro">{t("여러 파일 또는 OBS 트랙을 합쳐 새 파일로 저장합니다. 원본과 자막은 바뀌지 않습니다.")}</p>
     <input ref={input} type="file" hidden multiple accept="audio/*,video/*,.mkv,.m4a,.flac,.opus" onChange={e=>{void addFiles(Array.from(e.target.files??[]));e.target.value="";}}/>

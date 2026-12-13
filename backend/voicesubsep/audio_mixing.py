@@ -10,6 +10,7 @@ import tempfile
 import wave
 
 from .rendering import _run, checkpoint, effective_ranges, render_media, SAMPLE_RATE
+from .export_options import render_options
 
 MAX_TRACKS = 16
 MAX_DURATION = 604800
@@ -223,6 +224,7 @@ def mix_audio(sources: dict[str, tuple[dict, Path]], destination: Path, *, reque
             audio_track = 1
         result = render_media(source, destination, keep_ranges=request.get("keepRanges") or [{"start": 0, "end": duration}],
                               format=request["format"], audio_track=audio_track, frame_rate=request.get("frameRate", "30"),
+                              **render_options(request),
                               cancelled=cancelled, progress=lambda stage, fraction: progress(stage, .45 + .55 * fraction))
         result["warnings"] = [w for w in result["warnings"] if not w.startswith("Only the selected source audio")]
         result["warnings"].append("The enabled tracks are mixed into 48 kHz stereo. Original sources and captions are unchanged.")

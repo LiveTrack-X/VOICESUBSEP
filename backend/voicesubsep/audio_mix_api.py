@@ -13,9 +13,11 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from .audio_mixing import mix_audio, validate_mix, preview_audio, validate_preview
+from .export_options import ExportOptions
 from .media import probe_media
+from .media_identity import verify_snapshot_media, verify_snapshot_source
 from .render_jobs import RenderJobManager, TERMINAL
-from .rendering import RenderCancelled, checkpoint
+from .rendering import RenderCancelled, checkpoint, preflight
 from .storage import Storage, valid_id
 
 
@@ -35,15 +37,13 @@ class MixRange(BaseModel):
     end: float = Field(gt=0, le=604800)
 
 
-class MixRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+class MixRequest(ExportOptions):
     tracks: list[MixTrack] = Field(min_length=1, max_length=16)
     format: Literal["wav", "mp3", "m4a", "mp4"] = "wav"
     limiter: bool = True
     timelineDuration: float | None = Field(default=None, gt=0, le=604800)
     keepRanges: list[MixRange] | None = Field(default=None, min_length=1, max_length=200)
     videoMediaId: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
-    frameRate: Literal["original", "30", "60"] = "30"
 
 
 class MixPreviewRequest(BaseModel):
@@ -74,13 +74,13 @@ class AudioMixJobManager(RenderJobManager):
                 record = self.storage.read_json(path)
                 if record.get("id") != path.parent.name or record.get("status") not in TERMINAL | {"queued", "running"}:
                     continue
-                MixRequest.model_validate(record.get("request"))
+                MixRequest.model_validate({k: v for k, v in record.get("request", {}).items() if k != "hasSnapshot"})
                 if record["status"] in {"queued", "running"}:
                     self._update(record, status="failed", stage="interrupted", error="The backend stopped during this mix. Start a new export.")
                 if record["status"] == "completed" and not (path.parent / f"edited.{record['request']['format']}").is_file():
                     self._update(record, status="failed", stage="failed", error="The mixed file is missing.", result=None)
                 self._jobs[record["id"]] = record
-            except (OSError, ValueError, TypeError):
+            except (OSError, ValueError, TypeError, AttributeError):
                 continue
         self._thread = threading.Thread(target=self._work, name="voicesubsep-mixer", daemon=True)
         self._thread.start()
@@ -139,7 +139,19 @@ class AudioMixJobManager(RenderJobManager):
             ids = {t["mediaId"] for t in request["tracks"]} | ({request["videoMediaId"]} if request.get("videoMediaId") else set())
             sources = {mid: self.storage.get_media(mid) for mid in ids}
             destination = self.folder(job_id) / f"edited.{request['format']}"
-            result = self.renderer(sources, destination, request=request, progress=progress, cancelled=event.is_set)
+            if request.get("hasSnapshot"):
+                snapshot = self.snapshot(job_id)
+                if snapshot is None:
+                    raise ValueError("Missing mix snapshot. Start a new export.")
+                # A project-bound export must not silently substitute the picture
+                # or accept a changed local audio file while waiting in the queue.
+                for mid, (metadata, source) in sources.items():
+                    if mid == request.get("videoMediaId"):
+                        verify_snapshot_media(snapshot, metadata)
+                    identity = {"sha256": metadata.get("sha256"), "bytes": metadata.get("bytes")}
+                    verify_snapshot_source({"mediaIdentity": identity}, metadata, source, event.is_set)
+            result = self.renderer(sources, destination, request=self._worker_request(record),
+                                   progress=progress, cancelled=event.is_set)
             checkpoint(event.is_set)
             if not destination.is_file() or not destination.stat().st_size:
                 raise RuntimeError("The mixer did not create a completed export.")
@@ -259,8 +271,15 @@ def register_audio_mixing_routes(app: FastAPI, manager: AudioMixJobManager, stor
         except (KeyError, FileNotFoundError) as exc:
             raise HTTPException(404, "Preview not found.") from exc
 
+    @app.post("/api/audio-mixes/preflight")
+    def check_mix(request: MixRequest):
+        return submit_mix(request, check_only=True)
+
     @app.post("/api/audio-mixes")
     def create_mix(request: MixRequest):
+        return submit_mix(request)
+
+    def submit_mix(request: MixRequest, *, check_only=False):
         try:
             # Reserve references before a concurrent cache cleanup can run.
             with storage.media_lock:
@@ -270,7 +289,23 @@ def register_audio_mixing_routes(app: FastAPI, manager: AudioMixJobManager, stor
                 for media_id in ids:
                     metadata, path = storage.get_media(media_id)
                     sources[media_id] = ({**metadata, **probe(path)}, path)
-                validate_mix(payload, sources)
+                duration = validate_mix(payload, sources)
+                # The virtual source is a 48 kHz stereo mix, optionally with
+                # video from one selected source. Its clock is the project clock.
+                video = sources[request.videoMediaId][0] if request.format == "mp4" else {}
+                if video:
+                    verify_snapshot_media(request.projectSnapshot, video)
+                info = {**video, "duration": duration, "audioTracks": [{"index": 0}]}
+                scratch = int(duration * 48000 * 8)
+                if request.format == "mp4":
+                    scratch = 2 * scratch + sources[request.videoMediaId][1].stat().st_size
+                plan = preflight(info, {**payload, "audioTrack": 0, "keepRanges": payload["keepRanges"] or [
+                    {"start": 0, "end": duration}]}, storage.root, mix_bytes=scratch)
+                if check_only:
+                    return plan
+                if request.subtitleAss is not None and not plan["canBurnSubtitles"]:
+                    raise ValueError("This FFmpeg installation cannot burn ASS subtitles.")
+                payload["expectedKeepRanges"] = plan["keepRanges"]
                 return {"id": manager.submit(payload)}
         except FileNotFoundError as exc:
             raise HTTPException(404, "A source is missing. Reconnect the original file.") from exc
@@ -317,3 +352,10 @@ def register_audio_mixing_routes(app: FastAPI, manager: AudioMixJobManager, stor
             return FileResponse(path, filename=filename)
         except (KeyError, FileNotFoundError) as exc:
             raise HTTPException(404, "Completed mix not found.") from exc
+
+    @app.get("/api/audio-mixes/{job_id}/snapshot")
+    def mix_snapshot(job_id: str):
+        try:
+            return {"project": manager.snapshot(job_id)}
+        except KeyError as exc:
+            raise HTTPException(404, "Mix job not found.") from exc

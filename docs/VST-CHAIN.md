@@ -2,9 +2,11 @@
 
 **Windows x64 VST3 효과**를 최대 4개까지 연결해 음성 인식 앞에서 처리한다. 원본 미디어와 미디어 내보내기 오디오는 바뀌지 않는다. 아래 잔여 지연 실측은 0.3.1 이후 개발본의 개선 사항이며, 설치본에 포함됐는지는 [현재 기능 상태](FEATURE-STATUS.md)와 버전별 릴리즈 기록을 따른다. 상용 VST3 플러그인은 설치본에 포함하지 않는다.
 
-**0.3.3 source additions; not yet published or installed:** optional built-in RNNoise and native VST3 editors are implemented in the current source. The public 0.3.2 release is unchanged. See the [0.3.3 draft](releases/v0.3.3.md) for validation boundaries.
+The analysis chain leaves exported audio unchanged. In 0.3.8, a separate **Local vocal enhancement · Demucs** option is available for a single source track in the media exporter once the model is ready. Even a short test render processes the full track first.
 
-**0.3.3 개발 소스·아직 미게시/미설치:** 내장 RNNoise와 플러그인 전용 창을 추가했습니다. 기존 공개 0.3.2 파일은 바뀌지 않았으며 검증 범위는 [0.3.3 초안](releases/v0.3.3.md)을 확인합니다.
+0.3.8에서는 모델을 받은 뒤 영상 내보내기 창에서 원본 트랙 하나에 **로컬 보컬 강화 · Demucs**를 별도로 선택할 수 있습니다. 분석에 사용한 설정을 자동으로 적용하지 않습니다. 저장한 믹스에서는 이 옵션을 제공하지 않으며, 시험 출력도 원본 전체 트랙을 먼저 처리합니다.
+
+내장 RNNoise와 VST 전용 창을 추가한 당시의 검증 범위는 [0.3.3 릴리즈 기록](releases/v0.3.3.md)을 확인하세요.
 
 ## Demucs 보컬 강화
 
