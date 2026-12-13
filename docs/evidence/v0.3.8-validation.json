@@ -267,5 +267,64 @@
     "No installation over a user profile or post-install restart.",
     "Synthetic media checks do not measure long 4K performance or transcription accuracy.",
     "No Premiere import or new Cohere and Demucs inference benchmark."
-  ]
+  ],
+  "publicRelease": {
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.3.8",
+    "publishedAt": "2026-12-13T07:23:34Z",
+    "targetCommit": "cc7efa40eadd22a9f263e396b51004c4bcabec89",
+    "prerelease": false,
+    "assetCount": 11,
+    "allGitHubDigestsMatch": true,
+    "latestDownloadAliasVerified": true,
+    "signatureValid": true,
+    "updaterEvents": [
+      {
+        "version": "0.3.5",
+        "event": "available",
+        "offeredVersion": "0.3.8"
+      },
+      {
+        "version": "0.3.6",
+        "event": "available",
+        "offeredVersion": "0.3.8"
+      },
+      {
+        "version": "0.3.7",
+        "event": "available",
+        "offeredVersion": "0.3.8"
+      },
+      {
+        "version": "0.3.8",
+        "event": "not-available",
+        "offeredVersion": "0.3.8"
+      }
+    ],
+    "latestAtVerification": true,
+    "tagWorkflow": {
+      "url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/49081396912",
+      "conclusion": "success"
+    },
+    "anonymousDownloads": {
+      "allSizesAndSha256Match": true,
+      "files": 11,
+      "bytes": 2401690414
+    },
+    "updateCheck": {
+      "method": "ReleaseUpdater in a temporary cache with the launch step disabled. Updater code and public key compared with all three earlier tags.",
+      "currentVersion": "0.3.7",
+      "matchingUpdaterVersions": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7"
+      ],
+      "startedAt": "2026-12-13T07:23:39.643Z",
+      "finishedAt": "2026-12-13T07:28:12.143Z",
+      "ready": "0.3.8",
+      "payloadSha256": "ae6f224c8914fa43f21a28b0cdaf97b5d9382e49e7399709e4fd605e52e3086d",
+      "installed": false,
+      "fullPayloadDownloaded": true,
+      "combinedPayloadMatchesSignedManifest": true,
+      "downloadedExecutablesExecuted": false
+    }
+  }
 }
