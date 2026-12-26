@@ -62,3 +62,24 @@ describe('original reconnection', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 });
+
+it('forwards only progress for the current original and unsubscribes on cancel', async () => {
+  const task = deferred<{status:'cancelled'}>();
+  let notify!: (event: import('./desktop').RestoreProgress) => void;
+  let operationId = '';
+  const unsubscribe = vi.fn(), progress = vi.fn();
+  const bridge = {
+    onMediaRestoreProgress(fn: typeof notify) { notify = fn; return unsubscribe; },
+    restoreMedia(request: {operationId: string}) { operationId = request.operationId; return task.promise; },
+  } as unknown as DesktopBridge;
+  const restore = new MediaReconnect();
+  const pending = restore.start(bridge,'p',expected,vi.fn(),progress);
+  const event = { stage:'verify' as const, bytes:500, total:expected.bytes, operationId };
+  notify({...event,operationId:'older'});
+  notify(event);
+  restore.cancel(); notify(event);
+  task.resolve({status:'cancelled'}); await pending;
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  expect(progress).toHaveBeenCalledOnce();
+  expect(progress).toHaveBeenCalledWith(event);
+});

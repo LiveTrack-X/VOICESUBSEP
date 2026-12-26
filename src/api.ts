@@ -1,6 +1,6 @@
 import type { Caption, Speaker } from "./domain";
 import type { AsrProvider } from "./cloudAsr";
-import { clientDiagnostics } from "./diagnostics";
+import { clientDiagnostics, recordTiming } from "./diagnostics";
 import { checkedRestoredMedia, isDesktopMediaSource, type MediaSource } from "./mediaSource";
 
 export type MediaInfo = {
@@ -130,7 +130,13 @@ export function uploadMedia(file: MediaSource): Promise<MediaInfo> {
     }
     const desktop = typeof window !== "undefined" ? window.voicesubsepDesktop : undefined;
     const imported = await desktop?.importMedia?.(file);
-    if (imported?.status === "ready") return entry.info = imported.media;
+    if (imported?.status === "ready") {
+      if (imported.timings) {
+        const {copyMs,probeMs,commitMs} = imported.timings;
+        recordTiming("import", {copyMs,probeMs,commitMs});
+      }
+      return entry.info = imported.media;
+    }
     if (imported?.status === "error") throw new ApiError(imported.message, imported.httpStatus);
     entry.info = await request<MediaInfo>("/api/media", {
       method: "POST",

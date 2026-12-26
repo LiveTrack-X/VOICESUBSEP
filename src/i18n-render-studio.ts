@@ -19,7 +19,7 @@ export const renderStudioMessages: Record<string, readonly [string, string, stri
   "시험 출력": ["Test render", "テスト出力", "测试输出", "Prueba de exportación"],
   "원본": ["Source", "元の素材", "原始内容", "Original"],
   "컷 경계": ["Cut point", "カット位置", "剪辑点", "Punto de corte"],
-  "앞뒤 듣기": ["Play around cut", "前後を試聴", "试听前后", "Escuchar el corte"],
+  "앞뒤 듣기": ["Play with context", "前後を試聴", "试听前后", "Escuchar con contexto"],
   "원본은 기본 음성으로 재생됩니다. 자막과 오디오 설정은 시험 출력에서 확인하세요.": ["Source preview uses the default audio. Check subtitles and audio settings in a test render.", "元の素材は既定の音声で再生されます。字幕と音声の設定はテスト出力で確認してください。", "原始预览使用默认音频。请在测试输出中确认字幕和音频设置。", "La vista previa usa el audio original predeterminado. Comprueba los subtítulos y el audio en una prueba."],
   "예상 필요 공간 {size} GB": ["Estimated space needed {size} GB", "必要な空き容量の目安 {size} GB", "预计需要 {size} GB 空间", "Espacio estimado de {size} GB"],
   "컷 경계 검토 {count}개": ["Cut points to review · {count}", "要確認のカット位置 {count}件", "待检查的剪辑点 · {count} 处", "Cortes por revisar · {count}"],

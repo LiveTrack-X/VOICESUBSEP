@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import errno
 import hashlib
+import json
 import tempfile
 from contextlib import aclosing
 from urllib.parse import quote
@@ -113,8 +114,22 @@ def test_desktop_import_requires_token_and_copies_the_verified_selection(tmp_pat
         info = result.json()
         assert info["name"] == source.name and info["bytes"] == len(payload)
         assert info["sha256"] == hashlib.sha256(payload).hexdigest()
+        assert "copy;dur=" in result.headers["Server-Timing"] and "probe;dur=" in result.headers["Server-Timing"]
         assert str(source.parent) not in result.text
         assert client.get(info["url"], headers={"Range": "bytes=0-31"}).content == payload[:32]
+        verify = f"/api/desktop/media/{info['id']}/verify"
+        assert client.get(verify).status_code == 403
+        checked = client.get(verify, headers=headers)
+        assert str(source.parent) not in checked.text
+        rows = [json.loads(row) for row in checked.iter_lines()]
+        assert rows[-2] == {"progress": len(payload)}
+        assert rows[-1] == {"status": "ready", "media": info}
+        cached = tmp_path / "data" / "media" / info["id"] / "source.mp4"
+        cached.write_bytes(b"x" * len(payload))
+        assert json.loads(client.get(verify, headers=headers).text.splitlines()[-1]) == {"status": "corrupt"}
+        assert client.post(route, json=selected, headers=headers).json()["id"] != info["id"]
+        cached.unlink()
+        assert client.get(verify, headers=headers).json() == {"status": "missing"}
     assert spools == [] and source.read_bytes() == payload
 
 

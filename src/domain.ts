@@ -95,6 +95,7 @@ export type Caption = {
   speakerId: string | null;
   reasons: ReviewReason[];
   reviewed: boolean;
+  deferred?: boolean;
   words?: Word[];
   style?: Partial<CaptionStyle>;
   translation?: CaptionTranslation;
@@ -446,6 +447,7 @@ export function parseProject(text: string): Project {
         "speakerId",
         "reasons",
         "reviewed",
+        "deferred",
         "words",
         "style",
         "translation",
@@ -476,6 +478,10 @@ export function parseProject(text: string): Project {
         reasons,
         reviewed: boolean(item.reviewed, `${path}.reviewed`),
       };
+      if (item.deferred !== undefined && boolean(item.deferred, `${path}.deferred`)) {
+        if (caption.reviewed) invalid(path, "완료한 자막은 보류할 수 없습니다.");
+        caption.deferred = true;
+      }
       if (item.style !== undefined)
         caption.style = parseCaptionStyle(item.style, `${path}.style`);
       if (item.speakerEvidence !== undefined)

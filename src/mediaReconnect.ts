@@ -1,6 +1,7 @@
-import type { DesktopBridge } from './desktop';
+import type { DesktopBridge, RestoreProgress } from './desktop';
 import { checkedRestoredMedia, type DesktopMediaSource } from './mediaSource';
 import type { MediaIdentity } from './mediaIdentity';
+import { recordTiming } from './diagnostics';
 
 export type ReconnectResult = { status: 'ready'; source: DesktopMediaSource } | { status: 'unremembered' | 'missing' | 'changed' | 'unavailable' | 'cancelled' };
 export const reconnectMessage = (status: Exclude<ReconnectResult['status'], 'ready'>): string => ({
@@ -14,22 +15,43 @@ export const reconnectMessage = (status: Exclude<ReconnectResult['status'], 'rea
 /** Cancels native IO and rejects late results, including close/reopen of the same project. */
 export class MediaReconnect {
   private generation = 0;
-  private current: { bridge: DesktopBridge; operationId: string } | null = null;
+  private current: { bridge: DesktopBridge; operationId: string; unsubscribe?: () => void } | null = null;
   cancel() {
     this.generation++;
     const operation = this.current; this.current = null;
+    operation?.unsubscribe?.();
     if (operation) void operation.bridge.cancelMediaRestore?.(operation.operationId).catch(() => {});
   }
-  async start(bridge: DesktopBridge, projectId: string, identity: MediaIdentity, receive: (result: ReconnectResult) => void) {
+  async start(bridge: DesktopBridge, projectId: string, identity: MediaIdentity, receive: (result: ReconnectResult) => void, progress?: (event: RestoreProgress) => void) {
     this.cancel();
     if (!bridge.restoreMedia) return;
     const generation = this.generation;
     const operationId = crypto.randomUUID(); this.current = { bridge, operationId };
+    const started = performance.now();
+    let since = started, stage: RestoreProgress["stage"] | undefined;
+    const metrics: Record<string, number> = {};
+    const mark = (next?: RestoreProgress["stage"]) => {
+      if (next === stage) return;
+      const now = performance.now();
+      if (stage) metrics[stage + "Ms"] = now - since;
+      stage = next;
+      since = now;
+    };
     try {
+      if (progress) this.current.unsubscribe = bridge.onMediaRestoreProgress?.(event => {
+        if (generation === this.generation && event.operationId === operationId && event.total === identity.bytes) {
+          mark(event.stage);
+          progress(event);
+        }
+      });
       const result = await bridge.restoreMedia({ projectId, identity, operationId });
       if (generation !== this.generation) return;
       receive(result.status === 'ready' ? { status: 'ready', source: checkedRestoredMedia(result.media, identity) } : result);
     } catch { if (generation === this.generation) receive({ status: 'unavailable' }); }
-    finally { if (generation === this.generation) this.current = null; }
+    finally {
+      mark();
+      recordTiming("reconnect", {...metrics, totalMs: performance.now()-started, cancelled: Number(generation !== this.generation)});
+      if (generation === this.generation) { this.current?.unsubscribe?.(); this.current = null; }
+    }
   }
 }

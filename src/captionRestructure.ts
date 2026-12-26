@@ -94,7 +94,7 @@ export function planCaptionMerge(project: Project, ids: readonly string[], speak
   }
   const reasons = new Set(sources.flatMap(caption => caption.reasons));
   if (speakerId === null) reasons.add("unassigned"); else reasons.delete("unassigned");
-  const result = editCaption(sources[0]!, { text, end, speakerId, reasons: [...reasons] });
+  const result = editCaption(sources[0]!, { text, end, speakerId, deferred:false, reasons: [...reasons] });
   return { sources, result: { ...result, reviewed: false, words: wordsAfterMerge(sources, result), speakerEvidence: undefined }, gap, overlap };
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useLayoutEffect } from "react";
 import { formatTime, parseTime, type Caption, type Project } from "../domain";
 import { planCaptionMerge, planCaptionSplit, type MergePlan, type SplitPlan } from "../captionRestructure";
 import { useI18n } from "../i18n";
@@ -16,20 +16,35 @@ export function CaptionSplitDialog({ caption, mode: initialMode, cursor, time: p
   const { t } = useI18n();
   const [mode, setMode] = useState(initialMode);
   const [offset, setOffset] = useState(cursor ?? -1);
+  const text = useRef<HTMLTextAreaElement>(null);
+  const marker = useRef<HTMLElement>(null);
+  function readCursor(input: HTMLTextAreaElement) {
+    const next = input.selectionStart === input.selectionEnd ? input.selectionStart : -1;
+    if (next !== offset) { setOffset(next); setManualTime(null); }
+  }
+  useLayoutEffect(() => {
+    if (mode === "cursor" && offset >= 0) text.current?.setSelectionRange(offset, offset);
+  }, [mode]);
   const [time, setTime] = useState(formatTime(playhead));
   const [manualTime, setManualTime] = useState<string | null>(null);
   const { result, error } = useMemo(() => {
     try { return { result: planCaptionSplit(caption, mode === "cursor" ? { kind: "cursor", offset, ...(manualTime !== null ? { time: parseTime(manualTime) } : {}) } : { kind: "time", time: parseTime(time) }), error: "" }; }
     catch (issue) { return { result: undefined, error: (issue as Error).message }; }
   }, [caption, mode, offset, time, manualTime]);
+  useLayoutEffect(() => {
+    const node = marker.current;
+    if (node?.parentElement) node.parentElement.scrollTop = node.offsetTop - node.parentElement.clientHeight / 2;
+  }, [result?.offset, mode]);
   return <Dialog title={t("자막 나누기")} onClose={onClose}>
     <div className="caption-change-controls" role="group" aria-label={t("나누는 기준")}>
       <button aria-pressed={mode === "cursor"} onClick={() => setMode("cursor")}>{t("커서 위치에서 나누기")}</button>
       <button aria-pressed={mode === "time"} onClick={() => setMode("time")}>{t("재생 시점에서 나누기")}</button>
     </div>
     {mode === "cursor" && <label className="caption-change-field">{t("아래 글자 사이를 클릭하여 분할 위치를 정하세요.")}
-      <textarea aria-label={t("분할 위치 선택")} readOnly value={caption.text} rows={4}
-        onSelect={event => { const input = event.currentTarget; setOffset(input.selectionStart === input.selectionEnd ? input.selectionStart : -1); setManualTime(null); }} />
+      <textarea ref={text} aria-label={t("분할 위치 선택")} readOnly value={caption.text} rows={3}
+        onClick={event => readCursor(event.currentTarget)}
+        onKeyUp={event => readCursor(event.currentTarget)}
+        onSelect={event => readCursor(event.currentTarget)} />
     </label>}
     <label className="caption-change-field">{t("분할 시간")}
       <div className="caption-change-controls"><input aria-label={t("분할 시간")} value={mode === "cursor" ? manualTime ?? (result ? formatTime(result.time) : "") : time}
@@ -40,6 +55,7 @@ export function CaptionSplitDialog({ caption, mode: initialMode, cursor, time: p
     {error && <p className="caption-change-error" role="status">{t(error)}</p>}
     {result && <>
       <p className="muted">{t(result.timing === "words" ? "단어 시각을 기준으로 나눕니다." : result.timing === "estimated" ? "글자 수로 추정한 시간입니다. 분할 시간을 직접 조절할 수 있습니다." : "지정한 시간에 나눕니다. 양쪽 문구를 확인하세요.")}</p>
+      <div className="split-line" aria-live="polite"><span>{result.left}</span><strong ref={marker}>✂ {formatTime(result.time)}</strong><span>{result.right}</span></div>
       <div className="caption-change-previews" aria-label={t("분할 결과 미리보기")}>
         <Preview text={result.left} start={caption.start} end={result.time}/><Preview text={result.right} start={result.time} end={caption.end}/>
       </div>

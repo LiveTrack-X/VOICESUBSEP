@@ -56,6 +56,16 @@ describe("center only on navigation, caption transitions or changed geometry", (
     expect(position.changed({ ...paused, time: 1.2 })).toBe(false);
     expect(position.changed({ ...paused, time: 1.2, playing: true })).toBe(true);
   });
+  it("leaves manual reading in place when paused until a seek or playback", () => {
+    const position = new CaptionFollowPosition();
+    const paused = { ...frame, playing: false };
+    expect(position.changed(paused)).toBe(true);
+    expect(position.changed({ ...paused, total: 70698 })).toBe(false);
+    position.invalidate();
+    expect(position.changed({ ...paused, rowHeight: 84 })).toBe(false);
+    expect(position.changed({ ...paused, time: 1.3 })).toBe(true);
+    expect(position.changed({ ...frame, time: 1.3 })).toBe(true);
+  });
   it("rechecks centering after row measurement, viewport resizing or an editing pause", () => {
     const position = new CaptionFollowPosition();
     position.changed(frame);

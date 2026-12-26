@@ -1,0 +1,46 @@
+.header-actions .update-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:7px;
+  min-height:32px;
+  gap:5px;
+  position:relative;
+  background:transparent;
+  color:var(--muted);
+  white-space:nowrap;
+  font-size:12px;
+  font-weight:600;
+}
+.header-actions .update-button:is([data-state="available"],[data-state="downloading"],[data-state="downloaded"]) {
+  color:var(--accent-text);
+  background:var(--accent-soft);
+}
+.header-actions .update-button[data-state="error"] { color:var(--danger-text) }
+.update-summary, .update-meter {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 14px;
+  color:var(--muted);
+  font-size:13px;
+}
+.update-summary + h3 {font-size:16px; margin-block:12px 16px}
+.update-summary strong {color:var(--ink)}
+.update-summary a {color:var(--accent-text)}
+.update-meter {margin-block:12px;flex-wrap:nowrap}
+.update-meter progress {width:100%;min-width:0;accent-color:var(--purple)}
+.update-meter strong {font-variant-numeric:tabular-nums;color:var(--accent-text)}
+.update-preference {background:var(--surface-alt);border:1px solid var(--border);padding:12px;border-radius:8px;margin:14px 0}
+.update-preference label {display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600}
+.update-preference input {width:16px;height:16px;accent-color:var(--purple);margin:0}
+.update-preference small {display:block;font-size:12px;margin:6px 0 0 24px;line-height:1.55;color:var(--muted)}
+.update-preference small:lang(ko) {word-break:keep-all; text-wrap:pretty}
+.settings-section .settings-actions { align-items:center }
+@media(max-width:1180px){
+  .header-actions .update-button > span:not(.sr-only){display:none}
+  .header-actions .update-button:is([data-state="available"],[data-state="downloading"],[data-state="downloaded"])::after {
+    content:"";display:block;position:absolute;width:7px;height:7px;border-radius:50%;
+    top:-1px;right:-1px;background:var(--purple);box-shadow:0 0 0 2px var(--surface)
+  }
+}

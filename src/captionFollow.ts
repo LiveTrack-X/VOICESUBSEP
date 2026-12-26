@@ -45,6 +45,9 @@ export class CaptionFollowPosition {
       before.rowTop !== frame.rowTop || before.rowHeight !== frame.rowHeight ||
       before.total !== frame.total || before.viewportHeight !== frame.viewportHeight;
     this.invalid = false;
+    // Reading a paused list changes virtual row measurements. Neither those
+    // changes nor the end of a typing pause should pull it back to the playhead.
+    if (!frame.playing && before?.time === frame.time && before.id === frame.id) return false;
     return changed && frame.id !== null;
   }
 }

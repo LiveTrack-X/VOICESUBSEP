@@ -30,6 +30,13 @@ describe("continuous caption height index",()=>{
     const top=after.anchoredTop(anchor,612,324);
     expect(top).toBe(792);expect(after.anchor(top)).toEqual(anchor);
   });
+  it("keeps the final cue fully visible after measuring it or shrinking the window",()=>{
+    const before=new CaptionVirtualLayout(ids(1178),new Map(),"wide");
+    const after=new CaptionVirtualLayout(ids(1178),measurements([["caption-1177",84]]),"wide");
+    expect(after.topAfterResize(before,before.total-146,146,146)).toBe(after.total-146);
+    expect(after.topAfterResize(after,after.total-324,324,146)).toBe(after.total-146);
+    expect(after.topAfterResize(before,300,146,146)).toBe(300);
+  });
   it("clamps the viewport after filtering/deleting and centers the last cue without an empty end",()=>{
     const small=new CaptionVirtualLayout(["one","two"],new Map(),"wide",60);
     expect(small.range(200000,324)).toEqual({start:0,end:2});

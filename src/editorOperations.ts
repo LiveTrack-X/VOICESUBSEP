@@ -17,6 +17,7 @@ function validText(text: string): void {
 export function editCaption(caption: Caption, change: Partial<Caption>): Caption {
   if (Object.entries(change).every(([key, value]) => Object.is(caption[key as keyof Caption], value))) return caption;
   const next = { ...caption, ...change };
+  if (next.reviewed || !next.deferred) delete next.deferred;
   const textChanged = next.text !== caption.text;
   const timeChanged = next.start !== caption.start || next.end !== caption.end;
   const speakerChanged = next.speakerId !== caption.speakerId;
@@ -47,8 +48,8 @@ export function addCaption(project: Project, time: number, text: string, id: str
 }
 
 export function splitCaptionParts(caption: Caption, leftText: string, rightText: string, time: number, newId: string): [Caption, Caption] {
-  const left = editCaption(caption, { text: leftText, end: time });
-  const right = editCaption(caption, { id: newId, text: rightText, start: time });
+  const left = editCaption(caption, { text: leftText, end: time, deferred: false });
+  const right = editCaption(caption, { id: newId, text: rightText, start: time, deferred: false });
   const [leftWords, rightWords] = wordsAfterSplit(caption, left, right);
   return [{ ...left, words: leftWords }, { ...right, words: rightWords }];
 }
@@ -74,7 +75,7 @@ export function mergeCaptions(project: Project, firstId: string, secondId: strin
   validText(text);
   const merged = editCaption(first, { start: Math.min(first.start, second.start), end: Math.max(first.end, second.end),
     text, reasons: [...new Set([...first.reasons, ...second.reasons])],
-    reviewed: first.reviewed && second.reviewed });
+    reviewed: first.reviewed && second.reviewed, deferred: false });
   const result = { ...merged, words: wordsAfterMerge([first, second], merged) };
   return { ...project, captions: project.captions.filter((item) => item.id !== secondId).map((item) =>
     item.id === firstId ? result : item) };
@@ -92,8 +93,8 @@ export function bulkEditCaptions(project: Project, ids: ReadonlySet<string>, act
     if (!ids.has(caption.id)) return [caption];
     if (action.kind === "delete") { changed = true; return []; }
     if (action.kind === "review") {
-      if (caption.reviewed === action.reviewed) return [caption];
-      changed = true; return [{ ...caption, reviewed: action.reviewed }];
+      if (caption.reviewed === action.reviewed && !caption.deferred) return [caption];
+      changed = true; return [editCaption(caption, { reviewed: action.reviewed, deferred: false })];
     }
     const reasons = action.speakerId === null
       ? [...new Set([...caption.reasons, "unassigned" as const])]
@@ -131,7 +132,7 @@ export function nextCaptionToReview(captions: readonly Caption[], selectedId: st
   const start = captions.findIndex((caption) => caption.id === selectedId);
   for (let offset = 1; offset <= captions.length; offset += 1) {
     const caption = captions[(start + offset) % captions.length]!;
-    if (kind === "unassigned" ? caption.speakerId === null : !caption.reviewed && caption.reasons.length > 0) return caption;
+    if (kind === "unassigned" ? caption.speakerId === null : !caption.reviewed && !caption.deferred && caption.reasons.length > 0) return caption;
   }
   return undefined;
 }

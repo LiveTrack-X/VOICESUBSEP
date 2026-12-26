@@ -1,18 +1,21 @@
 import { useMemo,useState } from "react";
 import { download } from "../api";
 import { projectForEditedExport } from "../cuts";
-import { exportSrt,safeFilename,type Project } from "../domain";
+import { exportSrt,safeFilename,formatTime,type Project,type Caption } from "../domain";
 import { exportAss } from "../subtitle-export";
 import { useI18n } from "../i18n";
 import { alignedWords } from "../wordTiming";
 
 /** Never require media access or an encoder for a portable caption project. */
-export function CaptionOnlyExports({project}:{project:Project}){
+export function CaptionOnlyExports({project,onLocate}:{project:Project;onLocate?:(c:Caption)=>void}){
   const {t}=useI18n();
   const [error,setError]=useState("");
   const edited=useMemo(()=>project.cuts?.length ? projectForEditedExport(project) : null,[project]);
   if(!edited||!project.captions.length)return null;
   const disabled=!!edited.issues.length||!edited.project.captions.length;
+  const original=new Map(project.captions.map(c=>[c.id,c]));
+  const changed=edited.project.captions.find(c=>original.has(c.id)&&original.get(c.id)?.start!==c.start);
+  const issue=original.get(edited.issues[0]?.captionId);
   function save(kind:"srt"|"ass"|"words"|"plain"){
     if(!edited||disabled)return;
     try {
@@ -24,6 +27,9 @@ export function CaptionOnlyExports({project}:{project:Project}){
   }
   return <div className="export-section">
     <h3>{t("편집본 자막만 저장")} · {t("단어 시간 기준")}</h3>
+    <p>{t("원본용 SRT")} {formatTime(project.duration)} → {t("편집본용 SRT")} {formatTime(edited.project.duration)}</p>
+    {!disabled && changed && <p>{changed.text.slice(0,42)} · {formatTime(original.get(changed.id)!.start)} → {formatTime(changed.start)}</p>}
+    {issue && onLocate && <button onClick={()=>onLocate(issue)}>{t("컷 경계 확인")} · {formatTime(issue.start)} ({edited.issues.length})</button>}
     <div className="export-speakers">
       <button disabled={disabled} onClick={()=>save("srt")}>{t("편집본 SRT 저장")}</button>
       <button disabled={disabled} onClick={()=>save("plain")}>{t("편집본 대사만 SRT")}</button>

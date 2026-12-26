@@ -29,3 +29,17 @@
   .speaker-review-list { height: 220px; }
   .speaker-review-detail { max-height: 260px; }
 }
+
+.observed-activity { padding: 0; min-width: 0; margin: 6px 0; border: 0; }
+.observed-activity legend { font-size: 12px; margin-bottom: 5px; }
+.observed-activity label { display: flex; gap: 9px; align-items: center; padding: 8px; cursor: pointer; border: 1px solid var(--border); border-radius: 6px; margin: 4px 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.observed-activity input { accent-color: var(--purple); }
+.observed-activity label:has(:checked) { background: var(--accent-soft); border-color: var(--purple); }
+.observed-activity label:has(:disabled) { cursor: default; opacity: .65; }
+.observed-activity strong { margin-right: auto; overflow-wrap: anywhere; }
+.observed-activity b { color: var(--accent-text); min-width: 50px; text-align: right; }
+.speaker-review .review-index { margin-left: auto; font-size: 12px; color: var(--muted); }
+.speaker-review > .dialog-actions { align-items: center; flex-wrap: wrap; }
+.speaker-review > .dialog-actions button { white-space: normal; overflow-wrap: anywhere; }
+.speaker-review-detail p { margin: 6px 0; font-size: 12px; }
+.speaker-review-detail .speaker-review-text { font-size: 15px; }

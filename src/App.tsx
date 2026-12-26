@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { UpdateButton } from "./components/UpdateStatus";
 import { flushSync } from "react-dom";
 import { version } from "../package.json";
 import {
@@ -9,8 +10,8 @@ import {
   Undo2,
   Redo2,
   CheckCircle2,
-  RefreshCw,
   Settings2,
+  CircleHelp, Ellipsis, Bookmark, AudioLines,
   History,
   ArchiveRestore,
   Keyboard,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import {
   createProject,
+  formatTime,
   parseProject,
   serializeProject,
   parseSrt,
@@ -45,6 +47,9 @@ import { Dialog } from "./components/Dialog";
 import { AnalysisDialog } from "./components/AnalysisDialog";
 import { CutPanel } from "./components/CutPanel";
 import { CaptionOnlyExports } from "./components/CaptionOnlyExports";
+import { rememberPosition, resumeCaption, resumeView } from "./reviewPosition";
+import { reviewCounts, type ReviewControls, type ReviewReturn } from "./reviewWorkflow";
+import { SegmentationExport } from "./components/SegmentationExport";
 import { ThemeSelector } from "./components/ThemeSelector";
 import { exportAss, exportSpeakerSrtZip } from "./subtitle-export";
 import { YttExportPanel } from "./components/YttExportPanel";
@@ -57,9 +62,12 @@ import { useBackgroundJob } from "./backgroundJob";
 import { BackgroundJobStatus, BackgroundJobDialog } from "./components/BackgroundJobStatus";
 import { bindProjectMedia, mediaLinkDecision, MediaSelectionGuard, sameMediaIdentity, uploadedMediaIdentity, type MediaIdentity } from "./mediaIdentity";
 import { sourceUrl, type MediaSource } from "./mediaSource";
+import { ConnectionStatus } from "./components/ConnectionStatus";
+import type { RestoreProgress } from "./desktop";
 import { MediaReconnect, reconnectMessage } from "./mediaReconnect";
+import { recordTiming } from "./diagnostics";
 import { applyVoiceCandidate, appendOverlapCandidates, type SpeechToolSnapshot, type VoiceMatchResult, type OverlapResult, type OverlapSelection } from "./speechTools";
-import { applySpeakerRecommendations, SPEAKER_REVIEW_STALE, type SpeakerReviewSnapshot } from "./speakerReview";
+import { assignObservedSpeaker, applySpeakerRecommendations, SPEAKER_REVIEW_STALE, type SpeakerReviewSnapshot } from "./speakerReview";
 import { fitSpeakerEvidence, SPEAKER_EVIDENCE_BUDGET_NOTICE } from "./speakerEvidenceBudget";
 import { SpeechToolsDialog } from "./components/SpeechToolsDialog";
 import { usePreviewProxy } from "./components/usePreviewProxy";
@@ -88,6 +96,9 @@ export default function App() {
   const [provisional, setProvisional] = useState<File | null>(null);
   const previewSource = file ?? provisional;
   const [analysisApplied, setAnalysisApplied] = useState(0);
+  const reviewControls = useRef<ReviewControls>(null);
+  const [reviewReturn,setReviewReturn] = useState<ReviewReturn>();
+  const [beforeAnalysis,setBeforeAnalysis] = useState<Project|null>(null);
   const [originalUrl, setSource] = useState<string | null>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -98,16 +109,28 @@ export default function App() {
   const [highlightWords, setHighlightWords] = useState(true);
   const [repeating, setRepeating] = useState(false);
   const [revealNote, setRevealNote] = useState<{ id: string } | null>(null);
-  const [dialog, setDialog] = useState<"export" | "analysis" | "background" | "update" | "render" | "settings" | "documents" | "live" | "history" | "recovery" | "mixer" | "shortcuts" | "speaker-review" | "speech-tools" | null>(null);
+  const [dialog, setDialog] = useState<"guide" | "tools" | "export" | "analysis" | "background" | "update" | "render" | "settings" | "documents" | "live" | "history" | "recovery" | "mixer" | "shortcuts" | "speaker-review" | "speech-tools" | null>(null);
   const [editedPreview, setEditedPreview] = useState(false);
   const [projectSession, setProjectSession] = useState(0);
   const [notice, setNotice] = useState("");
+  const resume = useMemo(() => !selected && project.captions.length ? resumeCaption(project) : undefined, [project, selected]);
+  const warnedPosition = useRef(false);
+  useEffect(() => {
+    if (selected && project.captions.some(c => c.id === selected) &&
+        !rememberPosition(project, selected) && !warnedPosition.current) {
+      warnedPosition.current = true;
+      setNotice(t("이 기기에 마지막 자막 위치를 저장할 수 없습니다."));
+    }
+  }, [selected, project.id, project.mediaIdentity?.sha256]);
+  const [draggingMedia, setDraggingMedia] = useState(false);
+  const mediaProgress = useRef<RestoreProgress | null>(null);
   const [mediaVerifying, setMediaVerifying] = useState(false);
   const [mediaStatus, setMediaStatus] = useState("");
   const mediaReconnect = useRef(new MediaReconnect());
   const restoreAttempt = useRef("");
   const mediaSelection = useRef(new MediaSelectionGuard());
-  const connectedIdentity = useRef<{file:MediaSource;identity:MediaIdentity}|null>(null);
+  const connectedIdentity = useRef<{file:MediaSource;identity:MediaIdentity;hasVideo?:boolean}|null>(null);
+  const audioOnly = file && connectedIdentity.current?.hasVideo === false;
   const [confirm, setConfirm] = useState<{
     message: string;
     action: () => void;
@@ -144,16 +167,17 @@ export default function App() {
     if (restoreAttempt.current === key) return;
     restoreAttempt.current = key;
     const token = mediaSelection.current.begin(project.id);
+    mediaProgress.current = null;
     setMediaVerifying(true); setMediaStatus("");
     void mediaReconnect.current.start(bridge, project.id, identity, result => {
       if (!mediaSelection.current.current(token, projectRef.current.id) || !sameMediaIdentity(identity, projectRef.current.mediaIdentity)) return;
       setMediaVerifying(false);
       if (result.status === "ready") {
-        connectedIdentity.current = { file: result.source, identity };
+        connectedIdentity.current = { file: result.source, identity, hasVideo: result.source.media.hasVideo };
         setFile(result.source); setMediaStatus("");
         setNotice(t("원본 위치와 내용을 확인하고 자동 연결했습니다."));
       } else setMediaStatus(reconnectMessage(result.status));
-    });
+    }, progress => { mediaProgress.current = progress; });
     return () => {
       mediaReconnect.current.cancel();
       if (restoreAttempt.current === key) restoreAttempt.current = "";
@@ -197,6 +221,8 @@ export default function App() {
   }, [notice]);
   function runShortcut(action: ShortcutAction): boolean {
     switch (action) {
+      case "finishReview": case "deferReview": case "listenReview":
+        return reviewControls.current?.command(action) ?? false;
       case "save": save(); return true;
       case "open": projectInput.current?.click(); return true;
       case "new": guarded(t("새 프로젝트를 시작합니다. 현재 작업은 먼저 파일로 저장해 두세요."), () => changeProject(createProject())); return true;
@@ -209,7 +235,11 @@ export default function App() {
       case "forward": seek(time + 5); return true;
       case "previousCaption":
       case "nextCaption": {
-        const id = adjacentCaptionId(project.captions, selected, time, action === "previousCaption" ? -1 : 1);
+        const direction = action === "previousCaption" ? -1 : 1;
+        // At either end of a filtered list, stay there instead of escaping to the full project.
+        const id = editorMode === "captions" && reviewControls.current
+          ? reviewControls.current.adjacent(direction)
+          : adjacentCaptionId(project.captions, selected, time, direction);
         const caption = project.captions.find(item => item.id === id);
         if (!caption) return false;
         setSelected(caption.id); setRevealCaption({ id: caption.id }); setRevealNote(null); seek(caption.start); return true;
@@ -221,13 +251,16 @@ export default function App() {
   }
   function changeEditorMode(mode: EditorMode) {
     if (mode === editorMode) return;
+    if (editorMode === "captions") {
+      const position=reviewControls.current?.capture();
+      setReviewReturn(position);
+      if (position) setSelected(position.id);
+      setRevealCaption(null);
+    }
     playerRef.current?.stopRange();
     setCaptionEditRequest(null);
     setEditorMode(mode);
-    if (mode === "captions" && selected) setRevealCaption({ id: selected });
-    if (!selected && mode !== "captions") {
-      setSelected(project.captions.find(c => c.start <= time && c.end > time)?.id ?? project.captions[0]?.id ?? null);
-    }
+    if (mode === "captions") setRevealCaption(selected ? { id: selected } : null);
   }
   function seek(t: number) {
     const end = Math.max(
@@ -288,7 +321,7 @@ export default function App() {
         "application/json",
       );
       setNotice(
-        t("프로젝트를 저장했습니다. 원본 미디어 파일은 별도로 보관하세요.") + (fitted.reduced ? ` ${t(SPEAKER_EVIDENCE_BUDGET_NOTICE)}` : ""),
+        t("프로젝트 파일 저장을 요청했습니다. 저장 위치에서 파일을 확인하고 원본 미디어도 보관하세요.") + (fitted.reduced ? ` ${t(SPEAKER_EVIDENCE_BUDGET_NOTICE)}` : ""),
       );
     } catch (e) {
       setNotice(t("저장 전 확인: {error}",{error:(e as Error).message}));
@@ -314,7 +347,9 @@ export default function App() {
       setConfirm(null);
       setProjectSession((session) => session + 1);
       setProvisional(null);
+      setReviewReturn(undefined);
       setAnalysisApplied(0);
+      setBeforeAnalysis(null);
       setEditorMode("captions");
       setCaptionEditRequest(null);
       setRepeating(false);
@@ -335,6 +370,18 @@ export default function App() {
     if (current.captions.length || current.notes.length || current.cuts?.length || current.documents?.items.length || current.audioMix?.tracks.length)
       setConfirm({ message, action });
     else action();
+  }
+  function goToCaption(id: string, start: number) {
+    videoRef.current?.pause();
+    flushSync(() => {
+      setEditedPreview(false); setEditorMode("captions"); setSelected(id);
+      setRevealNote(null); setRevealCaption({ id });
+    });
+    seek(start);
+  }
+  function startExtraction() {
+    videoRef.current?.pause();
+    if (file) setDialog("analysis"); else chooseMedia(true);
   }
   function chooseMedia(analyze = false) {
     analyzeAfterMedia.current = analyze;
@@ -361,7 +408,7 @@ export default function App() {
     const next=parseProject(JSON.stringify(bindProjectMedia(projectRef.current,media,selectedFile.name,allowLegacy)));
     if(!previewing||analyze)videoRef.current?.pause();
     if(!previewing&&videoRef.current?.readyState)videoRef.current.currentTime=0;
-    connectedIdentity.current={file:selectedFile,identity};
+    connectedIdentity.current={file:selectedFile,identity,hasVideo:media.hasVideo};
     flushSync(()=>{
       update(next);
       setFile(selectedFile);
@@ -372,7 +419,9 @@ export default function App() {
     if(analyze)setDialog("analysis");
   }
   async function selectMedia(selectedFile:File,analyze:boolean) {
+    const started = performance.now();
     mediaReconnect.current.cancel();
+    mediaProgress.current = null;
     const token=mediaSelection.current.begin(projectRef.current.id);
     // A local preview may start before hashing only for an empty project.
     // No analysis or export gets the File until identity checks have passed.
@@ -383,6 +432,7 @@ export default function App() {
     setMediaVerifying(true);setMediaStatus("");setNotice("");
     try {
       const media=await uploadMedia(selectedFile);
+      recordTiming("import", {readyMs: performance.now()-started, sizeBucketMiB: 2 ** Math.ceil(Math.log2(Math.max(1, selectedFile.size / 1048576)))});
       if(!mediaSelection.current.current(token,projectRef.current.id))return;
       const identity=uploadedMediaIdentity(media,selectedFile.size);
       const decision=mediaLinkDecision(projectRef.current,identity);
@@ -392,7 +442,7 @@ export default function App() {
           if(newProject){
             const next=bindProjectMedia({...createProject(projectRef.current.speakerCount),name:selectedFile.name.replace(/\.[^.]+$/u,"")||selectedFile.name},media,selectedFile.name);
             changeProject(parseProject(JSON.stringify(next)));
-            connectedIdentity.current={file:selectedFile,identity};setFile(selectedFile);
+            connectedIdentity.current={file:selectedFile,identity,hasVideo:media.hasVideo};setFile(selectedFile);
             rememberOriginal(selectedFile,media,next.id);
             if(analyze)setDialog("analysis");
           } else connectVerifiedFile(selectedFile,media,analyze,allowLegacy,previewing);
@@ -418,7 +468,7 @@ export default function App() {
   async function openRecording(recording:File,result?:AnalysisResult) {
     mediaReconnect.current.cancel();
     const token=mediaSelection.current.begin(projectRef.current.id);
-    setDialog(null);setMediaVerifying(true);setNotice("");
+    mediaProgress.current = null; setDialog(null);setMediaVerifying(true);setNotice("");
     try {
       const media=await uploadMedia(recording);
       if(!mediaSelection.current.current(token,projectRef.current.id))return;
@@ -430,7 +480,7 @@ export default function App() {
       const valid=parseProject(JSON.stringify(next));
       guarded(t("녹음으로 새 프로젝트를 시작합니다. 현재 작업은 먼저 파일로 저장해 두세요."),()=>{
         if(!mediaSelection.current.current(token,projectRef.current.id))return;
-        changeProject(valid);connectedIdentity.current={file:recording,identity};setFile(recording);
+        changeProject(valid);connectedIdentity.current={file:recording,identity,hasVideo:media.hasVideo};setFile(recording);
         if(result)setNotice(t("분석 결과를 적용했습니다. 목소리를 확인해 인물 이름을 지정하세요."));
         else setDialog("analysis");
       });
@@ -438,6 +488,18 @@ export default function App() {
     finally{if(mediaSelection.current.current(token,projectRef.current.id))setMediaVerifying(false);}
   }
   function applyAnalysis(result: AnalysisResult) {
+    if(!project.captions.length){commitAnalysis(result);return;}
+    const original=project;
+    setDialog(null);
+    setConfirm({
+      message:t("자막 {before}개를 새 결과 {after}개로 교체합니다. 기존 수정과 보류 상태도 교체됩니다. 노트와 컷은 유지됩니다.",{before:project.captions.length,after:result.captions.length}),
+      continueLabel:t("결과 적용"),action:()=>{
+        if(projectRef.current!==original){setNotice(t("자막이 변경되었습니다. 편집 창을 다시 열어주세요."));return;}
+        commitAnalysis(result);
+      }
+    });
+  }
+  function commitAnalysis(result: AnalysisResult) {
     try {
       const fitted = fitSpeakerEvidence({ ...project, duration: result.duration, captions: result.captions,
         speakers: result.speakers.length ? result.speakers : project.speakers }, MAX_PROJECT_BYTES);
@@ -445,9 +507,12 @@ export default function App() {
         JSON.stringify(fitted.project),
       );
       update(next);
+      if(project.captions.length) setBeforeAnalysis(project);
+      setRevealCaption(null);
       setSelected(null);
       setEditorMode("captions");
       setCaptionEditRequest(null);
+      setReviewReturn(undefined);
       setAnalysisApplied(n=>n+1);
       setDialog(null);
       setNotice(
@@ -456,6 +521,20 @@ export default function App() {
     } catch (e) {
       setNotice(t("분석 결과를 적용할 수 없습니다: {error}",{error:(e as Error).message}));
     }
+  }
+  function deferSpeaker(snapshot:SpeakerReviewSnapshot, id:string) {
+    if(snapshot.project!==projectRef.current || snapshot.session!==projectSession)throw new Error(SPEAKER_REVIEW_STALE);
+    const cue=snapshot.project.captions.find(c=>c.id===id);
+    if(!cue || cue.speakerId!==null || cue.reviewed || cue.deferred)throw new Error(SPEAKER_REVIEW_STALE);
+    flushSync(()=>update({...snapshot.project,captions:snapshot.project.captions.map(c=>c===cue?{...c,deferred:true}:c)}));
+    return projectRef.current;
+  }
+  function assignSpeaker(snapshot: SpeakerReviewSnapshot, id: string, speakerId: string) {
+    flushSync(() => update(p => assignObservedSpeaker(p, snapshot, projectSession, id, speakerId)));
+    if (projectRef.current === snapshot.project) throw new Error(SPEAKER_REVIEW_STALE);
+    setSelected(id);
+    setRevealCaption({ id });
+    return projectRef.current;
   }
   function applySpeakerReview(snapshot: SpeakerReviewSnapshot, ids: ReadonlySet<string>) {
     let applied = false;
@@ -520,11 +599,34 @@ export default function App() {
       setNotice(t("내보내기 파일을 생성했습니다."));
     } catch (error) { setNotice((error as Error).message); }
   }
-  const reviewCount = project.captions.filter(
-    (c) => c.reasons.length && !c.reviewed,
-  ).length;
+  const selectedCaption = useMemo(() => selected ? project.captions.find(c=>c.id===selected) : undefined, [project.captions,selected]);
+  const counts = useMemo(()=>reviewCounts(project.captions),[project.captions]);
   return (
-    <div className="app-shell">
+    <div className="app-shell"
+      onDragOver={event => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        const ready = !mediaVerifying && !document.querySelector('[role="dialog"]');
+        event.dataTransfer.dropEffect = ready ? "copy" : "none";
+        setDraggingMedia(ready);
+      }}
+      onDragLeave={event => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDraggingMedia(false);
+      }}
+      onDrop={event => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault(); setDraggingMedia(false);
+        if (mediaVerifying || document.querySelector('[role="dialog"]')) return;
+        const files = event.dataTransfer.files;
+        const dropped = files[0];
+        if (files.length !== 1 || !dropped?.size || !(/^(audio|video)\//i.test(dropped.type) ||
+            /\.(mp[34]|m[4k][av]|mov|avi|webm|wm[av]|wav|flac|aac|ogg|opus|mpe?g|m2ts|ts|flv|aiff?)$/i.test(dropped.name))) {
+          setNotice(t("영상 또는 음성 파일 한 개를 놓으세요.")); return;
+        }
+        analyzeAfterMedia.current = false;
+        void selectMedia(dropped, false);
+      }}>
+      {draggingMedia && <div className="media-drop-overlay">{t("여기에 놓아 원본 연결")}</div>}
       <header className="app-header">
         <a
           className="brand"
@@ -557,11 +659,7 @@ export default function App() {
           <button aria-label={t("설정 및 오류 로그")} title={t("설정 및 오류 로그")} className="icon-button settings-button" onClick={() => setDialog("settings")}>
             <Settings2 size={17} />
           </button>
-          {window.voicesubsepDesktop && (
-            <button aria-label={t("앱 업데이트")} title={t("앱 업데이트")} className="icon-button" onClick={() => setDialog("update")}>
-              <RefreshCw size={17} />
-            </button>
-          )}
+          {window.voicesubsepDesktop && <UpdateButton onOpen={()=>setDialog("update")}/>}
           <button
             className="icon-button"
             aria-label={t("실행 취소")}
@@ -580,7 +678,7 @@ export default function App() {
           </button>
           <span className="action-divider" />
           <button
-            aria-label={t("새 프로젝트")}
+            aria-label={t("새 프로젝트")} title={t("새 프로젝트")}
             onClick={() =>
               guarded(
                 t("새 프로젝트를 시작합니다. 현재 작업은 먼저 파일로 저장해 두세요."),
@@ -592,18 +690,19 @@ export default function App() {
             <span>{t("새로")}</span>
           </button>
           <button
-            aria-label={t("프로젝트 열기")}
+            aria-label={t("프로젝트 열기")} title={t("프로젝트 열기")}
             onClick={() => projectInput.current?.click()}
           >
             <FolderOpen size={16} />
             <span>{t("열기")}</span>
           </button>
-          <button aria-label={t("프로젝트 저장")} onClick={save}>
+          <button aria-label={t("프로젝트 저장")} title={t("프로젝트 저장")} onClick={save}>
             <Save size={16} />
             <span>{t("저장")}</span>
           </button>
           {!!project.captions.length && <button className="quick-srt" title={t("원본 시간으로 자막만 저장")}
-            onClick={()=>exportText("srt")}><Download size={16}/>SRT</button>}
+            onClick={()=>exportText("srt")}><Download size={16}/>{project.cuts?.length?t("원본용 SRT"):"SRT"}</button>}
+          {!!project.captions.length && !!project.cuts?.length && <button className="quick-srt edited-srt" onClick={()=>setDialog("export")}>{t("편집본용 SRT")}</button>}
           <button className="primary" onClick={() => {videoRef.current?.pause();setDialog("export");}}>
             <Download size={16} />{t("내보내기")}</button>
         </div>
@@ -612,6 +711,7 @@ export default function App() {
         mode={workspaceModeForDialog(dialog)}
         onSelect={mode => setDialog(mode === "documents" ? "documents" : mode === "recording" ? "live" : null)}
       />
+      {mediaVerifying && <ConnectionStatus progress={mediaProgress} cancel={cancelMediaSelection}/>}
       <WorkspaceShell key={`${project.id}:${projectSession}`} sidebar={<Sidebar
           project={project}
           update={update}
@@ -621,15 +721,21 @@ export default function App() {
           mediaStatus={mediaStatus ? t(mediaStatus) : undefined}
           busy={dialog === "analysis" || mediaVerifying}
           onMedia={() => chooseMedia()}
-          onAnalyze={() => file ? setDialog("analysis") : chooseMedia(true)}
+          onAnalyze={startExtraction}
         />}>
         <EditorWorkspace noteReveal={revealNote} analysisApplied={analysisApplied} modes={<EditorModes mode={editorMode} onChange={changeEditorMode}/>} tools={<>
-          <button className="quick-transcribe" disabled={mediaVerifying} onClick={()=>file ? setDialog("analysis") : chooseMedia(true)}>{t("자막 추출")}</button>
-          <button disabled={!project.captions.some(caption => caption.speakerId === null)} onClick={() => setDialog("speaker-review")}>{t("미배정 보완 검토")}</button>
-          <button onClick={() => setDialog("speech-tools")}>{t("음성 보완 도구")}</button>
-          <button onClick={() => setDialog("mixer")}>{t("오디오 트랙 믹서")}</button>
-          <button onClick={()=>setDialog("history")}><History size={15}/>{t("작업 이력·저장 공간")}</button>
-          <button className={recoveryWarning?"recovery-warning":""} onClick={()=>setDialog("recovery")}><ArchiveRestore size={15}/>{t("자동 저장 복구")}</button>
+          {resume && <button className="resume-position" title={t("전체 검수 필요 {pending}개 · 보류 {later}개",{pending:counts.pending,later:counts.deferred})}
+            onClick={() => {
+              const view=resumeView(project);
+              goToCaption(resume.id,resume.start);
+              reviewControls.current?.resume(resume.id,view);
+            }}><Bookmark size={14}/>{t("이어서 편집")} · {formatTime(resume.start)}</button>}
+          {!resume && !selected && !!counts.pending && editorMode==="captions" &&
+            <button onClick={()=>reviewControls.current?.start()}>{t("검수 시작")} · {counts.pending}</button>}
+          <button className="quick-transcribe" disabled={mediaVerifying} onClick={startExtraction}><AudioLines size={15}/>{t("자막 추출")}</button>
+          {recoveryWarning && <button className="recovery-warning" onClick={()=>setDialog("recovery")}><ArchiveRestore size={15}/>{t("자동 저장 복구")}</button>}
+          <button onClick={()=>setDialog("tools")}><Ellipsis size={16}/>{t("작업 도구")}</button>
+          <button onClick={()=>setDialog("guide")}><CircleHelp size={15}/>{t("사용 안내")}</button>
         </>}>
           <div className="editor-upper">
             <div className="editor-center">
@@ -658,13 +764,24 @@ export default function App() {
                   ...p,captions:p.captions.map(c=>c.id===id?{...c,style:{...c.style,position,align}}:c)
                 }))}
                 speakers={project.speakers}
-                selected={project.captions.find((c) => c.id === selected)}
+                selected={selectedCaption}
                 keepSpans={editedPreview && project.cuts?.length ? keepSpans : undefined}
               />
-              <CutPanel project={project} update={update} time={time} selected={project.captions.find(c=>c.id===selected)} preview={preview} editedPreview={editedPreview} setEditedPreview={setEditedPreview} onExport={()=>{videoRef.current?.pause();setDialog("render");}}
+              <CutPanel project={project} update={update} time={time} selected={selectedCaption} preview={preview} editedPreview={editedPreview} setEditedPreview={setEditedPreview} onExport={()=>{videoRef.current?.pause();setDialog("render");}}
                 previewRange={(from,to)=>{flushSync(()=>setEditedPreview(false));playerRef.current?.previewRange(from,to);}} stopPreview={()=>videoRef.current?.pause()} mediaAvailable={!!source}/>
               <PreviewWidthResizer/>
               {editorMode === "captions" ? <CaptionEditor
+                key={analysisApplied} session={projectSession} initialReview={reviewReturn}
+                controls={reviewControls} bindings={shortcuts.bindings} onUndo={canUndo ? undo : undefined}
+                listen={source && !mediaVerifying ? (start,end,repeat)=>{
+                  flushSync(()=>setEditedPreview(false));
+                  playerRef.current?.previewRange(start,end,repeat);
+                }:undefined}
+                onExtract={mediaVerifying ? undefined : startExtraction}
+                onLocate={goToCaption}
+                onReviewSpeakers={() => { videoRef.current?.pause(); setDialog("speaker-review"); }}
+                reviewFile={mediaVerifying ? null : file}
+                pauseMedia={() => videoRef.current?.pause()}
                 editRequest={captionEditRequest}
                 project={project}
                 playing={playing}
@@ -702,6 +819,7 @@ export default function App() {
             />
           </div>
           <Timeline
+            playing={playing}
             previewWord={(position,id)=>{
               flushSync(()=>{setEditedPreview(false);if(editorMode==="captions")changeEditorMode("words");});
               preview(position,id);
@@ -729,18 +847,18 @@ export default function App() {
           <a className="creator-link" href="https://github.com/LiveTrack-X" target="_blank" rel="noopener noreferrer">Created by LiveTrack</a>
           <span className="status-dot" aria-hidden="true">·</span>
           <CheckCircle2 size={13} />
-          {t(saveState)}
+          {t(saveState==="자동 저장됨"?"이 기기에 자동 저장됨":saveState)}
         </span>
         <span>
           {t("{count}개 자막",{count:project.captions.length})}<span className="status-dot">·</span>
-          {t("검수 필요 {count}",{count:reviewCount})}
+          {t("검수 필요 {count}",{count:counts.pending})}
+          {!!counts.deferred && <> · {t("보류")} {counts.deferred}</>}
           <span className="status-dot">·</span>
           {t("{count}개 노트",{count:project.notes.length})}
         </span>
         <span>{t("로컬 작업")}<span className="status-dot">·</span>v{version}
         </span>
         <BackgroundJobStatus snapshot={background.snapshot} onOpen={()=>setDialog("background")} onDismiss={background.dismiss}/>
-        {mediaVerifying&&<span role="status">{t("원본 파일 확인 중… 큰 파일은 시간이 걸릴 수 있습니다.")} <button onClick={cancelMediaSelection}>{t("연결 취소")}</button></span>}
       </footer>
       <input
         className="sr-only"
@@ -835,6 +953,38 @@ export default function App() {
           </div>
         </Dialog>
       )}
+      {dialog === "tools" && <Dialog title={t("작업 도구")} onClose={() => setDialog(null)}>
+        <div className="workflow-panel">
+          {beforeAnalysis && <button onClick={()=>{
+            setDialog(null);
+            setConfirm({message:t("현재 프로젝트를 이번 작업에서 마지막으로 재분석하기 전 상태로 되돌립니다."),action:()=>{
+              update(beforeAnalysis);setSelected(null);setRevealCaption(null);setEditorMode("captions");setReviewReturn(undefined);setAnalysisApplied(n=>n+1);
+            }});
+          }}>{t("재분석 전 복원")}</button>}
+          <h3>{t("화자와 음성")}</h3>
+          <button disabled={!project.captions.some(c => c.speakerId === null)} onClick={() => setDialog("speaker-review")}>{t("미배정 보완 검토")}</button>
+          <button onClick={() => setDialog("speech-tools")}>{t("음성 보완 도구")}</button>
+          <button onClick={() => setDialog("mixer")}>{t("오디오 트랙 믹서")}</button>
+          <h3>{t("저장과 복구")}</h3>
+          <button onClick={()=>setDialog("history")}><History size={16}/>{t("작업 이력·저장 공간")}</button>
+          <button onClick={()=>setDialog("recovery")}><ArchiveRestore size={16}/>{t("자동 저장 복구")}</button>
+        </div>
+      </Dialog>}
+      {dialog === "guide" && <Dialog title={t("사용 안내")} onClose={() => setDialog(null)}>
+        <ol className="workflow-guide">
+          <li><strong>{t("자막 추출")}</strong><p>{t("영상이나 녹음을 선택하고 분석한 뒤 결과를 적용하세요. 이미 만든 자막은 SRT 가져오기로 열 수 있습니다.")}</p></li>
+          <li><strong>{t("검수 필요")}</strong><p>{t("행을 선택해 문구와 인물을 확인하세요. ‘완료 후 다음’을 누르면 검수 완료로 표시하고 다음 검수 대상으로 이동합니다.")}</p>
+          <p>{t("‘발화 경계 검수’에서 첫 음절과 말끝을 들어 보세요. ‘적용 후 다음’은 시간만 바꾸며 완료 표시는 직접 합니다.")}</p></li>
+          <li><strong>{t("검수 시작")}</strong><p>{t("‘다음’은 이동만 합니다. ‘보류 후 다음’은 보류 목록에 남깁니다. ‘완료 후 다음’으로 확인을 마칩니다.")}</p></li>
+          <li><strong>{t("미배정 보완 검토")}</strong><p>{t("미배정에서 자막을 선택하고 ‘상세’를 여세요. 원음을 들은 뒤 인물을 선택하세요. 중첩 비율은 정답 확률이 아닙니다.")}</p>
+            <p>{t("목록을 직접 스크롤하면 추적이 멈춥니다. 다시 누르면 재생 위치로 돌아갑니다.")}</p></li>
+          <li><strong>{t("단어 편집")}</strong><p>{t("단어 우클릭으로 수정·삭제·컷 편집")} · {t("편집본에서 제외")} → {t("모든 트랙에서 이 시간을 건너뜁니다. 원본과 자막은 보존됩니다.")}</p></li>
+          <li><strong>{t("이어서 편집")}</strong><p>{t("작업을 멈추기 전에 ‘저장’을 눌러 프로젝트 파일을 보관하세요. 같은 기기에서 다시 열고 ‘이어서 편집’을 누르면 마지막으로 선택한 자막으로 이동합니다.")}</p></li>
+          <li><strong>{t("내보내기")}</strong><p>{t("상단 SRT는 원본 시간으로 저장합니다. 컷을 반영하거나 영상을 만들려면 내보내기를 여세요.")}</p></li>
+        </ol>
+        <div className="dialog-actions"><button onClick={()=>setDialog("shortcuts")}><Keyboard size={16}/>{t("단축키")}</button>
+          <button className="primary" onClick={() => setDialog(null)}>{t("닫기")}</button></div>
+      </Dialog>}
       {dialog === "analysis" && file && (
         <AnalysisDialog
           file={file}
@@ -849,7 +999,7 @@ export default function App() {
       {dialog === "background" && <BackgroundJobDialog snapshot={background.snapshot} project={project} file={file} onClose={()=>setDialog(null)} onApply={applyAnalysis} onRetry={background.retry}/>}
       <Suspense fallback={<div role="status" className="dialog-backdrop">{t("불러오는 중…")}</div>}>
       {dialog === "speaker-review" && <SpeakerReviewDialog key={projectSession} project={project} session={projectSession}
-        mediaAvailable={!!source} playing={playing} onStop={() => videoRef.current?.pause()} onClose={() => setDialog(null)} onApply={applySpeakerReview}
+        initialId={selected} onAssign={assignSpeaker} onDefer={deferSpeaker} mediaAvailable={!!source} playing={playing} onStop={() => videoRef.current?.pause()} onClose={() => setDialog(null)} onApply={applySpeakerReview}
         onListen={(start, end, captionId) => {
           if (!source) return;
           flushSync(() => setEditedPreview(false));
@@ -860,13 +1010,21 @@ export default function App() {
         onApplyVoice={applyAcousticVoice} onApplyOverlap={applyOverlapExperiment}/>}
       {dialog === "shortcuts" && <ShortcutDialog bindings={shortcuts.bindings} status={shortcuts.status} onSave={shortcuts.save} onClose={() => setDialog(null)}/>}
       {dialog === "export" && (
-        <Dialog title={t("자막과 노트 내보내기")} onClose={() => setDialog(null)}>
-          <p className="dialog-intro">{t("기본 자막과 노트는 원본 시간으로 저장합니다. 컷을 반영하려면 편집본 자막을 선택하세요.")}</p>
-          <div className="export-section">
-            <div className="render-line">
-              <h3>{t("자막만 저장")}</h3>
-              <button disabled={!file||mediaVerifying} onClick={()=>setDialog("render")}>{t("영상 내보내기")}</button>
+        <Dialog title={t("내보내기")} onClose={() => setDialog(null)}>
+          <section className="export-video">
+            <div><strong>{audioOnly ? t("편집본 오디오 내보내기") : t("영상 내보내기") + " · MP4"}</strong>
+              <p>{t(audioOnly ? "음성 원본은 오디오로 저장됩니다. MP4를 만들려면 영상 원본이 필요합니다." :
+                "영상 원본에서 제외 구간을 빼고 새 파일로 저장합니다. 원본과 자막은 유지됩니다.")}</p>
+              {!!project.cuts?.length && <b>{t("제외 구간 적용")} · {project.cuts.length} · {formatTime(project.duration)} → {formatTime(keepSpans.at(-1)?.outputEnd ?? 0)}</b>}
             </div>
+            {file ? <button className="primary" disabled={mediaVerifying} onClick={() => setDialog("render")}>{t("편집본 내보내기")}</button>
+              : <button disabled={mediaVerifying} onClick={() => {setDialog(null); chooseMedia();}}>{t(mediaVerifying ? "원본 연결 확인 중" : "원본 미디어 다시 연결")}</button>}
+          </section>
+          <p className="dialog-intro">{t("전체 검수 필요 {pending}개 · 보류 {later}개",{pending:counts.pending,later:counts.deferred})} · {t("미배정")} {counts.unassigned}</p>
+          <p className="dialog-intro">{t("기본 자막과 노트는 원본 시간으로 저장합니다. 컷을 반영하려면 편집본 자막을 선택하세요.")}</p>
+          <CaptionOnlyExports project={project} onLocate={c=>{setDialog(null);goToCaption(c.id,c.start);}}/>
+          <div className="export-section">
+            <h3>{t("자막만 저장")}</h3>
             <p>{t("자막 파일만 내보낼 때는 원본 영상이나 렌더링이 필요하지 않습니다.")}</p>
             <div className="export-speakers">
               <button disabled={!project.captions.length} onClick={() => exportText("srt")}>
@@ -901,7 +1059,7 @@ export default function App() {
             </div>
             <p>{t("인물별 파일은 각각 가져와 트랙에 배치하세요. 색상과 위치는 편집기에서 지정합니다.")}</p>
           </div>
-          <CaptionOnlyExports project={project}/>
+          <SegmentationExport project={project}/>
           <YttExportPanel project={project}/>
           <div className="export-section">
             <h3>{t("편집 노트")}</h3>
@@ -926,8 +1084,9 @@ export default function App() {
           </div>
         </Dialog>
       )}
-      {dialog === "update" && <UpdateDialog onClose={() => setDialog(null)} />}
-      {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} />}
+      {dialog === "update" && <UpdateDialog onClose={() => setDialog(null)} onSave={save}
+        analyzing={background.snapshot.job?.status==="running" || background.snapshot.job?.status==="queued"}/>}
+      {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} onUpdates={()=>setDialog("update")}/>}
       {dialog === "mixer" && <AudioMixerDialog project={project} file={file} initialTime={time} onSave={audioMix => update(current => ({ ...current, audioMix }))} onClose={() => setDialog(null)}/>}
       {dialog === "documents" && <DocumentsDialog project={project} update={update} onClose={()=>setDialog(null)} onSource={(position,id)=>preview(position,id)}
         time={time} playing={playing} mediaAvailable={!!source} onTogglePlayback={()=>playerRef.current?.toggle()}/>}

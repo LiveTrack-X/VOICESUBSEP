@@ -18,12 +18,16 @@ export const SHORTCUT_ACTIONS = [
   { id: "mergePrevious", label: "이전 자막과 합치기", group: "자막 편집", defaultKey: "Alt+KeyJ" },
   { id: "mergeNext", label: "다음 자막과 합치기", group: "자막 편집", defaultKey: "Alt+KeyK" },
   { id: "mergeSelected", label: "선택 자막 합치기", group: "자막 편집", defaultKey: "Mod+KeyM" },
+  { id: "finishReview", label: "완료 후 다음", group: "자막 편집", defaultKey: "Alt+Enter" },
+  { id: "deferReview", label: "보류 후 다음", group: "자막 편집", defaultKey: "Alt+KeyH" },
+  { id: "listenReview", label: "앞뒤 듣기", group: "자막 편집", defaultKey: "Alt+KeyR" },
   { id: "analyze", label: "음성 분석 열기", group: "작업", defaultKey: null },
   { id: "export", label: "내보내기", group: "작업", defaultKey: null },
   { id: "shortcuts", label: "단축키 허브", group: "작업", defaultKey: "F1" },
 ] as const;
 export type ShortcutAction = typeof SHORTCUT_ACTIONS[number]["id"];
 export const CAPTION_EDIT_SHORTCUTS: readonly ShortcutAction[] = ["splitCursor", "splitTime", "mergePrevious", "mergeNext", "mergeSelected"];
+const REVIEW_SHORTCUTS: readonly ShortcutAction[] = ["finishReview", "deferReview", "listenReview"];
 export type ShortcutBindings = Record<ShortcutAction, string | null>;
 export type ShortcutStorage = Pick<Storage, "getItem" | "setItem">;
 export type ShortcutLoad = { bindings: ShortcutBindings; status: "default" | "saved" | "invalid" | "unavailable" };
@@ -87,11 +91,13 @@ export function parseShortcuts(raw: string): ShortcutBindings {
 
 export function restoreShortcutBindings(bindings: unknown): ShortcutBindings {
   // Upgrade the exact previous shape without resetting any user's saved bindings.
-  const legacy = SHORTCUT_ACTIONS.filter(action => !CAPTION_EDIT_SHORTCUTS.includes(action.id));
-  if (bindings && typeof bindings === "object" && !Array.isArray(bindings) && Object.keys(bindings).length === legacy.length && legacy.every(action => Object.hasOwn(bindings, action.id))) {
+  const missing = SHORTCUT_ACTIONS.filter(action => !bindings || !Object.hasOwn(bindings,action.id));
+  const recognized = [CAPTION_EDIT_SHORTCUTS, REVIEW_SHORTCUTS, [...CAPTION_EDIT_SHORTCUTS,...REVIEW_SHORTCUTS]]
+    .some(group=>group.length===missing.length && missing.every(action=>group.includes(action.id)));
+  if (recognized && bindings && typeof bindings === "object" && !Array.isArray(bindings)) {
     const upgraded = { ...bindings } as Record<string, unknown>;
     const used = new Set(Object.values(bindings));
-    for (const action of SHORTCUT_ACTIONS.filter(action => CAPTION_EDIT_SHORTCUTS.includes(action.id))) {
+    for (const action of missing) {
       upgraded[action.id] = action.defaultKey && !used.has(action.defaultKey) ? action.defaultKey : null;
       used.add(upgraded[action.id]);
     }
@@ -141,7 +147,7 @@ export function shortcutActionForEvent(event: ShortcutEvent, bindings: ShortcutB
   if (within('[role="dialog"], [aria-modal="true"]')) return null;
   // These handles commit directly to project history and have no text draft.
   if ((action === "undo" || action === "redo") && key.includes("Mod+") && within('[data-word-boundary="true"]')) return action;
-  const captionCommand = CAPTION_EDIT_SHORTCUTS.includes(action) && (key.includes("Mod+") || key.includes("Alt+")) && within('textarea[data-caption-text="true"]');
+  const captionCommand = (CAPTION_EDIT_SHORTCUTS.includes(action) || REVIEW_SHORTCUTS.includes(action)) && (key.includes("Mod+") || key.includes("Alt+")) && within('textarea[data-caption-text="true"]');
   if (within('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="slider"]') && !(action === "save" && key.includes("Mod+")) && !captionCommand) return null;
   if (["Space", "Enter"].includes(event.code) && !key.includes("Mod+") && !key.includes("Alt+") && within('button, a[href], [role="button"], summary, video, audio')) return null;
   return action;

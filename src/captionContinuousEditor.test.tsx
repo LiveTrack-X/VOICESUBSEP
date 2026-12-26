@@ -4,6 +4,17 @@ import { CaptionEditor } from "./components/CaptionEditor";
 import { createProject, type Project } from "./domain";
 import { I18nProvider } from "./i18n";
 
+it("offers three starting actions and reveals review controls once captions exist", () => {
+  const first = editor(projectWithCaptions(0));
+  expect(first).toContain("파일 선택 후 자막 추출");
+  expect(first).toContain("SRT 가져오기");
+  expect(first).toContain("직접 입력");
+  expect(first).not.toContain("완료 후 다음");
+  const active = editor(projectWithCaptions(1178), "caption-1176");
+  expect(active).toContain("1177 / 1178");
+  expect(active).toContain("완료 후 다음");
+});
+
 function projectWithCaptions(count:number):Project {
   const project=createProject(2);
   project.captions=Array.from({length:count},(_,index)=>({id:`caption-${index}`,start:index*2,end:index*2+1,text:`Caption ${index}`,speakerId:project.speakers[0].id,reasons:[],reviewed:false}));

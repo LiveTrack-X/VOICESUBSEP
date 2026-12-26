@@ -1,5 +1,6 @@
 """Bounded peak summaries; full recordings never enter browser or Python RAM."""
 from __future__ import annotations
+import base64
 import math
 from pathlib import Path
 import re
@@ -24,7 +25,11 @@ class Waveforms:
             return set(self._active.values())
 
     def get(self, media_id: str, audio_track: int, points: int = 2000, *,
-            start: float | None = None, end: float | None = None):
+            start: float | None = None, end: float | None = None, preview: bool = False, viewport: bool = False):
+        if viewport and (preview or start is None or end is None):
+            raise ValueError("Timeline detail requires a bounded peak range.")
+        if preview and (start is None or end is None):
+            raise ValueError("Audio preview requires a bounded waveform range.")
         if not 128 <= points <= 4000:
             raise ValueError("Choose between 128 and 4000 waveform points.")
         with self.storage.media_lock:
@@ -50,14 +55,18 @@ class Waveforms:
                         return saved["waveform"]
                 except (OSError, ValueError, KeyError):
                     pass
-            slot = "timeline" if cache else "detail"
+            slot = "timeline" if cache else "viewport" if viewport else "detail"
             with self._mutex:
                 if slot in self._active:
                     raise OverflowError("Another waveform is being prepared. Try again shortly.")
                 self._active[slot] = media_id
         try:
-            result = extract_peaks(source, duration=duration, audio_track=audio_track, points=points, start=start)
-            value = {"mediaId": media_id, "audioTrack": audio_track, "duration": duration, "peaks": result}
+            value = {"mediaId": media_id, "audioTrack": audio_track, "duration": duration}
+            if preview:
+                value["pcm16le"] = preview_pcm(source, start, duration, audio_track)
+                value["sampleRate"] = 16000
+            else:
+                value["peaks"] = extract_peaks(source, duration=duration, audio_track=audio_track, points=points, start=start)
             if start is not None:
                 value["start"] = start
             with self.storage.media_lock:
@@ -69,6 +78,30 @@ class Waveforms:
         finally:
             with self._mutex:
                 del self._active[slot]
+
+
+def preview_pcm(source: Path, start: float, duration: float, track: int) -> str:
+    """One transient mono window for both measurement and sample-accurate A/B playback."""
+    if not 0 < duration <= 30 + 1e-9:
+        raise ValueError("Audio preview is limited to 30 seconds.")
+    binary = shutil.which("ffmpeg")
+    if not binary:
+        raise RuntimeError("FFmpeg is required to preview audio.")
+    frames = round(duration * 16000)
+    filters = (f"atrim=start={start:.9f}:end={start + duration:.9f},asetpts=PTS-({start:.9f})/TB,"
+               "aresample=16000:async=1:first_pts=0,aformat=channel_layouts=mono,"
+               f"apad=whole_len={frames},atrim=end_sample={frames}")
+    try:
+        proc = subprocess.run([binary, "-v", "error", "-nostdin", "-threads", "2", "-copyts", "-start_at_zero",
+                               "-ss", f"{max(0., start - 1):.9f}", "-protocol_whitelist", "file,pipe",
+                               "-i", str(source), "-map", f"0:{track}", "-vn", "-sn", "-dn", "-filter_threads", "1",
+                               "-af", filters, "-f", "s16le", "pipe:1"], stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Audio preview timed out.") from exc
+    if proc.returncode or len(proc.stdout) != frames * 2:
+        raise ValueError("Could not decode the requested audio window.")
+    return base64.b64encode(proc.stdout).decode("ascii")
 
 
 def extract_peaks(source: Path, *, duration: float, audio_track: int, points: int, start: float | None = None):

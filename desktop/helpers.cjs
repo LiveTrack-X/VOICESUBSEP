@@ -61,7 +61,7 @@ function initialUpdateStatus(version, feed, packaged) {
     state: feed && packaged ? 'idle' : 'unconfigured',
     configured: Boolean(feed && packaged),
     currentVersion: version,
-    message: !packaged ? '개발 실행에서는 업데이트를 사용할 수 없습니다.' : !feed ? '이 설치본에는 업데이트 서버가 설정되지 않았습니다.' : '업데이트 확인을 누르면 서버에 연결합니다.',
+    message: !packaged ? '개발 실행에서는 업데이트를 사용할 수 없습니다.' : !feed ? '이 설치본에는 업데이트 서버가 설정되지 않았습니다.' : '업데이트를 확인할 수 있습니다.',
   };
 }
 

@@ -31,7 +31,13 @@
 .render-sidecars { border-top:1px solid var(--border);padding-top:12px; }
 .render-sidecars strong { display:block;margin-bottom:8px; }
 .render-options progress {width:100%}
-.render-studio .dialog-actions { margin-top:auto;padding-top:14px;border-top:1px solid var(--border); }
+.render-studio .dialog-actions { margin-top:auto;padding-block:10px;border-top:1px solid var(--border); position:sticky; bottom:0; background:var(--surface); z-index:1; }
+.render-options .render-save { position:sticky; bottom:60px; z-index:1; }
+@media(min-width:821px) and (max-height:800px) {
+  .render-options fieldset { gap:7px; }
+  .render-review video { max-height:32vh; }
+  .render-options,.render-review { padding:12px 16px; gap:9px; }
+}
 .render-studio .primary { flex:1; justify-content:center; min-height:38px; font-size:13px; }
 .render-studio .render-save { flex:none; display:flex; gap:6px; align-items:center; }
 .render-options summary { cursor:pointer; }

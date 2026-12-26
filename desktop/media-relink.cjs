@@ -17,22 +17,22 @@ function checkRequest(value) {
   return { projectId: value.projectId, identity: identity(value.identity) };
 }
 function recordKey(value) { return `${value.projectId}:${value.identity.sha256}`; }
-async function hashReadable(stream, signal, maxBytes = Number.MAX_SAFE_INTEGER) {
+async function hashReadable(stream, signal, maxBytes = Number.MAX_SAFE_INTEGER, progress) {
   const hash = createHash('sha256'); let bytes = 0;
   for await (const chunk of stream) {
     signal?.throwIfAborted(); bytes += chunk.length;
     if (bytes > maxBytes) throw new Error('Media size changed.');
-    hash.update(chunk);
+    hash.update(chunk); progress?.(bytes);
   }
   signal?.throwIfAborted();
   return { sha256: hash.digest('hex'), bytes };
 }
-async function hashFile(filePath, expected, signal) {
+async function hashFile(filePath, expected, signal, progress) {
   const handle = await fsp.open(filePath, 'r');
   try {
     const before = await handle.stat();
     if (!before.isFile() || before.size !== expected.bytes) return false;
-    const actual = await hashReadable(handle.createReadStream({ autoClose: false, highWaterMark: 1024 * 1024, signal }), signal, expected.bytes);
+    const actual = await hashReadable(handle.createReadStream({ autoClose: false, highWaterMark: 1024 * 1024, signal }), signal, expected.bytes, progress);
     const after = await handle.stat();
     return same(actual, expected) && before.size === after.size && before.mtimeMs === after.mtimeMs && before.ctimeMs === after.ctimeMs;
   } finally { await handle.close(); }
@@ -91,18 +91,49 @@ function createMediaRelinkService({ registryPath, getOrigin, getDesktopToken = (
     return value.origin;
   }
   const headers = { Origin: 'voicesubsep://app' };
-  async function cached(record, signal) {
+  async function cached(record, signal, report) {
+    const token = getDesktopToken();
+    if (token) {
+      const response = await fetchRequest(origin() + '/api/desktop/media/' + record.mediaId + '/verify', {
+        headers: { ...headers, 'X-VoiceSubSep-Token': token }, signal, redirect: 'error', cache: 'no-store',
+      });
+      if (!response.ok || !response.body) throw new Error('Cache verification unavailable.');
+      const decoder = new TextDecoder();
+      let pending = '', complete, bytes = 0;
+      for await (const chunk of response.body) {
+        signal.throwIfAborted();
+        pending += decoder.decode(chunk, { stream: true });
+        if (pending.length > MAX_JSON) throw new Error('Invalid verification message.');
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        for (const line of lines) {
+          const value = JSON.parse(line);
+          if (complete) throw new Error('Unexpected verification message.');
+          if (Number.isSafeInteger(value.progress) && value.progress > bytes) {
+            bytes = value.progress;
+            report('cache', Math.min(bytes, record.identity.bytes));
+          } else complete = value;
+        }
+      }
+      if (pending || !complete) throw new Error('Incomplete verification.');
+      if (complete.status === 'missing' || complete.status === 'corrupt') return null;
+      if (complete.status !== 'ready' || bytes !== record.identity.bytes || complete.media?.id !== record.mediaId)
+        throw new Error('Cache verification failed.');
+      return checkedMedia(complete.media, record.identity);
+    }
     try {
       const media = checkedMedia(await smallJson(await fetchRequest(`${origin()}/api/media/${record.mediaId}`, { headers, signal, redirect: 'error' })), record.identity);
       const source = await fetchRequest(`${origin()}${media.url}`, { headers, signal, redirect: 'error' });
-      if (!source.ok || !source.body || !same(await hashReadable(source.body, signal, record.identity.bytes), record.identity)) return null;
+      if (!source.ok || !source.body || !same(await hashReadable(source.body, signal, record.identity.bytes, bytes => report('cache',bytes)), record.identity)) return null;
       return media;
     } catch (error) { signal.throwIfAborted(); return null; }
   }
-  async function upload(record, signal) {
+  async function upload(record, signal, report) {
     // Verify the copied bytes before publishing a cache record, including a file
     // that changed after the original-path check.
     const body = fs.createReadStream(record.path, { signal, highWaterMark: 1024 * 1024 });
+    // Monitor reads without putting the stream into flowing mode before fetch.
+    const timer = setInterval(() => report('transfer', body.bytesRead), 300);
     try {
       return checkedMedia(await smallJson(await fetchRequest(`${origin()}/api/media`, {
         method: 'POST', headers: {
@@ -112,7 +143,7 @@ function createMediaRelinkService({ registryPath, getOrigin, getDesktopToken = (
         },
         body, duplex: 'half', signal, redirect: 'error',
       })), record.identity);
-    } finally { body.destroy(); }
+    } finally { clearInterval(timer); body.destroy(); }
   }
   return {
     async importSelected(value) {
@@ -131,7 +162,9 @@ function createMediaRelinkService({ registryPath, getOrigin, getDesktopToken = (
         const payload = await smallJson(response, true);
         if (!response.ok) return { status: 'error', httpStatus: response.status,
           message: typeof payload.detail === 'string' ? payload.detail : 'Media server unavailable.' };
-        return { status: 'ready', media: checkedMedia(payload, { bytes: value.size }) };
+        const timing = response.headers?.get('Server-Timing')?.match(/^copy;dur=([\d.]+), probe;dur=([\d.]+), commit;dur=([\d.]+)$/);
+        return { status: 'ready', media: checkedMedia(payload, { bytes: value.size }),
+          ...(timing ? { timings: { copyMs: Number(timing[1]), probeMs: Number(timing[2]), commitMs: Number(timing[3]) } } : {}) };
       } catch {
         return { status: 'error', httpStatus: 503, message: 'Media server unavailable.' };
       }
@@ -145,7 +178,7 @@ function createMediaRelinkService({ registryPath, getOrigin, getDesktopToken = (
       } catch { return { remembered: false }; }
     },
     cancel(operationId) { operations.get(operationId)?.abort(); return { cancelled: true }; },
-    async restore(value) {
+    async restore(value, notify) {
       let controller;
       try {
         const checked = checkRequest(value);
@@ -157,11 +190,24 @@ function createMediaRelinkService({ registryPath, getOrigin, getDesktopToken = (
         const record = (await readRegistry()).find(row => recordKey(row) === recordKey(checked) && same(row.identity, checked.identity));
         signal.throwIfAborted();
         if (!record) return { status: 'unremembered' };
+        let last = 0, previous = '';
+        function report(stage, bytes = 0) {
+          const now = Date.now();
+          if (!notify || signal.aborted || (previous === stage && now - last < 250 && bytes < checked.identity.bytes)) return;
+          previous = stage; last = now;
+          notify({ operationId: value.operationId, stage, bytes, total: checked.identity.bytes });
+        }
+        report('verify');
         let matches;
-        try { matches = await hashFile(record.path, checked.identity, signal); }
+        try { matches = await hashFile(record.path, checked.identity, signal, bytes => report('verify', bytes)); }
         catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return { status: 'missing' }; throw error; }
         if (!matches) return { status: 'changed' };
-        const media = await cached(record, signal) ?? await upload(record, signal);
+        report('prepare');
+        let media = await cached(record, signal, report);
+        if (!media) {
+          report('transfer');
+          media = await upload(record, signal, report);
+        }
         signal.throwIfAborted();
         if (!same(media, checked.identity)) return { status: 'changed' };
         if (media.id !== record.mediaId) await saveRecord({ ...record, mediaId: media.id });

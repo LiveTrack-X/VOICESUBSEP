@@ -1,7 +1,7 @@
 .caption-change-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .caption-change-controls button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--purple); }
 .caption-change-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 14px 0; }
-.caption-change-field textarea { width: 100%; min-height: 96px; resize: vertical; font: inherit; line-height: 1.7; }
+.caption-change-field textarea { width: 100%; min-height: 64px; resize: vertical; font: inherit; line-height: 1.7; }
 .caption-change-field select, .caption-change-field input { min-width: 0; max-width: 100%; }
 .caption-change-fields, .caption-change-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .caption-change-preview { padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt); min-width: 0; }
@@ -10,3 +10,10 @@
 .caption-change-warning { padding: 10px 12px; border-left: 3px solid var(--purple); background: var(--accent-soft); }
 .caption-change-error { color: var(--danger-text); }
 @media (max-width: 620px) { .caption-change-fields, .caption-change-previews { grid-template-columns: 1fr; } }
+
+.split-line { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 110px; overflow-y: auto; font-size: 16px; line-height: 2.1; padding: 6px 10px; border: 1px solid var(--border); border-radius: 7px; }
+.split-line strong { display: inline-block; margin-inline: 4px; color: white; background: var(--purple); padding-inline: 6px; border-radius: 4px; font-size: 12px; vertical-align: middle; }
+.split-line span:last-child { color: var(--accent-text); background: var(--accent-soft); }
+.split-line + .caption-change-previews { margin-top: 10px; }
+.split-line + .caption-change-previews .caption-change-preview:last-child { border-color: var(--purple); }
+.caption-change-field textarea { caret-color: var(--purple); }

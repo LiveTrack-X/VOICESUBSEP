@@ -24,7 +24,7 @@ export function speakerCauseCounts(captions: readonly Caption[]): Record<Speaker
   return counts;
 }
 const blocking = new Set(["edited", "timing", "speech_uncertain", "overlap", "speaker_boundary"]);
-function protectedTarget(caption: Caption): boolean {
+export function protectedTarget(caption: Caption): boolean {
   return caption.speakerId !== null || caption.reviewed || caption.reasons.includes("edited");
 }
 /** Recheck stored model proposals against the current original timeline. This
@@ -91,6 +91,21 @@ export function applySpeakerRecommendations(project: Project, snapshot: SpeakerR
     const { recommendation: _recommendation, ...evidence } = caption.speakerEvidence!;
     return { ...editCaption(caption, { speakerId }), speakerEvidence: evidence };
   }) };
+}
+
+/** One explicit choice from observed activity, independent of model proposals. */
+export function assignObservedSpeaker(project: Project, snapshot: SpeakerReviewSnapshot, session: number,
+  captionId: string, speakerId: string): Project {
+  if (snapshot.project !== project || snapshot.session !== session) throw new Error(SPEAKER_REVIEW_STALE);
+  const cue = project.captions.find(c => c.id === captionId);
+  if (!cue || protectedTarget(cue)) throw new Error(SPEAKER_REVIEW_PROTECTED);
+  const evidence = cue.speakerEvidence;
+  if (!project.speakers.some(s => s.id === speakerId) ||
+      !evidence?.activity.some(a => a.speakerId === speakerId && a.overlapSeconds > 0))
+    throw new Error(SPEAKER_REVIEW_INVALID);
+  const { recommendation: _proposal, ...observed } = evidence;
+  const changed = { ...editCaption(cue, { speakerId }), speakerEvidence: observed };
+  return { ...project, captions: project.captions.map(c => c === cue ? changed : c) };
 }
 
 export function speakerReviewRange(caption: Pick<Caption, "start" | "end">, duration: number): { start: number; end: number } {

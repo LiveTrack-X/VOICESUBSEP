@@ -1,5 +1,5 @@
 import { useI18n, LOCALES, localeNames, type Locale } from "../i18n";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AudioLines, Film, Info, Upload, Palette, ChevronDown, ChevronUp, CheckCircle2, LoaderCircle, Unplug } from "lucide-react";
 import { DEFAULT_CAPTION_STYLE, type Project } from "../domain";
@@ -34,10 +34,10 @@ export function Sidebar({
   const [settingsExpanded, setSettingsExpanded] = useState(false);
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
   const styleSpeaker = project.speakers.find((s) => s.id === styleSpeakerId);
-  const visibleSpeakers = editableSpeakers(project);
+  const visibleSpeakers = useMemo(() => editableSpeakers(project), [project.captions, project.speakers, project.speakerCount]);
   const mergeSpeaker = visibleSpeakers.find(speaker => speaker.id === mergeTarget);
-  const assignedSpeakerCount = new Set(project.captions.map(c=>c.speakerId).filter(id=>id!==null)).size;
-  const unassignedCount = project.captions.filter(caption => caption.speakerId === null).length;
+  const assignedSpeakerCount = project.captions.length ? visibleSpeakers.length : 0;
+  const unassignedCount = useMemo(() => project.captions.filter(caption => caption.speakerId === null).length, [project.captions]);
   return (
     <aside className={`sidebar${settingsExpanded ? " sidebar-expanded" : ""}`}>
       <button className="sidebar-compact-toggle" aria-expanded={settingsExpanded} onClick={() => setSettingsExpanded(value => !value)}>
@@ -56,6 +56,7 @@ export function Sidebar({
           <span>{project.mediaName ?? t("영상·음성 파일을 선택하세요")}</span>
           <small>{t(mediaVerifying ? "원본 파일을 확인하고 있습니다." : hasMedia ? "클릭하여 원본 미디어 변경" : project.mediaName ? "저장된 자막은 유지되며, 원본 파일 연결이 필요합니다." : "분석 방식은 음성 분석 창에서 선택합니다")}</small>
         </button>
+        {!mediaVerifying && <p className="setting-hint">{t("편집 화면에 영상이나 음성 파일을 끌어다 놓으세요.")}</p>}
         {previewControls}
         {mediaStatus && <p className="media-connection-detail" role="status">{mediaStatus}</p>}
       </div>

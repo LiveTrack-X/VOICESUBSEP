@@ -10,15 +10,20 @@ export function useCaptionVirtualList(ids: readonly string[], identity: string, 
   const [view,setView]=useState({top:0,height:324,width:0});
   const [resetRevision,setResetRevision]=useState(0);
   const resetPending=useRef(false);
-  const previous=useRef<{identity:string;layout:CaptionVirtualLayout}|null>(null);
+  const previous=useRef<{identity:string;layout:CaptionVirtualLayout;height:number}|null>(null);
   const context=`${identity}:${density}:${view.width}:${columnContext}`;
   const layout=useMemo(()=>new CaptionVirtualLayout(ids,measurements.current,context,density==="compact"?60:96),[ids,context,density,revision]);
   const range=layout.range(view.top,view.height);
   const indexes=captionRenderIndexes(layout,range,focusedId);
   const current=useRef({context,layout});current.current={context,layout};
   const observer=useRef<ResizeObserver|null>(null);
+  const viewport=useRef({height:0,atEnd:false});
   const readViewport=useCallback(()=>{
     const list=listRef.current;if(!list)return;
+    // The timeline can resize twice before React commits the measured rows.
+    // Preserve the bottom edge across those intermediate viewport changes.
+    if(viewport.current.atEnd && viewport.current.height!==list.clientHeight) list.scrollTop=list.scrollHeight;
+    viewport.current={height:list.clientHeight,atEnd:list.scrollTop>0 && list.scrollTop+list.clientHeight>=list.scrollHeight-1};
     const next={top:list.scrollTop,height:list.clientHeight||324,width:list.clientWidth};
     setView(prior=>prior.top===next.top&&prior.height===next.height&&prior.width===next.width?prior:next);
   },[]);
@@ -35,9 +40,11 @@ export function useCaptionVirtualList(ids: readonly string[], identity: string, 
     const list=listRef.current;if(!list)return;
     const before=previous.current;
     if(resetPending.current||before&&before.identity!==identity){list.scrollTop=0;resetPending.current=false;setFocusedId(null);}
-    else if(before&&before.layout!==layout){list.scrollTop=layout.anchoredTop(before.layout.anchor(list.scrollTop),list.scrollTop,list.clientHeight);}
-    previous.current={identity,layout};readViewport();
-  },[layout,identity,readViewport,resetRevision,setFocusedId]);
+    else if(before && (before.layout!==layout || before.height!==list.clientHeight)){
+      list.scrollTop=layout.topAfterResize(before.layout,list.scrollTop,before.height,list.clientHeight);
+    }
+    previous.current={identity,layout,height:list.clientHeight};readViewport();
+  },[layout,identity,view.height,readViewport,resetRevision,setFocusedId]);
   useLayoutEffect(()=>{
     // One observer for mounted rows. Width/density changes invalidate estimates
     // by context; stable IDs keep heights and drafts attached to the right cue.

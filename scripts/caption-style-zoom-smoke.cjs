@@ -106,7 +106,7 @@ if (process.versions.electron) {
       for (const zoom of [1, 8, 16, 32, 64]) {
         await field("타임라인 확대 비율", zoom, "select");
         const geometry = await evaluate(`(()=>{const s=document.querySelector('.timeline-scroll');return{zoom:Number(document.querySelector('select[aria-label="타임라인 확대 비율"]').value),scrollWidth:s.scrollWidth,viewportWidth:s.clientWidth,minWidth:document.querySelector('.timeline-content').style.minWidth,outDisabled:document.querySelector('[aria-label="타임라인 축소"]').disabled,inDisabled:document.querySelector('[aria-label="타임라인 확대"]').disabled}})()`);
-        assert(geometry.zoom === zoom && geometry.minWidth === `${zoom * 100}%` && geometry.outDisabled === (zoom === 1) && geometry.inDisabled === (zoom === 64), `Invalid zoom control ${JSON.stringify(geometry)}`); zoomLevels.push(geometry);
+        assert(geometry.zoom === zoom && geometry.minWidth === `${zoom * 100}%` && geometry.outDisabled === (zoom === 1) && !geometry.inDisabled, `Invalid zoom control ${JSON.stringify(geometry)}`); zoomLevels.push(geometry);
       }
       await field("타임라인 확대 비율", 32, "select");
       await evaluate("document.querySelector('[aria-label=\"타임라인 축소\"]').click()"); await settle();
@@ -129,6 +129,10 @@ if (process.versions.electron) {
       assert(Math.abs(playheadAfter-playheadBefore) <= 1, `Visible playhead moved while zooming ${JSON.stringify({ playheadBefore, playheadAfter })}`);
       await field("타임라인 확대 비율", 64, "select");
       evidence.push({ stage: "timeline-64x", zoomLevels, buttonDoubling: true, before, after, sourceTimeErrorSeconds: Math.abs(after.time - before.time), visiblePlayhead: { before: playheadBefore, after: playheadAfter, errorPixels: Math.abs(playheadAfter-playheadBefore) }, raster, screenshot: await capture("desktop-timeline64") });
+      await field("타임라인 확대 비율", "s5", "select");
+      const detail = await evaluate("(()=>{const s=document.querySelector('.timeline-scroll'),r=document.querySelector('.timeline-ruler');return {seconds:600*s.clientWidth/r.clientWidth,ticks:r.querySelectorAll('button').length}})()");
+      assert(Math.abs(detail.seconds-5)<.01 && detail.ticks>0 && detail.ticks<30, "Five-second timeline is not bounded");
+      evidence.push({stage:"timeline-detail",detail});
       const environment = await evaluate("({browserErrors:window.__styleZoomSmoke.errors,requests:window.__styleZoomSmoke.requests,projectCaptions:JSON.parse(localStorage.getItem('voicesubsep.project.v1')).captions.length,bodyOverflow:document.documentElement.scrollWidth-innerWidth,brandImageLoaded:document.querySelector('.brand-icon').naturalWidth>0})");
       assert(environment.projectCaptions === 2000 && environment.bodyOverflow <= 1 && environment.brandImageLoaded && !environment.browserErrors.length && !errors.length && !blocked.length, `Unexpected actual App environment ${JSON.stringify({ environment, errors, blocked })}`);
       assert(mobileTop.bodyOverflow <= 1 && mobileBottom.bodyOverflow <= 1, `Mobile editor document overflows behind the contained style dialog: ${JSON.stringify(mobileEditor)}`);

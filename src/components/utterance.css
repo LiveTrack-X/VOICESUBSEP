@@ -1,0 +1,20 @@
+.dialog:has(> .utterance) { width: min(620px, calc(100vw - 32px)); max-width: 620px; }
+.utterance { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.utterance p { margin: 0; overflow-wrap: anywhere; }
+.utterance-text { max-height: 110px; overflow: auto; }
+.utterance-text small, .utterance p[role=status] { color: var(--muted); font-size: 12px; }
+.utterance-text p { margin-top: 4px; font-size: 16px; white-space: pre-wrap; }
+.utterance-tools, .utterance-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-variant-numeric: tabular-nums; font-size: 12px; }
+.utterance-tools select { margin-left: auto; max-width: 58%; }
+.utterance button[aria-pressed=true], .utterance-row.suggested button { color: var(--accent-text); background: var(--accent-soft); border-color: var(--purple); }
+.utterance-row.suggested span { color: var(--accent-text); }
+.utterance-row button { min-width: 108px; }
+.utterance-wave { height: 88px; position: relative; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.utterance-wave > * { position: absolute; top: 0; height: 100%; }
+.utterance-wave b { background: var(--accent-soft); border-inline: 1px solid var(--purple); }
+.utterance-wave i { background: #f49b2244; border-inline: 2px solid #df8613; }
+.utterance-wave svg { width: 100%; stroke: var(--accent-text); fill: none; stroke-width: 1.5; }
+.utterance-wave div { width: 2px; background: #ee495a; }
+.utterance .dialog-actions { margin-top: 0; }
+.utterance-export summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.utterance-export select { max-width: 100%; }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { parseProject, serializeProject, type Project } from "./domain";
-import { applySpeakerRecommendations, checkSpeakerRecommendation, speakerCauseCounts, speakerReviewRange, SPEAKER_REVIEW_STALE } from "./speakerReview";
+import { assignObservedSpeaker, applySpeakerRecommendations, checkSpeakerRecommendation, speakerCauseCounts, speakerReviewRange, SPEAKER_REVIEW_STALE } from "./speakerReview";
 import { editCaption } from "./editorOperations";
 import { speakerReviewProject } from "./testFixtures/speakerReviewProject";
 import { createProjectSession, editProjectSession, undoProjectSession, redoProjectSession } from "./projectSession";
@@ -128,5 +128,30 @@ describe("review dialog contract", () => {
       const value = dictionaries[locale][key]; expect(value).toBeTruthy();
       expect(value!.match(/\{\w+\}/g)?.sort() ?? []).toEqual(key.match(/\{\w+\}/g)?.sort() ?? []);
     }
+  });
+});
+
+describe("explicit activity assignment", () => {
+  it("accepts the lower-overlap speaker without a recommendation, leaving timing, words and review intact", () => {
+    const project = speakerReviewProject();
+    const cue = project.captions.find(c => c.id === "target-4")!;
+    cue.speakerEvidence!.activity = [
+      {speakerId:"speaker-1",coverage:1,overlapSeconds:.4},
+      {speakerId:"speaker-2",coverage:.409,overlapSeconds:.1636},
+    ];
+    const snapshot = { project, session: 4 };
+    expect(checkSpeakerRecommendation(project,cue).eligible).toBe(false);
+    const changed = assignObservedSpeaker(project,snapshot,4,cue.id,"speaker-2");
+    const saved = parseProject(serializeProject(changed)).captions.find(c => c.id === cue.id)!;
+    expect(saved).toMatchObject({ speakerId:"speaker-2",text:cue.text,words:cue.words,start:cue.start,end:cue.end,reviewed:false });
+    expect(saved.reasons).toContain("edited");
+    expect(cue.speakerId).toBeNull();
+    expect(changed.captions.filter((c,i) => c !== project.captions[i])).toHaveLength(1);
+    expect(() => assignObservedSpeaker(changed,snapshot,4,cue.id,"speaker-1")).toThrow();
+    expect(() => assignObservedSpeaker(project,snapshot,5,cue.id,"speaker-1")).toThrow();
+  });
+  it.each(["target-2","target-3","anchor-1","legacy","missing"])("protects %s", id => {
+    const project = speakerReviewProject();
+    expect(() => assignObservedSpeaker(project,{project,session:1},1,id,"speaker-1")).toThrow();
   });
 });

@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Magnet, AudioLines, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, ChevronUp, Magnet, LocateFixed, ScanLine, AudioLines, ZoomIn, ZoomOut } from "lucide-react";
 import { formatTime, type Project } from "../domain";
 import type { MediaSource } from "../mediaSource";
-import { request, uploadMedia, type MediaInfo } from "../api";
+import { uploadMedia, type MediaInfo } from "../api";
 import { CaptionTimelineLane } from "./CaptionTimelineLane";
-import { resizeCaption, waveformPath } from "../timelineEditing";
+import { resizeCaption } from "../timelineEditing";
 import { NoteTimelineLane } from "./NoteTimelineLane";
 import { normalizeCuts } from "../cuts";
 import { useI18n } from "../i18n";
@@ -16,7 +16,10 @@ import { TimelineGaps } from "./TimelineGaps";
 import "./timeline-layout.css";
 import { orderedCaptions, type CaptionEditAction } from "../captionRestructure";
 import { CaptionEditActions } from "./CaptionEditActions";
-import { captureTimelineZoomAnchor, clampTimelineZoom, timelineRulerTicks, timelineZoomScrollLeft, TIMELINE_ZOOM_LEVELS, type TimelineZoomAnchor, type TimelineZoomGeometry } from "../timelineZoom";
+import { TIMELINE_SECONDS, TIMELINE_ZOOM_LEVELS } from "../timelineZoom";
+import { useTimelineNavigation } from "./useTimelineNavigation";
+import { TimelineRuler } from "./TimelineRuler";
+import { TimelineWaveform } from "./TimelineWaveform";
 
 const LAYOUT_STORAGE_KEY = "voicesubsep-timeline-layout-v1";
 const DEFAULT_HEIGHT = 180;
@@ -46,6 +49,7 @@ function saveLayout(layout: TimelineLayout) {
 
 export function Timeline({
   project,
+  playing = false,
   file,
   update,
   onError,
@@ -63,6 +67,7 @@ export function Timeline({
   restructureCaption,
 }: {
   project: Project;
+  playing?: boolean;
   file: MediaSource | null;
   update: (change: (project: Project) => Project) => void;
   onError: (message: string) => void;
@@ -80,13 +85,9 @@ export function Timeline({
   restructureCaption?: (id: string, action: CaptionEditAction) => void;
 }) {
   const {t}=useI18n();
-  const [zoom, setZoom] = useState(1);
   const [snap, setSnap] = useState(false);
   const [gapReview, setGapReview] = useState<Project | null>(null);
   const hasWords = useMemo(() => project.captions.some(c => c.words?.length), [project.captions]);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const rulerRef = useRef<HTMLDivElement>(null);
-  const pendingZoomAnchor = useRef<{ projectId: string; anchor: TimelineZoomAnchor } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ projectId: string; target: TimelineTarget; anchor: TimelineMenuAnchor } | null>(null);
   const menuItem = contextMenu?.projectId === project.id ? timelineTarget(project,contextMenu.target) : undefined;
   const movePlan = contextMenu && menuItem ? timelineMovePlan(project,contextMenu.target,time) : null;
@@ -118,7 +119,7 @@ export function Timeline({
   useEffect(() => { if (!compactFocus) setFocusExpanded(false); }, [compactFocus]);
   const [maxHeight, setMaxHeight] = useState(MAX_HEIGHT);
   const [resizing, setResizing] = useState(false);
-  const [waveform,setWaveform] = useState<{peaks:{values:number[];secondsPerPoint:number};duration:number}|null>(null);
+  const [waveform,setWaveform] = useState(false);
   const [media,setMedia] = useState<MediaInfo|null>(null);
   const [audioTrack,setAudioTrack] = useState(0);
   const [waveBusy,setWaveBusy] = useState(false);
@@ -128,7 +129,7 @@ export function Timeline({
     return groups;
   },[project.captions]);
   const waveGeneration=useRef(0);
-  useEffect(()=>{waveGeneration.current++;setWaveform(null);setMedia(null);setAudioTrack(0);setWaveBusy(false);return()=>{waveGeneration.current++;};},[file]);
+  useEffect(()=>{waveGeneration.current++;setWaveform(false);setMedia(null);setAudioTrack(0);setWaveBusy(false);return()=>{waveGeneration.current++;};},[file]);
   async function loadWaveform() {
     if(!file)return;
     const generation=++waveGeneration.current;setWaveBusy(true);
@@ -139,8 +140,7 @@ export function Timeline({
       const track=info.audioTracks.some(track=>track.index===audioTrack)?audioTrack:info.audioTracks[0]?.index;
       if(track===undefined)throw new Error(t("분석할 오디오 트랙이 없습니다."));
       setAudioTrack(track);
-      const wave=await request<{peaks:{values:number[];secondsPerPoint:number};duration:number}>(`/api/media/${info.id}/waveform?audioTrack=${track}&points=2000`,{signal:AbortSignal.timeout(200000)});
-      if(generation===waveGeneration.current)setWaveform(wave);
+      setWaveform(true);
     }catch(error){if(generation===waveGeneration.current)onError((error as Error).message);}
     finally{if(generation===waveGeneration.current)setWaveBusy(false);}
   }
@@ -173,52 +173,39 @@ export function Timeline({
     if (!workspace) return;
     const measure = () => {
       const available = workspace.clientHeight;
-      if (available > 0) setMaxHeight(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, Math.floor(available * 0.45), available - 240)));
+      // At 720p, allow a waveform and at least one full word lane together.
+      const reserve = window.innerWidth >= 1200 ? (waveform ? 420 : 460) : 240;
+      if (available > 0) setMaxHeight(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, Math.floor(available * 0.45), available - reserve)));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(workspace);
     return () => observer.disconnect();
-  }, []);
+  }, [waveform]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => saveLayout(layout), 150);
     return () => window.clearTimeout(timeout);
   }, [layout]);
   useEffect(() => () => saveLayout(latestLayout.current), []);
-  const duration = Math.max(
-    30,
-    project.duration,
-    ...project.captions.map((c) => c.end),
-    ...project.notes.map((n) => n.end ?? n.start),
-  );
-  const rulerTicks = useMemo(() => timelineRulerTicks(duration, zoom), [duration, zoom]);
-  function zoomGeometry(): TimelineZoomGeometry | null {
-    const scroller = scrollRef.current, track = rulerRef.current;
-    if (!scroller || !track) return null;
-    const viewport = scroller.getBoundingClientRect(), bounds = track.getBoundingClientRect();
-    return { scrollLeft: scroller.scrollLeft, viewportWidth: scroller.clientWidth, scrollWidth: scroller.scrollWidth,
-      trackLeft: bounds.left - viewport.left - scroller.clientLeft + scroller.scrollLeft, trackWidth: bounds.width, duration };
-  }
-  function changeZoom(value: number) {
-    const next = clampTimelineZoom(value);
-    if (next === zoom) return;
-    const geometry = zoomGeometry();
-    const anchor = geometry && captureTimelineZoomAnchor(geometry, time);
-    pendingZoomAnchor.current = anchor ? { projectId: project.id, anchor } : null;
-    setZoom(next);
-  }
-  useLayoutEffect(() => {
-    const pending = pendingZoomAnchor.current;
-    pendingZoomAnchor.current = null;
-    if (!pending || pending.projectId !== project.id) return;
-    const geometry = zoomGeometry();
-    if (geometry && scrollRef.current) scrollRef.current.scrollLeft = timelineZoomScrollLeft(pending.anchor, geometry);
-  }, [zoom, project.id, duration]);
-  const speakers = editableSpeakers(project);
+  const duration = useMemo(() => Math.max(
+    project.duration, ...project.captions.map(c => c.end), ...project.notes.map(n => n.end ?? n.start),
+  ) || 30, [project.duration, project.captions, project.notes]);
+  const {scrollRef, rulerRef, rangeRef, zoom, seconds, width, limit, follow, setFollow, changeZoom, center} =
+    useTimelineNavigation(project.id, duration, time, collapsed, playing);
+  const chosen = useMemo(() => selected ? project.captions.find(c => c.id === selected) : null, [selected, project.captions]);
+  const cuts = useMemo(() => normalizeCuts(project.cuts ?? [], project.duration), [project.cuts, project.duration]);
+  const zoomValue = seconds ? "s" + seconds : String(zoom);
+  const help = t("Ctrl+휠로 확대 · Shift+휠로 이동 · 클릭하여 원본 재생");
+  const moveOverview = (element: HTMLDivElement, x: number) => {
+    const box = element.getBoundingClientRect();
+    setFollow(false);
+    center(Math.min(1, Math.max(0, (x - box.left) / box.width)) * duration);
+  };
+  const speakers = useMemo(() => editableSpeakers(project), [project.captions, project.speakers, project.speakerCount]);
   const lanes = [
     ...speakers,
-    ...(project.captions.some((c) => !c.speakerId)
+    ...(captionGroups.has("")
       ? [{ id: "", name: t("미배정"), color: "#8892a3" }]
       : []),
   ];
@@ -278,7 +265,22 @@ export function Timeline({
       ><span /></div>}
       <div className="timeline-heading">
         <h2>{t("타임라인")}</h2>
-        <span className="timeline-heading-hint">{t("클릭하면 해당 위치부터 재생 · 원본 시간 기준")}</span>
+        {!collapsed && <div className="timeline-overview" role="slider" tabIndex={0}
+          aria-label={t("전체 영상에서 보기 범위 이동")} title={t("전체 영상에서 보기 범위 이동")+" · "+help}
+          aria-valuemin={0} aria-valuemax={Math.ceil(duration)}
+          onPointerDown={e => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); moveOverview(e.currentTarget,e.clientX); }}
+          onPointerMove={e => { if(e.currentTarget.hasPointerCapture(e.pointerId)) moveOverview(e.currentTarget,e.clientX); }}
+          onKeyDown={e => {
+            const el = scrollRef.current;
+            if (!el || !["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+            e.preventDefault(); setFollow(false);
+            if (e.key === "Home" || e.key === "End") center(e.key === "Home" ? 0 : duration);
+            else el.scrollLeft += (e.key === "ArrowLeft" ? -1 : 1) * el.clientWidth * .5;
+          }}>
+          {cuts.map(c => <i key={c.id} style={{left:c.start/duration*100+"%",width:(c.end-c.start)/duration*100+"%"}}/>)}
+          <div className="timeline-window" ref={rangeRef}/>
+          <span style={{left:time/duration*100+"%"}}/>
+        </div>}
         <div className="timeline-heading-actions">
           {!collapsed&&<>
             <button className="timeline-word-action" aria-pressed={snap && hasWords} disabled={!hasWords}
@@ -288,10 +290,15 @@ export function Timeline({
               aria-label={t("발화 공백 검토")} title={t("발화 공백 검토")} onClick={() => { stopRange?.(); setGapReview(project); }}>
               <AudioLines size={14}/><span>{t("발화 공백 검토")}</span>
             </button>
-            {!!media&&media.audioTracks.length>1&&<select aria-label={t("파형 오디오 트랙")} disabled={waveBusy} value={audioTrack} onChange={e=>{setAudioTrack(Number(e.target.value));setWaveform(null);}}>{media.audioTracks.map(track=><option key={track.index} value={track.index}>{track.label}</option>)}</select>}
-            <button disabled={!file||waveBusy} onClick={()=>void loadWaveform()}>{t(waveBusy?"파형 준비 중":"파형 불러오기")}</button>
+            {!!media&&media.audioTracks.length>1&&<select aria-label={t("파형 오디오 트랙")} disabled={waveBusy} value={audioTrack} onChange={e=>{setAudioTrack(Number(e.target.value));setWaveform(false);}}>{media.audioTracks.map(track=><option key={track.index} value={track.index}>{track.label}</option>)}</select>}
+            <button disabled={!file||waveBusy} aria-pressed={waveform} onClick={()=>waveform ? setWaveform(false) : void loadWaveform()}>{t(waveBusy?"파형 준비 중":waveform?"파형 숨기기":"파형 불러오기")}</button>
           </>}
-          {!collapsed && <div className="timeline-zoom-controls">
+          {!collapsed && <div className="timeline-zoom-controls" title={help}>
+          <button title={t("재생 위치로")} aria-label={t("재생 위치로")} onClick={()=>center(time)}><LocateFixed size={15}/></button>
+          <button className="timeline-word-action" aria-pressed={follow} title={t("타임라인 재생 따라가기")}
+            aria-label={t("타임라인 재생 따라가기")} onClick={()=>{if(!follow)center(time);setFollow(!follow);}}>{t("따라가기")}</button>
+          <button disabled={!chosen} title={t("선택 자막 맞춤")} aria-label={t("선택 자막 맞춤")}
+            onClick={()=>chosen && changeZoom(1,Math.min(duration,chosen.end-chosen.start+2),undefined,(chosen.start+chosen.end)/2)}><ScanLine size={15}/></button>
           <button
             aria-label={t("타임라인 축소")}
             disabled={zoom <= 1}
@@ -299,12 +306,21 @@ export function Timeline({
           >
             <ZoomOut size={15} />
           </button>
-          <select aria-label={t("타임라인 확대 비율")} value={zoom} onChange={event => changeZoom(Number(event.target.value))}>
+          <select aria-label={t("타임라인 확대 비율")} value={zoomValue} onChange={event => {
+            const value = event.target.value;
+            if (value.startsWith("s")) changeZoom(1,Number(value.slice(1)));
+            else changeZoom(value==="full" ? 1 : Number(value));
+          }}>
+            <option value="full">{t("전체")}</option>
+            {TIMELINE_SECONDS.filter(value => value < duration && duration/value <= limit).map(value =>
+              <option key={"s"+value} value={"s"+value}>{value >= 60 ? t("{n}분 보기",{n:value/60}) : t("{n}초 보기",{n:value})}</option>)}
+            {seconds && !TIMELINE_SECONDS.some(v=>v===seconds) ? <option value={zoomValue}>{t("{n}초 보기",{n:Number(seconds.toFixed(1))})}</option> : null}
+            {!seconds && !TIMELINE_ZOOM_LEVELS.some(v=>v===zoom) && <option value={zoomValue}>{t("{n}초 보기",{n:Number((duration/zoom).toFixed(1))})}</option>}
             {TIMELINE_ZOOM_LEVELS.map(value => <option key={value} value={value}>{value}×</option>)}
           </select>
           <button
             aria-label={t("타임라인 확대")}
-            disabled={zoom >= TIMELINE_ZOOM_LEVELS.at(-1)!}
+            disabled={zoom >= limit}
             onClick={() => changeZoom(zoom * 2)}
           >
             <ZoomIn size={15} />
@@ -326,7 +342,7 @@ export function Timeline({
       <div ref={scrollRef} className="timeline-scroll" id={contentId} hidden={collapsed}>
         <div
           className="timeline-content"
-          style={{ minWidth: `${zoom * 100}%` }}
+          style={{ minWidth: zoom <= 64 && !seconds ? zoom * 100 + "%" : Math.ceil(zoom * width + 112) + "px" }}
         >
           <div
             ref={rulerRef}
@@ -338,38 +354,27 @@ export function Timeline({
               );
             }}
           >
-            {rulerTicks.map(tick => (
-              <button
-                key={tick.time}
-                style={{ left: `${tick.left}%` }}
-                aria-label={t("{time}부터 재생",{time:formatTime(tick.time)})}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  preview(tick.time);
-                }}
-              >
-                {tick.label}
-              </button>
-            ))}
+            <TimelineRuler duration={duration} preview={preview}/>
           </div>
-          <NoteTimelineLane
+          {!!project.notes.length && <NoteTimelineLane
             notes={project.notes}
             duration={duration}
             time={time}
             selected={selectedNote}
             preview={previewNote}
             onContextMenu={(id,anchor)=>openContext({kind:"note",id},anchor)}
-          />
-          {waveform&&<div className="timeline-lane waveform-lane"><div className="lane-label">{t("오디오 파형")}</div><div className="lane-track" onClick={event=>{const box=event.currentTarget.getBoundingClientRect();preview(Math.max(0,Math.min(1,(event.clientX-box.left)/box.width))*duration);}}><svg viewBox="0 0 1000 32" preserveAspectRatio="none" aria-label={t("오디오 파형")}><path d={waveformPath(waveform.peaks.values,waveform.peaks.secondsPerPoint,duration)}/></svg><span className="playhead" style={{left:`${time/duration*100}%`}}/></div></div>}
+          />}
+          {waveform && media && !collapsed && <TimelineWaveform key={media.id+":"+audioTrack} media={media}
+            track={audioTrack} onError={onError} time={time} duration={duration} preview={preview}/>}
           {!!project.cuts?.length&&<div className="timeline-lane cut-lane">
             <div className="lane-label">{t("제외 구간")}</div>
             <div className="lane-track"><span className="playhead" style={{left:`${time/duration*100}%`}}/>
-              {normalizeCuts(project.cuts,project.duration).map(cut=><button key={cut.id} className="cut-block" style={{left:`${cut.start/duration*100}%`,width:`${(cut.end-cut.start)/duration*100}%`}} title={`${formatTime(cut.start)} → ${formatTime(cut.end)}`} aria-label={t("제외 구간 {start}부터 {end}",{start:formatTime(cut.start),end:formatTime(cut.end)})} onClick={()=>preview(cut.start)}>{t("제외")}</button>)}
+              {cuts.map(cut=><button key={cut.id} className="cut-block" style={{left:`${cut.start/duration*100}%`,width:`${(cut.end-cut.start)/duration*100}%`}} title={`${formatTime(cut.start)} → ${formatTime(cut.end)}`} aria-label={t("제외 구간 {start}부터 {end}",{start:formatTime(cut.start),end:formatTime(cut.end)})} onClick={()=>preview(cut.start)}>{t("제외")}</button>)}
             </div>
           </div>}
           {lanes.map(s=><CaptionTimelineLane key={s.id} speaker={s} captions={captionGroups.get(s.id)??[]}
             duration={duration} mediaDuration={project.duration} time={time} selected={selected}
-            showWords={!collapsed && zoom >= 2} snap={snap} previewWord={previewWord}
+            showWords={!collapsed && (zoom >= 2 || seconds > 0)} snap={snap} previewWord={previewWord}
             preview={preview} onResize={changeBoundary} onRename={renameSpeaker}
             onContextMenu={(id,anchor)=>openContext({kind:"caption",id},anchor)}/>)}
         </div>

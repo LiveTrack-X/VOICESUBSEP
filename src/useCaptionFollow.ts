@@ -10,6 +10,7 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
   reveal: { id: string } | null;
   revealIndex: (index: number) => void;
 }) {
+  const [held, setHeld] = useState(false);
   const scheduleResume = useRef<() => void>(() => {});
   // Every reading pause, including an external reveal while paused, must wake
   // once it expires. Paused media cannot supply another playback time update.
@@ -30,7 +31,14 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
     };
     scheduleResume.current = resumeLater;
     const pause = () => gate.current.pause(Date.now());
-    const down = () => gate.current.pointerDown(Date.now());
+    const hold = () => {
+      if (enabled && list.scrollHeight > list.clientHeight) setHeld(true);
+      pause();
+    };
+    const down = (event: PointerEvent) => {
+      if (event.target === list) hold();
+      gate.current.pointerDown(Date.now());
+    };
     const up = () => gate.current.pointerUp(Date.now());
     const startComposition = () => gate.current.composition(true, Date.now());
     const endComposition = () => gate.current.composition(false, Date.now());
@@ -38,10 +46,11 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
     const focusChanged = () => { cancelAnimationFrame(focusFrame); focusFrame = requestAnimationFrame(wake); };
     const keys = (event: KeyboardEvent) => {
       if (event.isComposing || event.keyCode === 229) pause();
-      else if (list.contains(event.target as Node) && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", "Space"].includes(event.code)) pause();
+      else if (list.contains(event.target as Node) && !followEditingTarget(event.target) &&
+        ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.code)) hold();
     };
-    list.addEventListener("wheel", pause, { passive: true });
-    list.addEventListener("touchmove", pause, { passive: true });
+    list.addEventListener("wheel", hold, { passive: true });
+    list.addEventListener("touchmove", hold, { passive: true });
     list.addEventListener("pointerdown", down, { passive: true });
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
@@ -56,18 +65,18 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
     return () => {
       scheduleResume.current = () => {};
       clearTimeout(pauseTimer); cancelAnimationFrame(focusFrame); resize?.disconnect();
-      list.removeEventListener("wheel", pause); list.removeEventListener("touchmove", pause); list.removeEventListener("pointerdown", down);
+      list.removeEventListener("wheel", hold); list.removeEventListener("touchmove", hold); list.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); window.removeEventListener("blur", blur);
       document.removeEventListener("compositionstart", startComposition); document.removeEventListener("compositionend", endComposition); document.removeEventListener("keydown", keys, true);
       document.removeEventListener("focusin", focusChanged); document.removeEventListener("focusout", focusChanged);
     };
-  }, [listRef]);
+  }, [listRef, enabled]);
   useLayoutEffect(() => {
     // Explicit row navigation gets a reading pause too, without changing it.
     if (priorReveal.current !== reveal) { priorReveal.current = reveal; if (reveal) gate.current.pause(Date.now()); }
     const list = listRef.current;
     if (!list) return;
-    if (!gate.current.canFollow(enabled, !suspended, followEditingTarget(document.activeElement), Date.now())) {
+    if (held || !gate.current.canFollow(enabled, !suspended, followEditingTarget(document.activeElement), Date.now())) {
       position.current.invalidate(); return;
     }
     const id = playingCaptionId(captions, time, followed.current);
@@ -78,5 +87,12 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
     // Use the virtual list's own viewport updater so an unmounted row appears
     // immediately. Never call preview/seek, selection or filter setters.
     if (index !== undefined) revealIndex(index);
-  }, [enabled, playing, suspended, time, captions, layout, listRef, reveal, revealIndex, revision]);
+  }, [held, enabled, playing, suspended, time, captions, layout, listRef, reveal, revealIndex, revision]);
+  function resume() {
+    position.current = new CaptionFollowPosition();
+    gate.current = new CaptionFollowGate(() => scheduleResume.current());
+    setHeld(false);
+    setRevision(n => n + 1);
+  }
+  return { held, resume };
 }

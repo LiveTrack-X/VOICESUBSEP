@@ -7,7 +7,7 @@ import { TimelineWords } from "./TimelineWords";
 import { useI18n } from "../i18n";
 import { TimelineSpeakerName } from "./TimelineSpeakerName";
 import { captionAtTimelinePosition, timelineMenuAnchor, type TimelineMenuAnchor } from "../timelineContext";
-import { densityCaptionRect, densityTile, focusDensityTrack } from "../timelineDensity";
+import { densityCaptionRect, densityTile, focusDensityTrack, indexIntervals } from "../timelineDensity";
 
 export function CaptionTimelineLane({ captions, speaker, duration, mediaDuration, time, selected, preview, onResize, onRename, onContextMenu, showWords, snap, previewWord }: {
   captions: Caption[]; speaker: Speaker; duration:number; mediaDuration:number; time:number; selected:string|null;
@@ -20,10 +20,12 @@ export function CaptionTimelineLane({ captions, speaker, duration, mediaDuration
   const drag=useRef<{pointerId:number;x:number;width:number;caption:Caption;edge:"start"|"end";next:Caption}|null>(null);
   const [draft,setDraft]=useState<Caption|null>(null);
   const dense=captions.length>400;
+  const inRange=useMemo(()=>dense ? indexIntervals(captions) : null,[dense,captions]);
+  const chosen=useMemo(()=>selected ? captions.find(c=>c.id===selected) : undefined,[captions,selected]);
   const track = useMemo(() => showWords || snap ? timelineWords(captions) : undefined, [captions, showWords, snap]);
   const detail = showWords && track?.words.length ? track : undefined;
   useLayoutEffect(()=>{
-    const element=canvas.current, track=lane.current;if(!element||!track)return;
+    const element=canvas.current, track=lane.current;if(!element||!track||!inRange)return;
     const scroller=track.closest<HTMLElement>(".timeline-scroll");
     let frame:number|null=null;
     const paint=()=>{
@@ -38,7 +40,11 @@ export function CaptionTimelineLane({ captions, speaker, duration, mediaDuration
       const context=element.getContext("2d");if(!context)return;
       context.clearRect(0,0,element.width,element.height);
       context.fillStyle=speaker.color;
-      for(const c of captions){const rect=densityCaptionRect(c.start,c.end,duration,tile);if(rect)context.fillRect(rect.x,rect.y,rect.width,rect.height);}
+      if (!bounds.width) return;
+      for(const c of inRange((tile.left-2)/bounds.width*duration,(tile.left+tile.cssWidth)/bounds.width*duration)){
+        const rect=densityCaptionRect(c.start,c.end,duration,tile);
+        if(rect)context.fillRect(rect.x,rect.y,rect.width,rect.height);
+      }
     };
     const schedule=()=>{if(frame===null)frame=requestAnimationFrame(paint);};
     paint();const observer=new ResizeObserver(schedule);observer.observe(track);if(scroller)observer.observe(scroller);
@@ -47,8 +53,8 @@ export function CaptionTimelineLane({ captions, speaker, duration, mediaDuration
     const changedDensity=()=>{densityQuery.removeEventListener("change",changedDensity);densityQuery=window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);densityQuery.addEventListener("change",changedDensity);schedule();};
     densityQuery.addEventListener("change",changedDensity);
     return()=>{observer.disconnect();scroller?.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);densityQuery.removeEventListener("change",changedDensity);if(frame!==null)cancelAnimationFrame(frame);};
-  },[captions,duration,speaker.color,dense]);
-  const active=draft??captions.find(c=>c.id===selected);
+  },[inRange,duration,speaker.color]);
+  const active=draft??chosen;
   return <div className={detail ? "timeline-lane with-words" : "timeline-lane"}>
     <div className="lane-label"><span className="speaker-dot" style={{background:speaker.color}}/>{speaker.id
       ? <TimelineSpeakerName speaker={speaker} onRename={onRename}/>
@@ -60,7 +66,7 @@ export function CaptionTimelineLane({ captions, speaker, duration, mediaDuration
       onClick={event=>{const box=event.currentTarget.getBoundingClientRect();preview(Math.max(0,Math.min(1,(event.clientX-box.left)/box.width))*duration,undefined,speaker.id);}}>
       <span className="playhead" style={{left:`${time/duration*100}%`}}/>
       {dense&&<canvas ref={canvas} className="caption-density-canvas" aria-hidden="true"/>}
-      {(dense?captions.filter(c=>c.id===selected):captions).map(original=>{
+      {(dense?(chosen?[chosen]:[]):captions).map(original=>{
         const c=draft?.id===original.id?draft:original;
         return <button key={c.id} className={`caption-block ${selected===c.id?"selected":""}`} aria-pressed={selected===c.id} aria-label={`${speaker.name} ${formatTime(c.start)} ${c.text}`} title={`${speaker.name} · ${c.text} · ${t("클릭하여 재생")}`} style={{left:`${c.start/duration*100}%`,width:`${(c.end-c.start)/duration*100}%`,background:speaker.color,color:contrastColor(speaker.color)}}
           onContextMenu={event=>{if(onContextMenu){event.preventDefault();event.stopPropagation();onContextMenu(c.id,timelineMenuAnchor(event.currentTarget,event));}}}

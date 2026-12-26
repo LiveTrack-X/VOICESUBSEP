@@ -7,6 +7,7 @@ const { randomBytes } = require('node:crypto');
 const { APP_URL, sameOrigin, externalUrl, backendPaths, backendArguments } = require('./helpers.cjs');
 const { createProxyHandler } = require('./proxy.cjs');
 const { UpdateController } = require('./updater.cjs');
+const { scheduleUpdateChecks } = require('./update-schedule.cjs');
 const { ReleaseUpdater } = require('./release-updater.cjs');
 const { hasExited, stopOwnedBackend } = require('./backend-lifecycle.cjs');
 const { createAppLogger } = require('./startup-log.cjs');
@@ -134,7 +135,7 @@ function validSender(event) {
     && event.senderFrame === mainWindow.webContents.mainFrame && sameOrigin(event.senderFrame.url, uiUrl);
 }
 
-function installIpc(updates) {
+function installIpc(updates, schedule) {
   const listFonts = createInstalledFontsService();
   const saveDocumentPdf = createDocumentPdfService({ BrowserWindow, session, dialog, getWindow: () => mainWindow });
   const mediaRelink = createMediaRelinkService({
@@ -146,19 +147,22 @@ function installIpc(updates) {
     'desktop:version': () => app.getVersion(),
     'desktop:list-fonts': () => listFonts(),
     'desktop:update-status': () => updates.snapshot(),
+    'desktop:update-auto-check': enabled => schedule.setEnabled(enabled),
     'desktop:update-check': () => updates.check(),
     'desktop:update-download': () => updates.download(),
     'desktop:update-install': () => updates.install(),
     'desktop:save-document-pdf': request => saveDocumentPdf(request),
     'desktop:import-media': request => mediaRelink.importSelected(request),
     'desktop:remember-media': request => mediaRelink.register(request),
-    'desktop:restore-media': request => mediaRelink.restore(request),
+    'desktop:restore-media': (request, event) => mediaRelink.restore(request, progress => {
+      if (!event.sender.isDestroyed() && validSender(event)) event.sender.send('desktop:restore-progress', progress);
+    }),
     'desktop:cancel-media-restore': operationId => mediaRelink.cancel(operationId),
   };
   for (const [channel, handler] of Object.entries(methods)) {
     ipcMain.handle(channel, (event, request) => {
       if (!validSender(event)) throw new Error('허용되지 않은 앱 요청입니다.');
-      return handler(request);
+      return handler(request, event);
     });
   }
   updates.on('status', (status) => {
@@ -210,7 +214,9 @@ async function start() {
       } finally { preparingUpdate = false; }
     },
   });
-  installIpc(updates);
+  const schedule = scheduleUpdateChecks(updates, path.join(app.getPath('userData'), 'update-check.json'));
+  app.once('before-quit', schedule.dispose);
+  installIpc(updates, schedule);
   mainWindow = new BrowserWindow({
     title: 'VOICESUBSEP', width: 1440, height: 940, minWidth: 480, minHeight: 640,
     icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),

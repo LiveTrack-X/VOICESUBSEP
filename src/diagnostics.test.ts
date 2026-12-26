@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ClientDiagnostics, DIAGNOSTICS_STORAGE_KEY, readServerDiagnostics, sanitizeDiagnostic, serializeDiagnostics } from "./diagnostics";
+import { ClientDiagnostics, DIAGNOSTICS_STORAGE_KEY, readServerDiagnostics, recordTiming, sanitizeDiagnostic, serializeDiagnostics } from "./diagnostics";
 
 function storage() {
   const data = new Map<string, string>();
@@ -7,6 +7,14 @@ function storage() {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("local diagnostics", () => {
+  it("exports bounded in-memory timings without polluting persisted errors", () => {
+    const data = storage(), client = new ClientDiagnostics(() => data);
+    for (let i=0;i<35;i++) recordTiming("scroll",{samples:i, p95Ms:16.738, invalid:NaN});
+    const report = JSON.parse(serializeDiagnostics("0.5.0",null,client));
+    expect(report.client.timings).toHaveLength(30);
+    expect(report.client.timings[0]).toEqual({operation:"scroll",metrics:{samples:5,p95Ms:16.7}});
+    expect(data.getItem(DIAGNOSTICS_STORAGE_KEY)).toBeNull();
+  });
   it("retains errors across sessions, coalesces repeats and bounds history", () => {
     const data = storage(); const logs = new ClientDiagnostics(() => data);
     logs.record("api", "connection", "GET /api/jobs"); logs.record("api", "connection", "GET /api/jobs");

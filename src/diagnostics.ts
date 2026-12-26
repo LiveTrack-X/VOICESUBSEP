@@ -86,9 +86,18 @@ export async function readServerDiagnostics(): Promise<ServerDiagnostics> {
     persistence: { available: !!data.persistence && (data.persistence as { available?: boolean }).available === true } };
 }
 
+// Keep numeric summaries for this run only. Never log media names, paths or content.
+type Timing = { operation: "scroll" | "reconnect" | "import" | "waveform" | "firstFrame"; metrics: Record<string, number> };
+const recentTimings: Timing[] = [];
+export function recordTiming(operation: Timing["operation"], metrics: Timing["metrics"]) {
+  recentTimings.push({operation, metrics: Object.fromEntries(Object.entries(metrics)
+    .filter(([,v]) => Number.isFinite(v)).map(([key,v]) => [key, Math.round(v * 10) / 10]))});
+  if (recentTimings.length > 30) recentTimings.shift();
+}
+
 export function serializeDiagnostics(appVersion: string, server: ServerDiagnostics | null, client = clientDiagnostics): string {
   return JSON.stringify({ format: "voicesubsep-diagnostics", version: 1, appVersion, generatedAt: new Date().toISOString(),
     server: { available: server !== null, ...(server ?? { entries: [] }) },
-    client: { entries: client.read(), persistence: { available: client.persistenceAvailable } },
+    client: { entries: client.read(), timings: recentTimings, persistence: { available: client.persistenceAvailable } },
   }, null, 2);
 }

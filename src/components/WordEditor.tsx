@@ -8,7 +8,9 @@ import type { MediaSource } from "../mediaSource";
 import { useMediaClock } from "../useMediaClock";
 import { activeWord } from "../captionPlayback";
 import { useCaptionVirtualList } from "../useCaptionVirtualList";
-import { correctWord, retimeWord } from "../wordTiming";
+import { ContextMenu } from "./TimelineContextMenu";
+import { timelineMenuAnchor, type TimelineMenuAnchor } from "../timelineContext";
+import { correctWord, deleteWord, retimeWord } from "../wordTiming";
 import { wordSelection } from "../wordRetranscription";
 import { buildTranscript, excludedRanks, planPhraseCut, selectedPhrase, type Token } from "../wordEditing";
 import { CaptionSplitDialog } from "./CaptionRestructureDialog";
@@ -68,7 +70,7 @@ const WordLine = memo(function WordLine({ words, low, high, current, excluded, f
   const { t } = useI18n();
   return <div className="word-line">{words.map(word => {
     const hint = word.suggestion === "repeat" ? t("반복어 후보") : word.suggestion ? t("추임새 후보") : "";
-    return <button key={word.index} data-rank={word.rank} tabIndex={word.rank === focus ? 0 : -1}
+    return <button key={word.index} aria-haspopup="menu" data-rank={word.rank} tabIndex={word.rank === focus ? 0 : -1}
       data-excluded={excluded.has(word.rank) || undefined} data-suggestion={word.suggestion ?? undefined}
       aria-pressed={word.rank >= low && word.rank <= high} aria-current={current === word.rank ? "time" : undefined}
       title={[formatTime(word.start) + " – " + formatTime(word.end), hint].filter(Boolean).join(" · ")}>
@@ -108,6 +110,13 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
   const index = virtual.layout.indexById;
   const [selection, setSelection] = useState<{ anchor: Point; focus: Point }>();
   const [query, setQuery] = useState("");
+  const [context, setContext] = useState<{ word: Token; anchor: TimelineMenuAnchor } | null>(null);
+  const [deleting, setDeleting] = useState<Token | null>(null);
+  function openMenu(word: Token, anchor: TimelineMenuAnchor) {
+    stopRange();
+    choose(word, word, false);
+    setContext({ word, anchor });
+  }
   const [modal, setModal] = useState<"asr" | "split" | CutPlan | null>(null);
   const drag = useRef<{ anchor: Token; id: number; listen: boolean; x: number; y: number } | null>(null);
   const autoScroll = useRef(0);
@@ -252,6 +261,13 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
     </div>
     <div className="word-content" ref={content}
       onFocusCapture={virtual.onFocusCapture} onBlurCapture={virtual.onBlurCapture}
+      onContextMenu={e => {
+        const trigger = e.target as HTMLElement;
+        const word = tokenAt(trigger);
+        if (!word) return;
+        e.preventDefault();
+        openMenu(word, timelineMenuAnchor(trigger, e));
+      }}
       onPointerDown={e => {
         const word = tokenAt(e.target as Element);
         if (!word || e.button !== 0 || e.pointerType === "touch") return;
@@ -285,6 +301,11 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
       onKeyDown={e => {
         const word = tokenAt(e.target as Element);
         if (!word || e.altKey || e.metaKey || e.ctrlKey) return;
+        if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+          e.preventDefault(); e.stopPropagation();
+          openMenu(word, timelineMenuAnchor(e.target as HTMLElement));
+          return;
+        }
         if (e.code === "Space" && !e.shiftKey) {
           e.preventDefault();
           if (!e.repeat && file && phrase) playRange(phrase.start, phrase.end);
@@ -354,7 +375,7 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
               <Scissors size={14}/>{t("편집본에서 제외")}</button>}
           {!!project.cuts?.length && <button disabled={!file} onClick={() => playEdited(phrase.start)}>{t("편집본 듣기")}</button>}
         </div>
-        <div className="word-guidance">{single
+        <div className="word-guidance">{t("단어 우클릭으로 수정·삭제·컷 편집")} · {single
           ? <>{t("드래그 또는 Shift + 클릭으로 범위 선택 · ← → 단어 이동")} · Space {t("선택 듣기")}</>
           : t("여러 자막을 선택했습니다. 나누기와 다시 인식은 한 자막 안에서 사용할 수 있습니다.")}</div>
       </>}
@@ -375,6 +396,34 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
         </button>;
       })}
     </div>}
+    {context && phrase && context.word === phrase.first && low === high &&
+      <ContextMenu title={phrase.text} label="단어 편집" anchor={context.anchor} onClose={() => setContext(null)}>
+        <button role="menuitem" onClick={() => {
+          setContext(null);
+          const input = content.current?.closest(".word-editor")?.querySelector<HTMLInputElement>(".word-correction input");
+          input?.focus(); input?.select();
+        }}>{t("단어 수정")}</button>
+        <button role="menuitem" onClick={() => { setContext(null); setDeleting(phrase.first); }}>{t("자막에서 단어 삭제")}</button>
+        {matchingCut ? <button role="menuitem" onClick={() => {
+          setContext(null); run(p => ({ ...p, cuts: p.cuts?.filter(c => c.id !== matchingCut.id) }));
+        }}>{t("복원")}</button> : <button role="menuitem" disabled={!!covered || !project.duration}
+          onClick={() => { setContext(null); exclude(); }}>{t("편집본에서 제외")}</button>}
+        <p className="timeline-context-hint">{formatTime(phrase.start)} – {formatTime(phrase.end)}<br/>
+          {t("모든 트랙에서 이 시간을 건너뜁니다. 원본과 자막은 보존됩니다.")}</p>
+      </ContextMenu>}
+    {deleting && deleting === phrase?.first && <Dialog title={t("자막에서 단어 삭제")} onClose={() => setDeleting(null)}>
+      <blockquote className="word-cut-preview">{deleting.text}</blockquote>
+      <p>{t("자막 문구만 바뀝니다. 원본과 편집본의 재생 시간은 유지됩니다.")}</p>
+      {row.words.length === 1 && <p>{t("마지막 단어를 지우면 빈 자막이 남습니다.")}</p>}
+      <div className="dialog-actions"><button onClick={() => setDeleting(null)}>{t("취소")}</button>
+        <button className="primary" onClick={() => {
+          setDeleting(null);
+          changeWord(c => deleteWord(c, deleting.index));
+          const index = Math.max(0, Math.min(deleting.index, row.words.length - 2));
+          const point = { id: row.caption.id, index };
+          setSelection({ anchor: point, focus: point });
+        }}>{t("삭제")}</button></div>
+    </Dialog>}
     {modal === "split" && phrase && single && <CaptionSplitDialog caption={row.caption} mode="cursor" time={time}
       cursor={phrase.last.to} onClose={() => setModal(null)} onApply={plan => run(p => applyCaptionSplit(p, plan))}/>}
     {modal === "asr" && phrase && single && file && <WordRetranscribeDialog project={project} file={file}

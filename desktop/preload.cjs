@@ -16,8 +16,14 @@ contextBridge.exposeInMainWorld('voicesubsepDesktop', Object.freeze({
     return ipcRenderer.invoke('desktop:remember-media', { projectId: request?.projectId, identity: request?.identity, mediaId: request?.mediaId, path: filePath });
   },
   restoreMedia: request => ipcRenderer.invoke('desktop:restore-media', { projectId: request?.projectId, identity: request?.identity, operationId: request?.operationId }),
+  onMediaRestoreProgress: callback => {
+    const handler = (_event, progress) => callback(progress);
+    ipcRenderer.on('desktop:restore-progress', handler);
+    return () => ipcRenderer.removeListener('desktop:restore-progress', handler);
+  },
   cancelMediaRestore: operationId => ipcRenderer.invoke('desktop:cancel-media-restore', operationId),
   updateStatus: () => ipcRenderer.invoke('desktop:update-status'),
+  setAutoUpdateCheck: enabled => ipcRenderer.invoke('desktop:update-auto-check', enabled),
   checkUpdate: () => ipcRenderer.invoke('desktop:update-check'),
   downloadUpdate: () => ipcRenderer.invoke('desktop:update-download'),
   installUpdate: () => ipcRenderer.invoke('desktop:update-install'),

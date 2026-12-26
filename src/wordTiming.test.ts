@@ -4,7 +4,7 @@ import { projectForEditedExport } from "./cuts";
 import { createProject, parseProject, type Caption, type Word } from "./domain";
 import { editCaption, mergeCaptions, splitCaption } from "./editorOperations";
 import { createProjectSession, editProjectSession, redoProjectSession, undoProjectSession } from "./projectSession";
-import { alignedWords, correctWord, fitWords, retimeWord } from "./wordTiming";
+import { alignedWords, correctWord, deleteWord, fitWords, retimeWord } from "./wordTiming";
 
 function cue(): Caption {
   return {
@@ -133,5 +133,21 @@ describe("alignment across structural edits", () => {
     expect(merge(b([{ start: 4, end: 5, text: "셋" }])).words).toBeUndefined();
     expect(merge(b([{ start: 3.5, end: 5, text: "둘" }])).words).toBeUndefined();
     expect(merge(b([{ start: 3.6, end: 5, text: "둘" }])).words).toHaveLength(4);
+  });
+});
+
+describe("delete a word from the caption only", () => {
+  it.each([[0, "작은 세상!"], [1, "안녕 세상!"], [2, "안녕 작은"]] as const)("removes token %i and preserves all other timestamps", (index, text) => {
+    const original = cue();
+    const next = deleteWord(original, index);
+    expect(next).toMatchObject({ text, start: 1, end: 4, reviewed: false, reasons: ["edited"] });
+    expect(next.speakerEvidence).toBeUndefined();
+    expect(alignedWords(next)?.map(w => [w.start, w.end])).toEqual(original.words!.filter((_,i) => i !== index).map(w => [w.start,w.end]));
+    expect(original.text).toBe("안녕 작은 세상!");
+  });
+  it("leaves the last empty row in place and refuses stale indexes", () => {
+    const last = deleteWord(deleteWord(cue(), 0), 0);
+    expect(deleteWord(last,0)).toMatchObject({ text:"", words:undefined });
+    expect(() => deleteWord(last,1)).toThrow();
   });
 });

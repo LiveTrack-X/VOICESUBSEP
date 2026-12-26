@@ -180,7 +180,6 @@ export const extraMessages: Record<string, readonly [string, string, string, str
   "프로젝트 이름": ["Project name", "プロジェクト名", "项目名称", "Nombre del proyecto"],
   "프로젝트 저장": ["Save project", "プロジェクトを保存", "保存项目", "Guardar proyecto"],
   "프로젝트·SRT 파일은 8 MiB 이하만 가져올 수 있습니다.": ["Project and SRT imports must be 8 MiB or smaller.", "読み込むプロジェクト・SRTは8 MiB以下にしてください。", "仅可导入不超过8 MiB的项目或SRT文件。", "Los proyectos y SRT importados deben ocupar 8 MiB o menos."],
-  "프로젝트를 저장했습니다. 원본 미디어 파일은 별도로 보관하세요.": ["Project saved. Keep the source media file separately.", "プロジェクトを保存しました。元メディアは別途保管してください。", "项目已保存。请另行保留源媒体文件。", "Proyecto guardado. Conserva el archivo multimedia original por separado."],
   "현재 위치를 끝으로": ["Set end to playhead", "現在位置を終了に設定", "将当前位置设为结束", "Fijar final en la posición actual"],
   "현재 위치를 시작으로": ["Set start to playhead", "現在位置を開始に設定", "将当前位置设为开始", "Fijar inicio en la posición actual"],
   "현재 프로젝트 저장": ["Save current project", "現在のプロジェクトを保存", "保存当前项目", "Guardar proyecto actual"],

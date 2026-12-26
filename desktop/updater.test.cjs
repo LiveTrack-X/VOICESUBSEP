@@ -135,3 +135,26 @@ test('failed recovery surfaces an error and releases the installing UI state', a
   assert.match(status.error, /launch failed/);
   assert.match(status.error, /restart failed/);
 });
+
+test('download events are limited to percentage or phase changes and revisions increase', async () => {
+  const { updater, controller } = setup();
+  const changes = [];
+  controller.on('status', status => changes.push(status));
+  await controller.check();
+  updater.downloadUpdate = async () => {
+    for (let i = 1; i <= 9000; i++) {
+      updater.emit('download-progress', { percent: i / 100, phase: 'download', transferred: i });
+    }
+    updater.emit('download-progress', { percent: 90.1, phase: 'assemble', transferred: 9000 });
+    updater.emit('update-downloaded', { version: '0.2.0' });
+  };
+  const result = await controller.download();
+  assert.equal(result.state, 'downloaded');
+  assert.equal(result.progress, 100);
+  assert.ok(changes.length <= 100);
+  assert.ok(changes.every((v, i) => i === 0 || changes[i - 1].revision < v.revision));
+  const last = changes.at(-2);
+  assert.equal(last.phase, 'assemble');
+  assert.equal(last.transferred, 9000);
+  assert.equal(last.progress, 90.1);
+});

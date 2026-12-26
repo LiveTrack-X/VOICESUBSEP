@@ -91,7 +91,11 @@ class ReleaseUpdater extends EventEmitter {
       const manifest = validateManifest(bytes, signature, this.publicKey, version);
       for (const item of [manifest.installer, ...manifest.payload.parts]) if (asset(item.name).size !== item.size) throw new Error('공개 업데이트 자산 크기가 일치하지 않습니다.');
       this.release = { manifest, assets };
-      this.emit('update-available', { version }); return;
+      this.emit('update-available', {
+        version, downloadBytes: manifest.installer.size + manifest.payload.size,
+        releasePage: `https://github.com/${REPOSITORY}/releases/tag/v${version}`,
+      });
+      return;
     }
     this.emit('update-not-available', { version: this.version });
   }
@@ -124,7 +128,7 @@ class ReleaseUpdater extends EventEmitter {
     for (const dir of [this.cacheDir, directory]) if ((await fs.lstat(dir)).isSymbolicLink()) throw new Error('업데이트 캐시는 일반 폴더여야 합니다.');
     const free = await fs.statfs(directory); if (Number(free.bavail) * Number(free.bsize) < m.payload.size * 2 + 512 * 1024 ** 2) throw new Error('업데이트 다운로드·조립 공간이 부족합니다.');
     const total = m.installer.size + m.payload.size; let transferred = 0;
-    const progress = count => { transferred += count; this.emit('download-progress', { percent: 90 * transferred / total }); };
+    const progress = count => { transferred += count; this.emit('download-progress', { phase: 'download', transferred, percent: 90 * transferred / total }); };
     for (const item of [m.installer, ...m.payload.parts]) await this.downloadFile(directory, item, assets.get(item.name).browser_download_url, progress);
     const payload = path.join(directory, m.payload.name);
     if (!await matches(payload, m.payload)) {
@@ -135,7 +139,7 @@ class ReleaseUpdater extends EventEmitter {
         target = await fs.open(temporary, 'wx'); const hash = createHash('sha256'); let size = 0;
         for (const part of m.payload.parts) for await (const chunk of createReadStream(path.join(directory, part.name))) {
           await target.writeFile(chunk); hash.update(chunk); size += chunk.length;
-          this.emit('download-progress', { percent: 90 + 10 * size / m.payload.size });
+          this.emit('download-progress', { phase: 'assemble', transferred, percent: 90 + 10 * size / m.payload.size });
         }
         if (size !== m.payload.size || hash.digest('hex') !== m.payload.sha256) throw new Error('조립한 업데이트 체크섬이 다릅니다.');
         await target.close(); target = null; await fs.rename(temporary, payload);

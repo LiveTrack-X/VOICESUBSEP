@@ -102,6 +102,25 @@ function selectedWord(caption: Caption, index: number): AlignedWord {
   return word;
 }
 
+export function deleteWord(caption: Caption, index: number): Caption {
+  const word = selectedWord(caption, index);
+  let left = caption.text.slice(0, word.from);
+  let right = caption.text.slice(word.to);
+  // Consume only a redundant separator, preserving adjacent punctuation and line breaks.
+  if (!left.trim()) { left = ""; right = right.trimStart(); }
+  else if (!right.trim()) { left = left.trimEnd(); right = ""; }
+  else if (/\s$/u.test(left) && /^\s/u.test(right)) {
+    if (/^[ \t]*[\r\n]/u.test(right)) left = left.replace(/[ \t]+$/u, "");
+    else right = right.replace(/^[ \t]+/u, "");
+  } else if (/^[,.!?。！？、]/u.test(right)) left = left.replace(/[ \t]+$/u, "");
+  const next = { ...caption, text: left + right };
+  const remaining = caption.words!.filter((_, i) => i !== index);
+  const words = remaining.length ? fitWords(next, remaining) : undefined;
+  if (remaining.length && !words) throw new Error("단어 시간과 자막이 일치하지 않습니다.");
+  return { ...next, words, reviewed: false, speakerEvidence: undefined,
+    reasons: caption.reasons.includes("edited") ? caption.reasons : [...caption.reasons, "edited"] };
+}
+
 export function correctWord(caption: Caption, index: number, text: string): Caption {
   const word = selectedWord(caption, index);
   const label = text.trim();

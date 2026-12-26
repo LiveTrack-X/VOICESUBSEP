@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 from pathlib import Path
 import shutil
 
@@ -20,6 +22,43 @@ class CacheEntryProtected(PermissionError):
 class MediaCache:
     def __init__(self, storage: Storage, protected):
         self.storage, self.protected = storage, protected
+
+    def verify_stream(self, media_id: str):
+        """Hash in the storage process. Yield control between blocks for disconnects."""
+        try:
+            with self.storage.media_lock:
+                metadata, path = self.storage.get_media(media_id)
+                before = path.stat()
+            digest = hashlib.sha256()
+            size = 0
+            with path.open("rb") as source:
+                if not os.path.samestat(before, os.fstat(source.fileno())):
+                    yield b'{"status":"changed"}\n'
+                    return
+                while block := source.read(4 * 1024 * 1024):
+                    size += len(block)
+                    digest.update(block)
+                    yield json.dumps({"progress": size}).encode() + b"\n"
+            with self.storage.media_lock:
+                current, current_path = self.storage.get_media(media_id)
+                after = current_path.stat()
+                stable = (current == metadata and current_path == path and os.path.samestat(before, after)
+                          and before.st_mtime_ns == after.st_mtime_ns and before.st_size == size == after.st_size)
+                if not stable:
+                    result = {"status": "changed"}
+                elif metadata.get("bytes") != size or metadata.get("sha256") != digest.hexdigest():
+                    # Even a same-size substitution with preserved timestamps must
+                    # not be reused by commit() on the subsequent upload.
+                    metadata.pop("fileSignature", None)
+                    self.storage.write_json(path.parent / "metadata.json", metadata)
+                    result = {"status": "corrupt"}
+                else:
+                    result = {"status": "ready", "media": self.public(metadata)}
+        except FileNotFoundError:
+            result = {"status": "missing"}
+        except (OSError, ValueError):
+            result = {"status": "unavailable"}
+        yield json.dumps(result).encode() + b"\n"
 
     def entries(self):
         for folder in self.storage.media.iterdir():

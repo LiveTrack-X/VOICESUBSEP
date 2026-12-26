@@ -10,6 +10,7 @@ import hashlib
 import os
 import secrets
 import shutil
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Awaitable, Callable, Literal
@@ -17,7 +18,7 @@ from typing import Annotated, Any, Awaitable, Callable, Literal
 from fastapi import Depends, FastAPI, HTTPException, Path as ApiPath, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -243,7 +244,7 @@ def create_app(
     # VOICESUBSEP_MAX_UPLOAD_BYTES is retired and intentionally ignored. Actual
     # filesystem capacity and media validity still constrain source uploads.
     storage = Storage(root)
-    diagnostics = Diagnostics(storage, "0.3.8")
+    diagnostics = Diagnostics(storage, "0.5.0")
     provider_credentials = ProviderCredentials()
     jobs = JobManager(storage, analyzer, diagnostics=diagnostics, provider_credentials=provider_credentials)
     live = LiveManager(storage, live_engine_factory)
@@ -290,7 +291,7 @@ def create_app(
                 provider_credentials.clear()
                 await run_in_threadpool(jobs.stop)
 
-    application = FastAPI(title="VOICESUBSEP", version="0.3.8", lifespan=lifespan)
+    application = FastAPI(title="VOICESUBSEP", version="0.5.0", lifespan=lifespan)
     application.state.storage = storage
     application.state.jobs = jobs
     application.state.live = live
@@ -443,7 +444,7 @@ def create_app(
             result["detail"] = detail
         return result
 
-    async def save_media(filename: str | None, transfer: Callable[[Path], Awaitable[tuple[int, str]]]):
+    async def save_media(filename: str | None, transfer: Callable[[Path], Awaitable[tuple[int, str]]], *, timed=False):
         folder = None
         try:
             name = clean_name(filename)
@@ -455,14 +456,21 @@ def create_app(
             folder.mkdir(parents=True, exist_ok=False)
             stored_name = f"source{extension}"
             path = storage.contained(folder / stored_name)
+            started = time.monotonic()
             total, sha256 = await transfer(path)
+            copied = time.monotonic()
             if total == 0:
                 raise HTTPException(422, "The selected media file is empty.")
             info = await run_in_threadpool(inspect_media, path)
+            inspected = time.monotonic()
             metadata = {"id": media_id, "name": name, **info, "url": f"/api/media/{media_id}/file",
                         "storedName": stored_name, "bytes": total, "sha256": sha256}
             metadata = await run_in_threadpool(cache.commit, folder, metadata)
             folder = None
+            if timed:
+                timings = (f"copy;dur={(copied-started)*1000:.1f}, probe;dur={(inspected-copied)*1000:.1f}, "
+                           f"commit;dur={(time.monotonic()-inspected)*1000:.1f}")
+                return JSONResponse(metadata, status_code=201, headers={"Server-Timing": timings})
             return metadata
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from exc
@@ -498,6 +506,14 @@ def create_app(
             await file.close()
 
     if desktop_token:
+        @application.get("/api/desktop/media/{media_id}/verify")
+        def verify_desktop_media(media_id: Identifier, request: Request):
+            supplied = request.headers.get("x-voicesubsep-token", "")
+            if not secrets.compare_digest(supplied.encode("utf-8"), desktop_token.encode("utf-8")):
+                raise HTTPException(403, "Desktop session authorization required.")
+            return StreamingResponse(cache.verify_stream(media_id), media_type="application/x-ndjson",
+                                     headers={"Cache-Control": "no-store"})
+
         @application.post("/api/desktop/media/import", status_code=201)
         async def import_desktop_media(request: Request):
             supplied = request.headers.get("x-voicesubsep-token", "")
@@ -514,7 +530,7 @@ def create_app(
             async def transfer(path: Path) -> tuple[int, str]:
                 return await run_in_threadpool(copy_desktop_media, source, path, selected.size, selected.lastModified)
 
-            return await save_media(source.name, transfer)
+            return await save_media(source.name, transfer, timed=True)
 
     @application.get("/api/media/{media_id}/file")
     def media_file(media_id: Identifier):
@@ -536,10 +552,11 @@ def create_app(
     @application.get("/api/media/{media_id}/waveform")
     def media_waveform(media_id: Identifier, audioTrack: int = Query(ge=0, le=4096),
                        points: int = Query(default=2000, ge=128, le=4000),
+                       preview: bool = False, viewport: bool = False,
                        start: float | None = Query(default=None, ge=0),
                        end: float | None = Query(default=None, gt=0)):
         try:
-            return waveforms.get(media_id, audioTrack, points, start=start, end=end)
+            return waveforms.get(media_id, audioTrack, points, start=start, end=end, preview=preview, viewport=viewport)
         except FileNotFoundError:
             raise HTTPException(404, "Media was not found.")
         except ValueError as exc:

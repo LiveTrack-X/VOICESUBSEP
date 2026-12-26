@@ -1,3 +1,4 @@
+import { recordTiming } from "../diagnostics";
 import {
   useEffect,
   useImperativeHandle,
@@ -90,6 +91,7 @@ export function MediaPlayer({
     catch { return parsePreviewLayout(null); }
   });
   const previewId = useId();
+  const loadStarted = useRef<number | null>(null);
   const range = useRef<{ start: number; end: number; repeat: boolean } | null>(null);
   function cancelRange() {
     if (range.current?.repeat) onRepeat?.(false);
@@ -266,6 +268,13 @@ export function MediaPlayer({
             ref={videoRef}
             src={source}
             preload="metadata"
+            onLoadStart={() => { loadStarted.current = performance.now(); }}
+            onLoadedData={event => {
+              if (loadStarted.current !== null && event.currentTarget.videoWidth > 0) {
+                recordTiming("firstFrame", {loadMs: performance.now()-loadStarted.current});
+              }
+              loadStarted.current = null;
+            }}
             onLoadedMetadata={(e) => {
               const media = e.currentTarget;
               setAudioOnly(media.videoWidth === 0 && media.videoHeight === 0);

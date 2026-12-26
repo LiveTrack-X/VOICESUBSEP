@@ -11,16 +11,42 @@ const digest = data => ({ sha256: createHash('sha256').update(data).digest('hex'
 const body = Buffer.from('synthetic audio fixture; not personal media');
 const expected = digest(body);
 const info = (id = mediaId, data = body) => ({ id, name: 'recording.wav', duration: 1, audioTracks: [{ index: 0, channels: 1, label: 'Audio' }], url: `/api/media/${id}/file`, ...digest(data) });
-async function fixture(t, fetchRequest) {
+async function fixture(t, fetchRequest, getDesktopToken) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'voicesubsep-media-relink-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const original = path.join(directory, 'original.wav'); await fs.writeFile(original, body);
-  const service = createMediaRelinkService({ registryPath: path.join(directory, 'links.json'), getOrigin: () => 'http://127.0.0.1:12345', fetchRequest });
+  const service = createMediaRelinkService({ registryPath: path.join(directory, 'links.json'), getOrigin: () => 'http://127.0.0.1:12345', fetchRequest, getDesktopToken });
   const request = { projectId: 'project-1', identity: expected, operationId: 'restore-1' };
   const registration = { ...request, path: original, mediaId };
   return { directory, original, service, request, registration };
 }
 function cachedFetch(url) { return Promise.resolve(url.endsWith('/file') ? new Response(body) : Response.json(info())); }
+
+test('desktop restore consumes split progress messages without downloading the cache', async t => {
+  const events = [], calls = [];
+  const f = await fixture(t, async (url, options) => {
+    calls.push([url, options.headers['X-VoiceSubSep-Token']]);
+    const rows = [{progress: body.length}, {status: 'ready', media: info()}].map(row => JSON.stringify(row)+'\n').join('');
+    return new Response(new ReadableStream({start(c) {
+      c.enqueue(Buffer.from(rows.slice(0,6))); c.enqueue(Buffer.from(rows.slice(6))); c.close();
+    }}));
+  }, () => 'desktop-secret');
+  await f.service.register(f.registration);
+  assert.equal((await f.service.restore(f.request, event => events.push(event))).status, 'ready');
+  assert.deepEqual(calls, [['http://127.0.0.1:12345/api/desktop/media/'+mediaId+'/verify', 'desktop-secret']]);
+  assert.ok(events.some(event=>event.stage==='cache' && event.bytes===body.length));
+});
+
+test('temporary or truncated verification failure never causes a new upload', async t => {
+  const calls = [];
+  const f = await fixture(t, async (url) => {
+    calls.push(url);
+    return calls.length === 1 ? new Response('busy',{status:503}) : new Response('{"progress":1}\n');
+  }, () => 'desktop-secret');
+  await f.service.register(f.registration);
+  for (let i=0;i<2;i++) assert.equal((await f.service.restore(f.request)).status,'unavailable');
+  assert.equal(calls.length,2);
+});
 
 test('same physical path and identity reconnect using the same verified cache ID without copying the original', async t => {
   const calls = [];
@@ -153,4 +179,15 @@ test('preload uses the real selected File path and ignores arbitrary JSON path i
   assert.equal(calls[2][1].lastModified, selectedFile.lastModified);
   assert.equal(await bridge.importMedia({ path: 'C:\\private\\secret.txt' }), null);
   assert.equal(calls.length, 3);
+});
+
+test('reports scoped verification progress without leaking a local path or skipping the digest', async t => {
+  const f = await fixture(t, cachedFetch);
+  await f.service.register(f.registration);
+  const updates = [];
+  const result = await f.service.restore(f.request, event => updates.push(event));
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(updates.map(e => [e.stage,e.bytes]), [['verify',0],['verify',expected.bytes],['prepare',0],['cache',expected.bytes]]);
+  assert.ok(updates.every(e => e.operationId === f.request.operationId && e.total === expected.bytes));
+  assert.equal(JSON.stringify(updates).includes(f.directory), false);
 });

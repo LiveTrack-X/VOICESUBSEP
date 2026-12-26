@@ -41,6 +41,15 @@ export class CaptionVirtualLayout {
     const desired=index===undefined?fallback:this.offsets[index]!+Math.min(anchor!.inside,Math.max(0,this.height(index)-1));
     return Math.max(0,Math.min(desired,Math.max(0,this.total-viewportHeight)));
   }
+  topAfterResize(before: CaptionVirtualLayout, top: number, oldHeight: number, height: number): number {
+    // Keep the bottom visible while estimated heights settle after a long jump.
+    // Chromium may already have clamped scrollTop to the new lower maximum.
+    if (top > 0 && oldHeight > 0 && top >= Math.min(before.total - oldHeight, this.total - height) - 1 &&
+        before.ids.length === this.ids.length && before.ids.at(-1) === this.ids.at(-1)) {
+      return Math.max(0, this.total - height);
+    }
+    return this.anchoredTop(before.anchor(top), top, height);
+  }
   centeredTop(index: number, viewportHeight: number): number {
     const desired=(this.offsets[index]??0)-Math.max(0,(viewportHeight-this.height(index))/2);
     return Math.max(0,Math.min(desired,Math.max(0,this.total-viewportHeight)));

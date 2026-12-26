@@ -153,6 +153,7 @@ app.whenReady().then(async()=>{
     await new Promise<void>(resolve => { server.close(() => resolve()); });
     const resolved = path.resolve(temporary);
     if (!resolved.startsWith(`${scratchRoot}${path.sep}`)) throw new Error("DOM test scratch path escaped its workspace");
-    await rm(resolved, { recursive: true, force: true });
+    // Windows may keep Chromium's dictionary open briefly after the test exits.
+    await rm(resolved, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }, 35_000);

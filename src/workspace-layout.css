@@ -119,6 +119,25 @@
   .subtitle-focus .media-player:not(.media-player-expanded):not(:fullscreen) > .player-controls > input { margin-bottom: 5px; }
   .subtitle-focus .caption-editor { margin-top: 0; }
 }
+/* Keep the update indicator, project actions and SRT visible together. */
+@media (min-width: 1001px) and (max-width: 1470px) {
+  .app-shell .app-header { gap: 14px; padding-inline: 16px; }
+  .app-header .header-actions > button { padding-inline: 7px; }
+  .app-header .theme-selector > span:first-child { display: none; }
+}
+@media (max-width: 1080px) {
+  .app-header .action-divider ~ button[aria-label] > span { display: none; }
+}
+@media (max-width: 1360px) {
+  .app-header:lang(es) .action-divider ~ button[aria-label] > span { display: none; }
+}
+@media (max-width: 1000px) {
+  .app-header .theme-selector > span:first-child { display: none; }
+  .app-header .header-actions > button { padding: 7px; }
+  .app-header .header-actions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .app-header .theme-selector { flex-shrink: 0; }
+  .app-shell .app-header { height: auto; min-height: 64px; gap: 8px; padding-block: 6px; }
+}
 @media (max-width: 680px) {
   .app-header { height: auto; min-height: 64px; flex-wrap: wrap; gap: 6px; padding-block: 8px; }
   .app-header .header-actions { min-width: 0; max-width: 100%; flex-wrap: wrap; }
@@ -200,3 +219,66 @@
 .sidebar .media-drop.media-checking { border-style: solid; border-color: var(--purple); background: var(--accent-soft); opacity: 1; }
 .sidebar .media-checking > svg, .sidebar .media-checking > strong { color: var(--accent-text); }
 .media-connection-detail { margin: 7px 0 0; font-size: 10px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+
+/* In a split workspace the list must report its visible height to the
+   virtualizer. Let the pane scroll only when expanded tools need more room. */
+@media (min-width: 1200px) {
+  .editor-upper > .editor-center > .caption-editor { overflow: auto; min-height: 0; }
+  .editor-center > .caption-editor .caption-list { min-height: 92px; height: auto; flex: 1 1 0; }
+  .editor-center > .caption-editor .caption-columns { flex-shrink: 0; }
+}
+@media (min-width: 1001px) and (max-height: 800px) {
+  .workspace-mode-switcher { padding-block: 4px; }
+  .workspace-mode-option { min-height: 30px; padding-block: 4px; }
+  .workspace-mode-copy small { display: none; }
+  .app-header { min-height: 52px; height: 52px; }
+}
+.workspace-tools .quick-transcribe { color: white; background: var(--purple); border-color: var(--purple); }
+.workspace-tools .quick-transcribe:hover { filter: brightness(.92); }
+.workflow-panel { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+.workflow-panel h3 { font-size: 13px; grid-column: 1 / -1; margin: 8px 0 0; }
+.workflow-panel button { justify-content: flex-start; white-space: normal; }
+.workflow-guide { margin: 0; padding-left: 22px; }
+.workflow-guide li { font-size: 14px; margin-bottom: 15px; padding-left: 6px; }
+.workflow-guide li::marker { color: var(--accent-text); font-weight: 700; }
+.workflow-guide li p { margin: 4px 0; font-size: 13px; line-height: 1.6; }
+.caption-position { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+.caption-navigation .finish-review:enabled, .workspace-tools .resume-position {
+  color: var(--accent-text); background: var(--accent-soft); font-weight: 600;
+}
+.caption-editor .empty-state { padding: 12px; gap: 9px; min-height: min-content; }
+.caption-editor .empty-state strong { font-weight: 650; font-size: 16px; color: var(--text); }
+.caption-editor .empty-state p { font-size: 13px; }
+.caption-start { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.caption-start button { min-height: 36px; }
+.caption-start button svg { color: currentColor; }
+.editor-center .media-kind-empty .preview-fit-label { display: none; }
+.utterance-keys { color: var(--muted); font-size: 12px; }
+
+.export-video, .connection-progress { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px; background:var(--accent-soft); color:var(--text); font-size:12px; }
+.export-video { border-radius:8px; margin:10px 0 16px; border:1px solid var(--border); }
+.export-video div { flex:1 1 260px; }
+.export-video strong { font-size:14px; }
+.export-video b { color:var(--accent-text); }
+.export-video p { margin:5px 0; line-height:1.5; }
+.connection-progress { flex:none; justify-content:center; padding:5px 10px; font-variant-numeric:tabular-nums; }
+.connection-progress progress { accent-color:var(--purple); width: min(180px,20vw); }
+.connection-progress button { font-size:11px; padding:4px 8px; }
+.media-drop-overlay { position:fixed; inset:14px; pointer-events:none; z-index:2000; display:grid; place-items:center; font-size:20px; background:color-mix(in srgb, var(--surface) 92%, transparent); border:3px dashed var(--purple); color:var(--accent-text); font-weight:600; border-radius:12px; }
+.caption-toolbar .tabs { flex-shrink:0; }
+.caption-toolbar .tabs button { white-space:nowrap; }
+.caption-toolbar .tabs button[aria-haspopup] { color:var(--accent-text); }
+.caption-columns-resizable { container-type:inline-size; }
+.caption-toolbar .caption-tools, .caption-tools .search, .caption-tools .search input { min-width:0; }
+.caption-toolbar .caption-tools > button { flex-shrink:0; }
+@container (max-width: 660px) {
+  .caption-toolbar .caption-tools button span { display:none; }
+  .caption-toolbar .tabs { gap:10px; }
+  .caption-editor .caption-toolbar { padding-inline:9px; }
+  .caption-editor .caption-navigation { gap:4px; flex-wrap:wrap; }
+}
+@container (max-width: 450px) {
+  .caption-editor .caption-toolbar { flex-wrap:wrap; }
+  .caption-editor .tabs { min-height:30px; }
+  .caption-editor .caption-tools { flex:1 1 180px; }
+}

@@ -1,10 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { captureTimelineZoomAnchor, clampTimelineZoom, timelineRulerTicks, timelineZoomScrollLeft, TIMELINE_ZOOM_LEVELS, type TimelineZoomGeometry } from "./timelineZoom";
-import { densityCaptionRect, densityTile, focusDensityTrack } from "./timelineDensity";
+import { densityCaptionRect, densityTile, focusDensityTrack, indexIntervals } from "./timelineDensity";
+import { timelineScale, maximumZoom } from "./timelineZoom";
 
 const viewport: TimelineZoomGeometry = { scrollLeft: 3000, viewportWidth: 1000, scrollWidth: 8000, trackLeft: 113, trackWidth: 7776, duration: 3600 };
 
 describe("timeline zoom range and source-time anchoring", () => {
+  it("keeps seconds on screen consistent without materializing hours of ruler buttons", () => {
+    for (const duration of [3600, 14400, 28800]) {
+      for (const width of [800, 1200, 3200]) {
+        const zoom = timelineScale(duration, width, 5);
+        expect(duration / zoom).toBeCloseTo(5);
+        const track = width * zoom;
+        const ticks = timelineRulerTicks(duration, zoom, {left: track/2, width, track});
+        expect(ticks.length).toBeLessThan(width/100+5);
+        expect(ticks.some(tick => tick.time === duration/2)).toBe(true);
+        expect(ticks.every(tick=>tick.time >= duration/2-2 && tick.time <= duration/2+7)).toBe(true);
+      }
+    }
+    expect(timelineScale(3, 1000, 5)).toBe(1);
+    expect(maximumZoom(7*86400, 4000)*4000).toBeLessThanOrEqual(24_000_000);
+  });
+
+  it("finds overlapping captions starting outside the buffered view without mutating source order", () => {
+    const rows = [{start:10,end:11},{start:0,end:100},{start:1,end:8},{start:12,end:13}];
+    const visible=indexIntervals(rows);
+    expect(visible(10,12)).toEqual([rows[1],rows[0]]);
+    expect(visible(100,120)).toEqual([]);
+    expect(rows[0].start).toBe(10);
+  });
   it("extends doubling through 64× and bounds invalid control values", () => {
     expect(TIMELINE_ZOOM_LEVELS).toEqual([1, 2, 4, 8, 16, 32, 64]);
     for (const zoom of TIMELINE_ZOOM_LEVELS) expect(clampTimelineZoom(zoom)).toBe(zoom);

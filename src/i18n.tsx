@@ -11,6 +11,7 @@ import { captionStyleMessages } from "./i18n-caption-style";
 import { wordEditorMessages } from "./i18n-word-editor";
 import { wordAsrMessages } from "./i18n-word-asr";
 import { wordWaveformMessages } from "./i18n-word-waveform";
+import { utteranceMessages } from "./i18n-utterance";
 import { timelineWordMessages } from "./i18n-timeline-words";
 import { renderStudioMessages } from "./i18n-render-studio";
 import { I18nContext, type I18nValue } from "./i18n-context";
@@ -27,7 +28,7 @@ const catalog = {
   ...messages, ...extraMessages, ...mediaReconnectMessages, ...speakerReviewMessages, ...captionRestructureMessages,
   ...vocabularyMessages, ...speechToolsMessages, ...timelineZoomMessages, ...captionStyleMessages,
   ...wordEditorMessages, ...wordAsrMessages, ...wordWaveformMessages,
-  ...timelineWordMessages, ...renderStudioMessages,
+  ...timelineWordMessages, ...renderStudioMessages, ...utteranceMessages,
 };
 export const dictionaries: Record<Locale, Record<string, string>> = Object.fromEntries(
   LOCALES.map((locale, index) => [locale, Object.fromEntries(Object.entries(catalog).map(([key, values]) => [key, index === 0 ? key : values[index - 1]]))]),

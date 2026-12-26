@@ -6,9 +6,10 @@ import { useI18n } from "../i18n";
 import { importAppSettings, loadAppSettings, MAX_SETTINGS_BYTES, saveAppSettings, serializeAppSettings } from "../settings";
 import { clientDiagnostics, readServerDiagnostics, recordClientError, serializeDiagnostics, type ServerDiagnostics } from "../diagnostics";
 import { Dialog } from "./Dialog";
+import { UpdateSettings } from "./UpdateStatus";
 import "./settings-dialog.css";
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({ onClose, onUpdates }: { onClose: () => void; onUpdates?:()=>void }) {
   const { t, locale, setLocale } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
@@ -67,6 +68,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   }
   const entries = [...clientRows, ...(server?.entries ?? [])].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
   return <Dialog title={t("설정 및 오류 로그")} onClose={onClose} closeDisabled={busy}>
+    {onUpdates && typeof window !== "undefined" && window.voicesubsepDesktop &&
+      <UpdateSettings onOpen={onUpdates} disabled={busy}/>}
     <section className="settings-section" aria-labelledby="settings-backup-heading">
       <h3 id="settings-backup-heading">{t("설정 백업")}</h3>
       <p>{t("화면 언어, 음성 인식 설정, VST 체인과 저장된 개인 단축키를 하나의 JSON 파일로 보관합니다. 자막과 편집 메모는 프로젝트 저장을 사용하세요.")}</p>

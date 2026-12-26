@@ -21,8 +21,10 @@ if (process.versions.electron) {
     };
     try {
       await win.loadURL(process.argv[2]);
-      await until('!!Array.from(document.querySelectorAll(".workspace-tools button")).find(b=>b.textContent==="음성 보완 도구")', "Actual App toolbar");
-      await evaluate('Array.from(document.querySelectorAll(".workspace-tools button")).find(b=>b.textContent==="음성 보완 도구").click()');
+      await until('!!Array.from(document.querySelectorAll(".workspace-tools button")).find(b=>b.textContent==="작업 도구")', "Actual App toolbar");
+      await evaluate('Array.from(document.querySelectorAll(".workspace-tools button")).find(b=>b.textContent==="작업 도구").click()');
+      await until('!!document.querySelector(".workflow-panel")', "Workspace tools");
+      await evaluate('Array.from(document.querySelectorAll(".workflow-panel button")).find(b=>b.textContent==="음성 보완 도구").click()');
       await until('!!document.querySelector(".speech-tools") && document.querySelectorAll(".speech-tools [role=tab]").length===2', "Speech tools from App");
       for (const [name, width, height] of [["desktop", 1440, 1000], ["small", 680, 760]]) {
         win.setContentSize(width, height);

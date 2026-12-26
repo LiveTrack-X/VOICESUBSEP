@@ -1,4 +1,5 @@
 import array
+import base64
 import io
 import math
 import shutil
@@ -81,6 +82,9 @@ def test_word_waveform_uses_source_window_without_polluting_timeline_cache(tmp_p
         assert response.status_code == 200, response.text
         value = response.json()
         assert value["start"] == .75 and value["duration"] == .5
+        assert client.get(path + "&viewport=true&start=0.75&end=1.25").json() == value
+        assert client.get(path + "&viewport=true").status_code == 422
+        assert client.get(path + "&viewport=true&preview=true&start=0&end=1").status_code == 422
         assert value["peaks"]["secondsPerPoint"] == 32 / 8000
         peaks = value["peaks"]["values"]
         assert min(peaks[1:60]) > .25 and max(peaks[65:]) < .001
@@ -114,3 +118,25 @@ def test_word_waveform_preserves_delayed_track_after_seek(tmp_path):
     assert len(peaks) == 128
     assert max(peaks[:63]) < .001
     assert min(peaks[65:]) > .1
+    samples = array.array("h", base64.b64decode(waveform.preview_pcm(source, 1.25, 2, 1)))
+    assert len(samples) == 32000
+    assert not any(samples[:15900])
+    assert max(samples[16100:]) > 1000
+
+
+def test_bounded_preview_uses_source_time_and_never_caches_pcm(tmp_path):
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg required")
+    with TestClient(create_app(data_dir=tmp_path), base_url="http://127.0.0.1:8787") as client:
+        info = client.post("/api/media", files={"file": ("소리.wav", tone(), "audio/wav")}).json()
+        url = f"/api/media/{info['id']}/waveform?preview=true"
+        for query in ["audioTrack=0", "audioTrack=0&start=1", "audioTrack=9&start=0&end=1",
+                      "audioTrack=0&start=0&end=3", "audioTrack=0&start=1&end=0.5"]:
+            assert client.get(url + "&" + query).status_code == 422
+        data = client.get(url + "&audioTrack=0&start=0.75&end=1.25").json()
+        assert data["sampleRate"] == 16000 and data["start"] == 0.75 and data["duration"] == 0.5
+        samples = array.array("h", base64.b64decode(data["pcm16le"]))
+        assert len(samples) == 8000 and max(samples[:3900]) > 8000 and not any(samples[4100:])
+        assert not list(tmp_path.rglob("waveform-*.json"))
+        normal = client.get(f"/api/media/{info['id']}/waveform?audioTrack=0&start=0.75&end=1.25").json()
+        assert "pcm16le" not in normal and "peaks" in normal

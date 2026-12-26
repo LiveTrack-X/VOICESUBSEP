@@ -1,4 +1,24 @@
 export type DensityTile = { left: number; cssWidth: number; cssHeight: number; width: number; height: number; dpr: number; trackWidth: number };
+
+/** Prefix maxima retain long, overlapping captions that begin before the viewport. */
+export function indexIntervals<T extends {start: number; end: number}>(items: readonly T[]) {
+  const sorted = [...items].sort((a, b) => a.start - b.start);
+  let last = -Infinity;
+  const ends = sorted.map(item => last = Math.max(last, item.end));
+  return (start: number, end: number) => {
+    let low = 0, high = ends.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (ends[mid] <= start) low = mid + 1;
+      else high = mid;
+    }
+    const visible: T[] = [];
+    for (let i = low; i < sorted.length && sorted[i].start < end; i++) {
+      if (sorted[i].end > start) visible.push(sorted[i]);
+    }
+    return visible;
+  };
+}
 /** Rasterize only the visible portion plus a small scroll margin. Backing pixels
  * follow DPR exactly; they never represent the entire zoomed timeline. */
 export function densityTile(trackWidth: number, visibleStart: number, visibleEnd: number, pixelRatio: number, overscan = 96): DensityTile {

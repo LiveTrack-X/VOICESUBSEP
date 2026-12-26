@@ -16,6 +16,8 @@ export function PreviewWidthResizer() {
 
 const FOCUS_STORAGE_KEY = "voicesubsep-editor-focus-v1";
 const NARROW_FOCUS_STORAGE_KEY = "voicesubsep-editor-focus-narrow-v1";
+// Below the split-pane breakpoint the preview stacks above the captions.
+const STACKED = "(max-width: 1199px)";
 
 function readFocused(narrow: boolean): boolean {
   try {
@@ -32,7 +34,7 @@ export function EditorWorkspace({ children, noteReveal, tools, modes, analysisAp
   analysisApplied?: number;
 }) {
   const { t } = useI18n();
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 1000px)").matches);
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(STACKED).matches);
   const [focused, setFocused] = useState(() => readFocused(narrow));
   useEffect(() => {
     if (!analysisApplied) return;
@@ -57,7 +59,7 @@ export function EditorWorkspace({ children, noteReveal, tools, modes, analysisAp
   // Reveal notes in the same commit so NotesPanel measures a visible card.
   const focusedView = focused && !(noteReveal && previousNoteReveal.current !== noteReveal);
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 1000px)");
+    const query = window.matchMedia(STACKED);
     const resize = () => { setNarrow(query.matches); setFocused(readFocused(query.matches)); };
     query.addEventListener("change", resize);
     return () => query.removeEventListener("change", resize);

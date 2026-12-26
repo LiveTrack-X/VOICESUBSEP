@@ -46,6 +46,11 @@ test('explicit check downloads metadata only, then verifies/assembles before ins
   const f = await fixture(t); assert.equal(f.calls.length, 0);
   await assert.rejects(f.updater.quitAndInstall(), /검증/);
   await f.updater.checkForUpdates(); assert.equal(f.calls.length, 3); assert.equal(f.launched.length, 0);
+  assert.deepEqual(f.events.at(-1), ['update-available', {
+    version: f.m.version,
+    downloadBytes: f.payload.length + f.exe.length,
+    releasePage: 'https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.3.0',
+  }]);
   await f.updater.downloadUpdate();
   assert.deepEqual(await fs.readFile(path.join(f.directory, '0.3.0', f.m.payload.name)), f.payload);
   assert.equal(f.launched.length, 0); assert.equal(f.events.at(-1)[0], 'update-downloaded');
@@ -115,6 +120,10 @@ test('invalid cache remains downloadable even when backend recovery also fails',
   await fs.unlink(path.join(f.directory, '0.3.0', f.m.payload.name));
   const failure = await controller.install();
   assert.equal(failure.state, 'error'); assert.match(failure.error, /synthetic backend failure/);
+  assert.equal(failure.retry, 'check');
+  assert.equal(failure.availableVersion, undefined);
+  assert.equal(failure.downloadBytes, undefined);
+  assert.equal(failure.releasePage, undefined);
   assert.equal(controller.ready, false);
   assert.equal((await controller.check()).state, 'available');
   assert.equal((await controller.download()).state, 'downloaded');
