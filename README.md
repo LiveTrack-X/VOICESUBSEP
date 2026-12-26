@@ -57,6 +57,8 @@
 
 ## Updating from 0.3.8 / 기존 앱에서 업데이트
 
+[Windows에서 0.3.8 → 0.5.0 설치·재시작 및 자막 복원 확인 / Verified upgrade](https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/51922241601)
+
 1. **저장**으로 프로젝트 JSON을 보관하고 녹음·분석·렌더를 마칩니다. / Save a project JSON and finish active tasks.
 2. 0.3.8 상단의 **앱 업데이트 → 업데이트 확인 → 다운로드**를 누릅니다. / In 0.3.8, open **App update → Check for updates → Download**.
 3. **설치하고 재시작**을 누른 뒤 상단 버전이 **0.5.0**인지 확인합니다. / Select **Install and restart** and check the version in the header.

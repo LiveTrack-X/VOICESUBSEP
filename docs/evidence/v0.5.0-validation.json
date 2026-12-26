@@ -307,6 +307,127 @@
   "scopeLimits": [
     "The user installation and user profile were not used for any test. The local preflight intercepts installer launch.",
     "Synthetic media checks do not measure long 4K performance or transcription accuracy.",
-    "The local smoke test checks the model controls. It does not benchmark Cohere, Demucs or Premiere."
-  ]
+    "The Cohere Nano and Whisper tiny checks verify word timing and original preservation on synthetic speech. No recognition score, Demucs quality measurement or Premiere import check is implied."
+  ],
+  "optionalCohereNanoSmoke": {
+    "version": "0.5.0",
+    "offline": true,
+    "backendSha256": "456ea8a316ddeb805c87e117df2c11f275d3230429d926488a3a63af6bb4d8a8",
+    "fixtureSha256": "01fc93317a1080afa774f5f13f4122031b5b0ab8dc689893abdabe58917f85ef",
+    "selection": {
+      "start": 0.0625,
+      "end": 5.375,
+      "frames": 85000,
+      "sampleRate": 16000,
+      "words": 11,
+      "model": "cohere-nano",
+      "invalidRangeRejected": true,
+      "sourceClockVerified": true,
+      "sha256": "624ee938da2ec7427d1555612559234dc71d9b3655b01e5e645649fb1331a0cb"
+    },
+    "sourceUnchanged": true,
+    "shutdown": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    },
+    "approximateWholeSmokeSeconds": 589,
+    "scope": "Includes server startup, media upload, waveform extraction, model load, CPU retranscription and shutdown. The host also ran packaging and verification jobs, and CPU load reached 100%. This is not an isolated inference benchmark."
+  },
+  "publicRelease": {
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0",
+    "publishedAt": "2026-12-26T08:32:03Z",
+    "targetCommit": "035bfc9cdcb97e33c7996c0b404066f652d905c0",
+    "prerelease": false,
+    "assetCount": 11,
+    "allGitHubDigestsMatch": true,
+    "latestDownloadAliasVerified": true,
+    "signatureValid": true,
+    "updaterEvents": [
+      {
+        "version": "0.3.5",
+        "event": "available",
+        "offeredVersion": "0.5.0"
+      },
+      {
+        "version": "0.3.6",
+        "event": "available",
+        "offeredVersion": "0.5.0"
+      },
+      {
+        "version": "0.3.7",
+        "event": "available",
+        "offeredVersion": "0.5.0"
+      },
+      {
+        "version": "0.3.8",
+        "event": "available",
+        "offeredVersion": "0.5.0"
+      },
+      {
+        "version": "0.5.0",
+        "event": "not-available",
+        "offeredVersion": "0.5.0"
+      }
+    ],
+    "latestAtVerification": true,
+    "tagWorkflow": {
+      "url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/51921980851",
+      "conclusion": "success"
+    },
+    "anonymousDownloads": {
+      "allSizesAndSha256Match": true,
+      "files": 11,
+      "bytes": 2401733543
+    },
+    "updateCheck": {
+      "method": "ReleaseUpdater in a temporary cache with the launch step disabled. Updater code and public key loaded from v0.3.8 and compared with the 0.3.5, 0.3.6 and 0.3.7 tags.",
+      "currentVersion": "0.3.8",
+      "matchingUpdaterVersions": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.3.8"
+      ],
+      "startedAt": "2026-12-26T08:32:14.528Z",
+      "finishedAt": "2026-12-26T08:37:11.506Z",
+      "ready": "0.5.0",
+      "payloadSha256": "70c7fb4b2a4011d7145dcb26b08583e3df2663616d2cedf26c6d716fcf8ceb7a",
+      "installed": false,
+      "fullPayloadDownloaded": true,
+      "combinedPayloadMatchesSignedManifest": true,
+      "downloadedExecutablesExecuted": false
+    },
+    "windowsUpgrade": {
+      "workflow": {
+        "url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/51922241601",
+        "headSha": "035bfc9cdcb97e33c7996c0b404066f652d905c0",
+        "headBranch": "v0.5.0",
+        "conclusion": "success",
+        "startedAt": "2026-12-26T08:32:06Z",
+        "updatedAt": "2026-12-26T08:44:46Z"
+      },
+      "environment": "Disposable GitHub-hosted Windows runner, no pre-existing installation or app profile",
+      "sourceVersion": "0.3.8",
+      "destinationVersion": "0.5.0",
+      "path": "Published 0.3.8 in-app check, download, install and restart through editor controls",
+      "publishedInstallerAndPayloadVerified": true,
+      "exitedCleanly": true,
+      "automaticRestartVerified": true,
+      "executableVersion": "0.5.0",
+      "apiVersion": "0.5.0",
+      "koreanSrtCaptionRestoredOnReopen": true,
+      "autoCheckDefaultOn": true,
+      "automaticPublicCheckCurrent": true,
+      "observedSeconds": {
+        "measurement": "Elapsed time between GitHub runner log messages, one update attempt",
+        "firstDownloadProgressToVerified": 260.2,
+        "verifiedToNewProcessAndBackendReady": 226.8,
+        "firstDownloadProgressToNewProcessAndBackendReady": 486.9,
+        "reopenedEditorReadyToCurrentReported": 9.8
+      }
+    }
+  }
 }
