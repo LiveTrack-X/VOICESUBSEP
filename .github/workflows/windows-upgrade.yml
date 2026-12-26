@@ -1,0 +1,28 @@
+name: Windows release upgrade
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_only:
+        description: 'Only install and open the signed 0.3.8 release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    if: github.repository == 'LiveTrack-X/VOICESUBSEP'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the previous app and its in-app update
+        env:
+          BASELINE_ONLY: ${{ inputs.baseline_only }}
+        run: node scripts/windows-upgrade-smoke.cjs
