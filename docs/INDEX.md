@@ -1,8 +1,12 @@
 # Documentation / 문서 안내
 
-For Windows 0.3.8, see the [release record](releases/v0.3.8.md) for download and verification status. Start with [subtitle extraction and editing](USER-GUIDE.md#4-자막인물타임라인-편집) or [video export](USER-GUIDE.md#5-간단한-컷과-출력).
+**0.5.0**에서는 [자막 추출부터 이어서 편집까지](UTTERANCE-REVIEW.md#긴-작업을-나누어-진행하기), [원본 연결과 검수](UTTERANCE-REVIEW.md#원본-연결과-검수), [단어 수정과 컷 영상 저장](UTTERANCE-REVIEW.md#단어-수정과-컷-영상-저장), [발화 경계 검수](UTTERANCE-REVIEW.md#첫-음절과-말끝-확인), [업데이트 안내와 자동 확인](USER-GUIDE.md#11-앱-업데이트)을 참고하세요.
 
-Windows 0.3.8 설치 파일과 검증 상태는 [릴리즈 기록](releases/v0.3.8.md)에서 확인하세요. [자막 추출과 편집](USER-GUIDE.md#4-자막인물타임라인-편집)부터 시작하고 필요할 때 [영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력)를 사용하세요.
+For Windows 0.5.0, see the [release record](releases/v0.5.0.md) for download and verification status. Start with [subtitle extraction and editing](USER-GUIDE.md#4-자막인물타임라인-편집) or [video export](USER-GUIDE.md#5-간단한-컷과-출력).
+
+Windows 0.5.0 설치 파일과 검증 상태는 [릴리즈 기록](releases/v0.5.0.md)에서 확인하세요. [자막 추출과 편집](USER-GUIDE.md#4-자막인물타임라인-편집)부터 시작하고 필요할 때 [영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력)를 사용하세요.
+
+**0.5.0** adds review batches, time-based zoom, word context menus, manual speaker assignment and optional automatic checks. / 묶음 검수, 시간 단위 확대, 단어 우클릭, 직접 화자 배정 및 자동 확인 설정을 추가했습니다.
 
 **0.3.8** adds direct SRT downloads, word and transcript editing, reusable 720p previews and optional MP4 subtitle effects. / SRT 바로 저장, 단어·대본 편집, 720p 미리보기 재사용과 MP4 자막 효과를 추가했습니다.
 
@@ -24,6 +28,7 @@ Windows 0.3.8 설치 파일과 검증 상태는 [릴리즈 기록](releases/v0.3
 
 | Purpose / 목적 | Document / 문서 |
 | --- | --- |
+| Windows 0.5.0 installer and verification / Windows 0.5.0 설치 파일·검증 | [0.5.0 release record / 릴리즈 기록](releases/v0.5.0.md) |
 | Windows 0.3.8 installer and verification / Windows 0.3.8 설치 파일·검증 | [0.3.8 release record / 릴리즈 기록](releases/v0.3.8.md) |
 | Windows 0.3.7 installer and verification / Windows 0.3.7 설치 파일·검증 | [0.3.7 release record / 릴리즈 기록](releases/v0.3.7.md) |
 | 0.3.6 subtitle editor and optional speech tools / 0.3.6 자막 편집·선택 음성 도구 | [0.3.6 release record / 릴리즈 기록](releases/v0.3.6.md) |
@@ -47,6 +52,9 @@ Windows 0.3.8 설치 파일과 검증 상태는 [릴리즈 기록](releases/v0.3
 
 ## Development and release / 개발·배포
 
+- [자막 편집 화면과 장시간 검수 개선안](REVIEW-WORKFLOW-PLAN.md) · [0.5.0 검수와 추출 확인 기록](REVIEW-WORKFLOW-CHECK.md) · [클릭 가능한 검수 시안](REVIEW-PROTOTYPE.html)
+- [0.5.0 긴 영상 타임라인 사용법](UTTERANCE-REVIEW.md#긴-영상의-타임라인) · [재연결과 재생 중 스크롤 측정](LONG-MEDIA-TIMELINE.md)
+- [0.5.0 release and verification record / 0.5.0 릴리즈·검증 기록](releases/v0.5.0.md) · [업데이트 설정과 재시도 시험](UPDATE-REVIEW-CHECK.md)
 - [0.3.8 release and verification record / 0.3.8 릴리즈·검증 기록](releases/v0.3.8.md)
 - [0.3.7 release and verification record / 0.3.7 릴리즈·검증 기록](releases/v0.3.7.md)
 - [0.3.6 release and verification record / 0.3.6 릴리즈·검증 기록](releases/v0.3.6.md)

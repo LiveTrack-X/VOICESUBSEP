@@ -6,10 +6,31 @@
 
 **인터뷰·회의·영상의 음성을 화자별 자막으로 만들고 직접 검수하세요.** VOICESUBSEP은 기본적으로 내 컴퓨터에서 음성 인식과 화자 분석을 실행하고, 원본을 들으며 결과를 고치는 타임라인 편집기를 제공합니다.
 
-[![Download VOICESUBSEP for Windows](https://img.shields.io/badge/Download-Windows%20x64-6846e8?style=for-the-badge)](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Online-Setup-x64.exe)
+[![Download VOICESUBSEP for Windows](https://img.shields.io/badge/Download-Windows%20x64-6846e8?style=for-the-badge)](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Online-Setup-x64.exe)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/livetrack)
 
-[Windows 다운로드](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Online-Setup-x64.exe) · [모든 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases) · [사용자 가이드](docs/USER-GUIDE.md) · [기능 현황과 제한](docs/FEATURE-STATUS.md)
+[Windows 다운로드](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Online-Setup-x64.exe) · [0.5.0 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0) · [0.3.8에서 업데이트](docs/USER-GUIDE.md#11-앱-업데이트) · [사용자 가이드](docs/USER-GUIDE.md) · [기능 현황과 제한](docs/FEATURE-STATUS.md)
+
+**자막만 필요하면** 파일 선택 후 자막 추출 → 결과 적용 → **SRT**로 끝입니다. 검수와 영상 출력은 필요할 때만 진행하세요.
+
+**Just need subtitles?** Select a recording, apply the transcription and click **SRT**. Review and video rendering are optional.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/evidence/editor-v050-dark.png">
+  <img alt="VOICESUBSEP 0.5.0 · 한국어 예제 인터뷰의 화자별 자막, 검수 도구와 오디오 파형" src="docs/evidence/editor-v050.png">
+</picture>
+
+## 0.5.0에서 달라진 점 / What's new
+
+| 하고 싶은 일 / Task | 시작 위치 / Where to start |
+| --- | --- |
+| [긴 인터뷰 검수](docs/UTTERANCE-REVIEW.md#긴-작업을-나누어-진행하기) / Review in batches | **검수 필요 → 필터 → 다음 20개** 또는 **현재부터 10분**. 앞뒤 듣기 `Alt+R`, 보류 `Alt+H`, 완료 `Alt+Enter`. / Review 20 captions or 10 minutes at a time. Resume on this device. |
+| [화자 배정](docs/UTTERANCE-REVIEW.md#원본-연결과-검수) / Choose a speaker | **미배정 → 상세 → 미배정 보완 검토**에서 듣고 직접 배정합니다. 비율은 화자 활동이 겹친 시간입니다. / Listen before assigning. Overlap measures time, so several people can total more than 100%. |
+| [세밀한 편집](docs/UTTERANCE-REVIEW.md#단어-수정과-컷-영상-저장) / Edit words and cuts | **단어**를 우클릭해 문구를 고치거나 해당 시간을 편집본에서 제외합니다. 나눌 때는 두 문장과 분할 시각을 먼저 확인합니다. / Right-click a timed word to edit text or skip that interval on every track. Preview both halves before splitting. |
+| [긴 영상 탐색](docs/UTTERANCE-REVIEW.md#긴-영상의-타임라인) / Navigate long files | **5초 보기**나 **선택 자막 맞춤**으로 확대하세요. 목록과 타임라인은 따로 움직입니다. / Drop a source, track reconnection progress, zoom to a caption and scroll independently during playback. |
+| [발화 경계 듣기](docs/UTTERANCE-REVIEW.md#첫-음절과-말끝-확인) / Check utterances | **상세 → 발화 경계 검수**에서 앞뒤 소리를 비교합니다. **내보내기**에서 외부 도구용 구간 JSON도 저장할 수 있습니다. / Compare boundaries and export cue JSON for [tts-segmentation](https://github.com/LiveTrack-X/tts-segmentation). |
+
+[릴리즈 기록과 검증 범위 / Release checks](docs/releases/v0.5.0.md) · [장시간 작업 확인 / Review tests](docs/REVIEW-WORKFLOW-CHECK.md) · [재생 중 타임라인 측정 / Playback measurements](docs/LONG-MEDIA-TIMELINE.md)
 
 ## From recording to subtitles / 녹음에서 자막까지
 
@@ -21,6 +42,10 @@
 
 **저장된 프로젝트가 있다면** 원본을 다시 연결하지 않아도 JSON에서 자막을 저장할 수 있습니다. 영상 렌더링 없이 컷을 반영한 SRT·ASS도 만들 수 있습니다.
 
+**컷이 있을 때** 상단 **원본용 SRT**는 모든 자막의 원래 시간을 유지합니다. **편집본용 SRT**는 제외 구간을 반영합니다. 영상 파일은 원본을 연결하고 **내보내기 → 편집본 내보내기**에서 MP4로 저장하세요. 제외해도 원본 파일과 자막은 남습니다.
+
+**With cuts**, choose the source SRT to keep the original times or the edited SRT to follow the cut. To save a separate MP4, connect the source video and open **Export → Export edit**.
+
 ### What you can do / 주요 기능
 
 - **Local-first transcription and diarization.** Choose a language and a local model. Cohere Transcribe 2 and Nano support offline file transcription after setup. Optional cloud providers are separate and only receive audio after you select them and confirm. / **로컬 음성 인식·화자 분석.** 음성 언어와 로컬 모델을 선택합니다. Cohere Transcribe 2와 Nano는 준비 후 오프라인으로 파일을 전사합니다. 클라우드 공급자는 별도 선택과 전송 확인 후에만 음성을 받습니다.
@@ -30,35 +55,35 @@
 - **Interview and meeting workflows.** Arrange a speaker transcript by time, add interview answers and meeting notes yourself, and export documents or subtitles. Meeting summaries are not generated automatically. / **인터뷰·회의 작업.** 화자별 발언을 시간순으로 정리하고 인터뷰 답변과 회의 메모를 직접 작성해 문서·자막으로 내보냅니다. 회의 요약을 자동 작성하지는 않습니다.
 - **Optional audio processing.** Preview local Demucs vocal enhancement, RNNoise or separately installed VST3 effects before choosing a processing chain. / **선택형 오디오 처리.** 로컬 Demucs 보컬 강화, RNNoise, 별도 설치한 VST3 효과를 미리 듣고 적용할 조합을 정합니다.
 
+## Updating from 0.3.8 / 기존 앱에서 업데이트
+
+1. **저장**으로 프로젝트 JSON을 보관하고 녹음·분석·렌더를 마칩니다. / Save a project JSON and finish active tasks.
+2. 0.3.8 상단의 **앱 업데이트 → 업데이트 확인 → 다운로드**를 누릅니다. / In 0.3.8, open **App update → Check for updates → Download**.
+3. **설치하고 재시작**을 누른 뒤 상단 버전이 **0.5.0**인지 확인합니다. / Select **Install and restart** and check the version in the header.
+
+0.5.0은 새 버전 **자동 확인이 기본으로 켜져 있습니다**. **설정 및 오류 로그 → 앱 업데이트**에서 끄면 수동 확인만 사용합니다. 다운로드와 설치는 각각 직접 선택합니다. [업데이트가 안 될 때](docs/USER-GUIDE.md#11-앱-업데이트)
+
+**Automatic checks default to on** in 0.5.0. Turn them off in Settings to check manually. You choose when to download and install.
+
 ## Get started / 시작하기
 
-Use the Windows x64 online setup for 0.3.8. The helper downloads and verifies the multi-gigabyte app package. Speech-model weights are downloaded separately when needed. Keep at least **16 GiB free** for setup, working data and models, with additional space for the optional Cohere Python runtime. A compatible NVIDIA driver is needed for NVIDIA GPU acceleration. CPU processing is available. [Windows x64 online setup](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Online-Setup-x64.exe)
+Use the Windows x64 online setup for 0.5.0. The helper downloads and verifies the 2.40 GB app package. Speech-model weights are downloaded separately when needed. Keep at least **16 GiB free** for setup, working data and models, with additional space for the optional Cohere Python runtime. A compatible NVIDIA driver is needed for NVIDIA GPU acceleration. CPU processing is available. [Windows x64 online setup](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Online-Setup-x64.exe)
 
-0.3.8용 Windows x64 온라인 설치기가 수 GB 실행 패키지를 내려받아 검증합니다. 음성 모델 가중치는 필요할 때 별도로 받습니다. 설치·작업 파일·모델을 위해 **16 GiB 이상 여유 공간**을 권장하며, Cohere 로컬 실행환경에는 추가 공간이 필요합니다. NVIDIA GPU 가속에는 호환 드라이버가 필요합니다. CPU로도 처리할 수 있습니다. [Windows x64 온라인 설치기](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Online-Setup-x64.exe)
+0.5.0용 Windows x64 온라인 설치기가 약 2.40 GB의 실행 패키지를 내려받아 검증합니다. 음성 모델 가중치는 필요할 때 별도로 받습니다. 설치·작업 파일·모델을 위해 **16 GiB 이상 여유 공간**을 권장하며, Cohere 로컬 실행환경에는 추가 공간이 필요합니다. NVIDIA GPU 가속에는 호환 드라이버가 필요합니다. CPU로도 처리할 수 있습니다. [Windows x64 온라인 설치기](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Online-Setup-x64.exe)
 
-Windows 10/11 x64 is supported. The online setup requires an internet connection and .NET Framework 4.8 or later. Windows executables are Authenticode-unsigned. The optional Cohere offline setup has its own ZIP. / Windows 10/11 x64에서 사용할 수 있습니다. 온라인 설치에는 인터넷 연결과 .NET Framework 4.8 이상이 필요합니다. Windows 실행 파일은 Authenticode 미서명입니다. 선택형 Cohere 오프라인 환경은 전용 ZIP으로 준비합니다. [Cohere offline setup ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Cohere-Offline-Setup.zip)
+Windows 10/11 x64 is supported. The online setup requires an internet connection and .NET Framework 4.8 or later. Windows executables are Authenticode-unsigned. The optional Cohere offline setup has its own ZIP. / Windows 10/11 x64에서 사용할 수 있습니다. 온라인 설치에는 인터넷 연결과 .NET Framework 4.8 이상이 필요합니다. Windows 실행 파일은 Authenticode 미서명입니다. 선택형 Cohere 오프라인 환경은 전용 ZIP으로 준비합니다. [Cohere offline setup ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Cohere-Offline-Setup.zip)
 
 ## What to expect / 알아둘 점
 
-Speech recognition and speaker labels are drafts: listen to the original before publishing. Quiet speech, overlapping voices, music and noise can cause misses or wrong assignments. Speaker diarization does not separate mixed audio or restore inaudible words. The new speaker-review suggestions are not automatic corrections, and real-audio accuracy gains have not been measured.
+Speech recognition and speaker labels are drafts. Listen to the original before publishing. Quiet speech, overlapping voices, music and noise can cause misses or wrong assignments. Speaker diarization does not separate mixed audio or restore inaudible words. The new speaker-review suggestions are not automatic corrections, and real-audio accuracy gains have not been measured.
 
 음성 인식과 화자 표시는 초안입니다. 공개하기 전에 원본을 확인하세요. 작은 목소리·겹친 대화·음악·잡음은 누락이나 오배정을 만들 수 있습니다. 화자 분석은 섞인 음성을 분리하거나 들리지 않는 말을 복원하지 않습니다. 새 미배정 검토 후보는 자동 수정이 아니며 실제 음성의 정확도 개선은 아직 측정하지 않았습니다.
 
 Project files save edits and references, **not the original media**. Keep the source file and a separate project backup. / 프로젝트 파일에는 편집 내용과 참조 정보가 저장되며 **원본 미디어는 포함되지 않습니다.** 원본과 별도 프로젝트 백업을 함께 보관하세요.
 
-## 0.3.8 / 변경 사항
-
-| Workflow / 작업 | New in 0.3.8 / 달라진 점 |
-| --- | --- |
-| Subtitles / 자막 | Quick SRT, dialogue-only SRT, styled ASS and word highlighting / SRT 바로 저장, 대사만 SRT, 스타일·단어 강조 ASS |
-| Editing / 편집 | Continuous transcript, word snapping, reviewed gap removal and draggable caption positions / 대본 연속 스크롤, 단어 경계 맞춤, 검토 후 공백 제외, 자막 위치 드래그 |
-| Longer videos / 긴 영상 | Optional reusable 720p preview. Transcription and final export use the original / 재사용 가능한 720p 미리보기. 전사와 최종 출력에는 원본 사용 |
-| Video / 영상 | Up to 10 seconds of test output, 720p–4K and portrait MP4, CPU or automatic GPU encoding, EDL/XML cut lists / 최대 10초 시험 출력, 720p~4K·세로 MP4, CPU 또는 GPU 자동 인코딩, EDL·XML 컷 목록 |
-
-[0.3.8 release record / 릴리즈 기록](docs/releases/v0.3.8.md) · [Editing guide / 편집 방법](docs/USER-GUIDE.md#4-자막인물타임라인-편집) · [Cohere offline setup / 오프라인 모델 준비](docs/MODEL-SETUP.md#cohere-transcribe-2-로컬-준비)
-
 ## Learn more / 더 알아보기
 
+- [Previous releases / 이전 버전](https://github.com/LiveTrack-X/VOICESUBSEP/releases)
 - [User guide / 사용자 가이드](docs/USER-GUIDE.md)
 - [Feature status and remaining work / 기능 현황과 남은 작업](docs/FEATURE-STATUS.md)
 - [All documentation / 문서 목차](docs/INDEX.md)
@@ -68,7 +93,7 @@ Project files save edits and references, **not the original media**. Keep the so
 
 ## Run from source / 소스에서 실행
 
-Requires Node.js 22.12+, npm, uv and FFmpeg/FFprobe on `PATH`. Setup creates a Python 3.12 environment. Model weights are separate. This is for development; installer users do not need these tools.
+Requires Node.js 22.12+, npm, uv and FFmpeg/FFprobe on `PATH`. Setup creates a Python 3.12 environment. Model weights are separate. These tools are only needed to run from source.
 
 Node.js 22.12 이상, npm, uv, `PATH`에 등록된 FFmpeg/FFprobe가 필요합니다. setup은 Python 3.12 환경을 준비합니다. 모델 가중치는 별도입니다. 개발 환경용이며 설치형 사용자는 아래 도구를 준비할 필요가 없습니다.
 

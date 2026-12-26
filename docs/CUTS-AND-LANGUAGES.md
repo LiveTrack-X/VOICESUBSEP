@@ -1,6 +1,6 @@
 # Cuts, timestamps and languages / 컷·자막 시각·언어
 
-**0.3.8** · [사용자 가이드](USER-GUIDE.md#5-간단한-컷과-출력) · [기능 현황](FEATURE-STATUS.md) · [릴리즈 기록](releases/v0.3.8.md)
+**0.5.0** · [사용자 가이드](USER-GUIDE.md#5-간단한-컷과-출력) · [기능 현황](FEATURE-STATUS.md) · [릴리즈 기록](releases/v0.5.0.md)
 
 The header **SRT** button keeps source times. **Save edited subtitles only** applies project cuts without rendering. For an exact match to a particular export, save subtitles and notes from the completed output. Frame and sample boundaries may differ from the times typed into the editor.
 

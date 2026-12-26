@@ -1,6 +1,6 @@
 # v0.1 development handoff — 2026-09-24
 
-> For 0.3.8 see [feature status](FEATURE-STATUS.md) and the [release record](releases/v0.3.8.md). / 0.3.8 기능과 릴리즈 검증 범위는 [기능 현황](FEATURE-STATUS.md)과 [릴리즈 기록](releases/v0.3.8.md)을 확인하세요. 아래는 초기 개발 당시 기록입니다.
+> For 0.5.0 see [feature status](FEATURE-STATUS.md) and the [release record](releases/v0.5.0.md). / 0.5.0 기능과 릴리즈 검증 범위는 [기능 현황](FEATURE-STATUS.md)과 [릴리즈 기록](releases/v0.5.0.md)을 확인하세요. 아래는 초기 개발 당시 기록입니다.
 
 > Historical initial handoff: the runtime availability and test counts below describe the early implementation. Current Nemotron source/UI execution evidence and limitations are in [NEMOTRON-SMOKE.md](NEMOTRON-SMOKE.md); retain this document as the earlier record.
 

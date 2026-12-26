@@ -1,12 +1,22 @@
 # Online Installer / 온라인 설치기
 
-[Download VOICESUBSEP 0.3.8 for Windows 10/11 x64 · Windows 온라인 설치기](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/VOICESUBSEP-0.3.8-Online-Setup-x64.exe) · [SHA-256](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/SHA256SUMS.txt) · [Release notes / 릴리즈 기록](releases/v0.3.8.md)
+[Download VOICESUBSEP 0.5.0 for Windows 10/11 x64 · Windows 온라인 설치기](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Online-Setup-x64.exe) · [SHA-256](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/SHA256SUMS.txt) · [Release notes / 릴리즈 기록](releases/v0.5.0.md)
 
 Run the online installer to fetch and verify the matching application files. Existing users can also check for updates inside VOICESUBSEP. Complete your edits and save the project JSON before choosing to install and restart. See [distribution notices](BUNDLED-NOTICES.md) for redistribution terms.
 
 처음 설치할 때는 위 온라인 설치기 하나를 실행하면 됩니다. 설치기가 같은 버전의 앱 파일을 내려받아 검증합니다. GitHub 로그인은 필요 없습니다. 기존 사용자는 앱 상단의 업데이트 확인 버튼으로 다운로드한 뒤, 프로젝트 JSON을 저장하고 설치와 재시작을 선택하세요.
 
 For offline Cohere transcription, prepare the model and its runtime separately. / 오프라인 Cohere 전사는 [모델과 실행환경을 별도로 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비)합니다. 자막을 추출하거나 SRT로 저장하는 데 이 선택 기능은 필요하지 않습니다.
+
+## 0.5.0 다운로드 크기 / Download sizes
+
+| 항목 / Item | 크기 / Bytes |
+| --- | ---: |
+| 온라인 설치 도우미 / Online setup | 166,912 |
+| 설치기와 데이터 조각 3개 / Installer and three parts | 2,401,538,006 |
+| 설치 후 앱 파일 / Application files before models and user data | 5,466,622,867 |
+
+앱 업데이트는 설치기와 데이터 조각을 직접 받습니다. 선택형 모델과 설치 중 필요한 임시 공간은 별도입니다. / In-app updates fetch the installer and its parts directly. Leave additional space for assembly, installation and optional models.
 
 ## Requirements / 준비 사항
 
@@ -25,13 +35,13 @@ Python·FFmpeg·음성 라이브러리·CUDA 런타임과 **Silero VAD ONNX·고
 
 ## Install / 설치
 
-1. After publication is confirmed in the release record, download **`VOICESUBSEP-0.3.8-Online-Setup-x64.exe`** and run it. The Windows executable is Authenticode-unsigned; verify its source and published checksum.
+1. Download **`VOICESUBSEP-0.5.0-Online-Setup-x64.exe`** and run it. The Windows executable is Authenticode-unsigned; verify its source and published checksum.
 2. Choose **Download limit**: `40 Mbps (5 MB/s)`, `80 Mbps (10 MB/s)` or `Unlimited`. The default is **80 Mbps**. This limits this downloader, not all computer traffic or a guaranteed reserved bandwidth for other apps.
 3. Press **Download & install**. The helper downloads, verifies and assembles the existing installer data. Progress shows the current file/stage, not a prediction of total install time.
 4. After verification, the regular NSIS installation wizard opens. Follow its prompts. Save projects and close the old app before installing.
 5. Open VOICESUBSEP and prepare the speech models as needed. Download completion or starting the wizard is not the same as finishing installation.
 
-1. 릴리즈 기록에서 게시를 확인한 뒤 **`VOICESUBSEP-0.3.8-Online-Setup-x64.exe`**를 실행합니다. Windows Authenticode 미서명이므로 출처와 공개 체크섬을 확인하세요.
+1. **`VOICESUBSEP-0.5.0-Online-Setup-x64.exe`**를 실행합니다. Windows Authenticode 미서명이므로 출처와 공개 체크섬을 확인하세요.
 2. **다운로드 제한**에서 `40 Mbps (5 MB/s)`, `80 Mbps (10 MB/s)`, `제한 없음`을 선택합니다. 기본값은 **80Mbps**입니다. 이 도우미의 속도만 조절하며 컴퓨터 전체 트래픽을 제한하거나 다른 앱의 대역폭을 보장하지 않습니다.
 3. **다운로드 및 설치**를 누르면 기존 설치 데이터를 받고 검증·재조립합니다. 진행률은 현재 파일·단계를 표시하며 전체 설치 시간 예측은 아닙니다.
 4. 검증 후 일반 NSIS 설치 마법사가 열리면 안내에 따라 진행합니다. 설치 전 프로젝트를 저장하고 기존 앱을 종료하세요.
@@ -46,7 +56,7 @@ Python·FFmpeg·음성 라이브러리·CUDA 런타임과 **Silero VAD ONNX·고
 Cache / 캐시:
 
 ```text
-%LOCALAPPDATA%\VOICESUBSEP\InstallerCache\0.3.8
+%LOCALAPPDATA%\VOICESUBSEP\InstallerCache\0.5.0
 ```
 
 - Completed files are reused only after size and SHA256 checks. Partial downloads are retained as `.partial` and requested with HTTP Range. If the server ignores Range and returns the whole file, that file starts over instead of appending duplicate bytes.
@@ -62,9 +72,9 @@ Each online EXE pins its own version's names, sizes and SHA256 hashes. It fetche
 
 온라인 EXE마다 해당 버전의 이름·크기·SHA256을 고정합니다. 공개 HTTPS로 같은 버전의 NSIS EXE·데이터 조각을 받고 각 파일·재조립 결과를 검증한 뒤 **`--package-file` 없이** EXE를 실행합니다. 같은 폴더 payload·NSIS SHA512 검사를 유지합니다. 해시 일치는 Windows 게시자 신뢰나 설치 성공을 증명하지 않습니다.
 
-Publication/download/installation status for this guide belongs to [0.3.8](releases/v0.3.8.md). The historical [0.3.3](releases/v0.3.3.md), [0.3.2](releases/v0.3.2.md), [0.3.1](releases/v0.3.1.md), [0.3.0](releases/v0.3.0.md), [0.2.1](releases/v0.2.1.md) and [0.2.0](releases/v0.2.0.md) records remain unchanged and do not prove installation or GPU inference for a different build.
+Publication/download/installation status for this guide belongs to [0.5.0](releases/v0.5.0.md). The historical [0.3.3](releases/v0.3.3.md), [0.3.2](releases/v0.3.2.md), [0.3.1](releases/v0.3.1.md), [0.3.0](releases/v0.3.0.md), [0.2.1](releases/v0.2.1.md) and [0.2.0](releases/v0.2.0.md) records remain unchanged and do not prove installation or GPU inference for a different build.
 
-이 안내의 게시·다운로드·설치 상태는 [0.3.8 기록](releases/v0.3.8.md)을 따릅니다. 과거 [0.3.3](releases/v0.3.3.md)·[0.3.2](releases/v0.3.2.md)·[0.3.1](releases/v0.3.1.md)·[0.3.0](releases/v0.3.0.md)·[0.2.1](releases/v0.2.1.md)·[0.2.0](releases/v0.2.0.md) 기록은 그대로 보존하며 다른 빌드의 설치·GPU 추론 증거로 재사용하지 않습니다.
+이 안내의 게시·다운로드·설치 상태는 [0.5.0 기록](releases/v0.5.0.md)을 따릅니다. 과거 [0.3.3](releases/v0.3.3.md)·[0.3.2](releases/v0.3.2.md)·[0.3.1](releases/v0.3.1.md)·[0.3.0](releases/v0.3.0.md)·[0.2.1](releases/v0.2.1.md)·[0.2.0](releases/v0.2.0.md) 기록은 그대로 보존하며 다른 빌드의 설치·GPU 추론 증거로 재사용하지 않습니다.
 
 The app's **in-app updater is separate from this setup helper**. It uses a bundled Ed25519 public key to authenticate a GitHub release manifest and SHA256 to verify split files/payload, with explicit check/download/install and serial 80 Mbps transfers. Its incomplete individual downloads restart; only complete verified files are reused. This is manifest authentication, **not Windows Authenticode signing**. See [desktop updates](DESKTOP.md#사용자가-선택하는-업데이트).
 

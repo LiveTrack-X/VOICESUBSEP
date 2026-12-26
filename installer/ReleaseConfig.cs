@@ -5,15 +5,15 @@ namespace VoiceSubSepInstaller
     // Rebuild the bootstrap whenever the pinned release assets change.
     internal static class ReleaseConfig
     {
-        internal const string Version = "0.3.8";
-        internal const string ReleaseUrl = "https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.3.8";
-        private const string BaseUrl = "https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.3.8/";
-        internal static readonly Asset Installer = File("VOICESUBSEP-0.3.8-Offline-Setup-x64.exe", 1045613L, "ec12d29d62641ecdcf7fe43b4a60519c0bacf82c89c5dd39d2a245aea776175b");
-        internal static readonly Asset Payload = File("voicesubsep-0.3.8-x64.nsis.7z", 2400449263L, "ae6f224c8914fa43f21a28b0cdaf97b5d9382e49e7399709e4fd605e52e3086d");
+        internal const string Version = "0.5.0";
+        internal const string ReleaseUrl = "https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0";
+        private const string BaseUrl = "https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/";
+        internal static readonly Asset Installer = File("VOICESUBSEP-0.5.0-Offline-Setup-x64.exe", 1045592L, "40f1f084e9420f98cf72e22e3ba516df4776d9f2d7eda0cfa1b1626bb9fbc23d");
+        internal static readonly Asset Payload = File("voicesubsep-0.5.0-x64.nsis.7z", 2400492414L, "70c7fb4b2a4011d7145dcb26b08583e3df2663616d2cedf26c6d716fcf8ceb7a");
         internal static readonly IList<Asset> Parts = new List<Asset> {
-            File("voicesubsep-0.3.8-x64.nsis.7z.part001", 1073741824L, "31fb7e96a6abe7c5f2b33686f2e65e50a00c99904a007013dca0f0fc42c47535"),
-            File("voicesubsep-0.3.8-x64.nsis.7z.part002", 1073741824L, "6696e6d534147048199fdbff097acfc0a2fbd2bd1651a7a354881821129c40b1"),
-            File("voicesubsep-0.3.8-x64.nsis.7z.part003", 252965615L, "8df3b5c5003df165ec0982d964b15c983f8bf929016226133c8688f6766d8aee")
+            File("voicesubsep-0.5.0-x64.nsis.7z.part001", 1073741824L, "bbb12de64bbd7f20cabf7bebc7961f58cae63ad0e4ebf6fd5bbce6a1c95a5acf"),
+            File("voicesubsep-0.5.0-x64.nsis.7z.part002", 1073741824L, "38fdb24b98b3a842dc9a66d0078e242b1b6b2dd49774334382f2e1cd56bd1c96"),
+            File("voicesubsep-0.5.0-x64.nsis.7z.part003", 253008766L, "fc11986be32397622cc75338b727f9ad91fd9f3e6fae50ff723c7119c6308741")
         };
         private static Asset File(string name, long size, string hash)
         {

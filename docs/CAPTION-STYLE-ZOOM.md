@@ -1,6 +1,6 @@
 # Caption styling and detailed timeline / 자막 스타일·타임라인 정밀 편집
 
-**0.3.8** · [사용자 가이드](USER-GUIDE.md#4-자막인물타임라인-편집) · [릴리즈 기록](releases/v0.3.8.md)
+**0.5.0** · [사용자 가이드](USER-GUIDE.md#4-자막인물타임라인-편집) · [릴리즈 기록](releases/v0.5.0.md)
 
 Pause the source preview to drag a subtitle to one of nine positions. Choose a preset in **Caption style** and adjust fonts, outline and shadow. **SRT** carries text and timing. **ASS** carries styles. To make the styling part of the picture, enable **Burn in subtitles** when exporting MP4.
 
@@ -41,7 +41,11 @@ Pause the source preview to drag a subtitle to one of nine positions. Choose a p
 
 기본 ASS는 1920×1080 기준 좌표를 사용합니다. 영상 출력 창에서 만든 ASS는 출력 비율을 따르며 세로 프리셋은 1080×1920을 사용합니다. 단어 효과는 문구와 단어 시각이 일치하는 자막에만 적용하고 나머지는 일반 자막으로 표시합니다. 미리보기의 CSS px 설정을 기준 배율로 변환하므로 모든 플레이어와의 픽셀 일치를 보장하지 않습니다. 합성 한글·영문 자막의 실제 FFmpeg/libass 렌더에서 글꼴 선택·획·흐린 그림자·자막 시작/끝을 확인했습니다. YTT의 실제 YouTube 수용·표시는 [기존 제한](YOUTUBE-CAPTIONS.md)을 따릅니다.
 
-## 64× 타임라인
+## 0.5.0 타임라인
+
+긴 영상에서는 **10초 보기** 또는 **선택 자막 맞춤**으로 단어가 보이게 확대할 수 있습니다. [시간 범위, 재생 위치와 정밀 파형 사용법](UTTERANCE-REVIEW.md#긴-영상의-타임라인)을 참고하세요.
+
+## 배율로 확대하기
 
 확대 비율은 **1·2·4·8·16·32·64×**입니다. `+`/`-` 버튼 또는 비율 선택 목록으로 바꿉니다. 현재 재생 위치가 보이면 그 위치를 화면의 같은 지점에 유지하고, 재생 위치가 밖에 있으면 보고 있던 구간의 중심을 유지합니다.
 

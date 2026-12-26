@@ -144,8 +144,11 @@ async function run() {
   assert.ok(initial.configured && initial.state === 'idle', JSON.stringify(initial));
   await js("document.querySelector('button[aria-label=\"앱 업데이트\"]').click()");
   const primary = "document.querySelector('[role=dialog] .dialog-actions .primary:enabled')";
-  async function click() {
-    await until('enabled action', () => js('!!' + primary));
+  async function waitAction(label) {
+    await until('enabled action ' + label, () => js(primary + '?.textContent.trim() === ' + JSON.stringify(label)));
+  }
+  async function click(label) {
+    await waitAction(label);
     await js(primary + '.click()');
   }
   async function state(expected) {
@@ -167,13 +170,14 @@ async function run() {
     await until('baseline shutdown', () => child.exitCode !== null);
     return;
   }
-  await click();
+  await click('업데이트 확인');
   const offer = await state('available');
   assert.equal(offer.availableVersion, to);
   log('The public ' + from + ' app offered ' + to + '.');
-  await click();
+  await click('다운로드');
   assert.equal((await state('downloaded')).availableVersion, to);
   log('The installed updater downloaded, assembled and verified ' + to + '.');
+  await waitAction('설치하고 재시작');
   const oldLog = await fs.readFile(serverLog, 'utf8');
   // Do not launch the target ourselves until an automatic restart has been proven.
   await js('setTimeout(() => ' + primary + '.click(), 100); true');
@@ -203,6 +207,12 @@ async function run() {
   assert.equal(finalStatus.autoCheck, true);
   assert.equal(finalStatus.currentVersion, to);
   log('Reopened the new editor. The original Korean caption survived and automatic checks default to on.');
+  await until('automatic check for the current release', async () => {
+    const current = await reopened.js('window.voicesubsepDesktop.updateStatus()');
+    if (current.state === 'error') throw Error('New app check: ' + current.error);
+    return current.state === 'not-available' && !!current.checkedAt && current.autoCheck === true;
+  }, 90);
+  log('The new app checked the public feed automatically and recognized its installed version as current.');
   await reopened.js('setTimeout(()=>window.close(),100); true');
   reopened.socket.close();
   await until('final shutdown', () => reopened.child.exitCode !== null);

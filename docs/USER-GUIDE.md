@@ -1,6 +1,6 @@
 # VOICESUBSEP User Guide / 사용자 가이드
 
-**Windows 0.3.8** · [Release record / 릴리즈 기록](releases/v0.3.8.md) · [Feature status / 기능 현황](FEATURE-STATUS.md)
+**Windows 0.5.0** · [Release record / 릴리즈 기록](releases/v0.5.0.md) · [Feature status / 기능 현황](FEATURE-STATUS.md)
 
 **For subtitles only**, select **Extract subtitles**, open your recording and start analysis. Check the results before choosing **Apply results**. Click **SRT** in the header to save captions or choose **Export → Dialogue only SRT** to omit names. See [editing](#4-자막인물타임라인-편집) and [optional media export](#5-간단한-컷과-출력).
 
@@ -12,7 +12,27 @@ Whisper transcribes **what was said**; Nemotron identifies **who spoke when**. R
 
 VOICESUBSEP은 로컬 음성 인식과 화자 구분으로 자막을 만들고, 원본을 보며 자막·인물·메모를 고치는 편집기입니다. Whisper는 **무슨 말을 했는지**, Nemotron은 **누가 언제 말했는지**를 분석합니다. 화자 구분은 섞인 목소리를 별도 음원으로 분리하거나 들리지 않는 대사를 복원하는 기능이 아닙니다.
 
-## 0.3.4 editing workspace / 0.3.4 편집 화면 사용법
+## 0.5.0 quick reference / 자주 쓰는 기능
+
+0.3.8을 사용 중이면 [앱 업데이트](#11-앱-업데이트)에서 시작하세요. / See [App update](#11-앱-업데이트) to upgrade from 0.3.8.
+
+| 작업 / Task | 조작 / How |
+| --- | --- |
+| 긴 파일 열기 / Open a long file | 원본 파일 한 개를 편집 화면에 끌어다 놓으세요. 연결 중에는 현재 단계의 진행률이나 경과 시간이 표시됩니다. / Drop a file into the editor. The status shows progress for the current step or elapsed time. |
+| 검수 이어가기 / Resume review | **검수 필요 → 필터**에서 **다음 20개** 또는 **현재부터 10분**을 고르세요. 직접 스크롤하면 재생 따라가기가 멈춥니다. / Filter by speaker or reason, review in batches and resume from the last row on this device. |
+| 한 줄씩 듣기 / Review by ear | `Alt+↑↓` 이전·다음, `Alt+R` 앞뒤 듣기, `Alt+H` 보류, `Alt+Enter` 완료. / Move between matches, play context, defer or complete. Only the last two change review status. |
+| 인물 고르기 / Assign a speaker | **미배정 → 상세 → 미배정 보완 검토**에서 후보 한 명을 선택한 뒤 **배정 후 다음**을 누르세요. / Listen, select an activity candidate and assign. Overlapping times can add up to more than 100%. |
+| 단어 편집과 나누기 / Edit a word or split | 단어 우클릭 또는 `Shift+F10`으로 수정·삭제·컷을 선택하세요. 자막 표의 `Ctrl+Enter`는 분할 시각과 앞뒤 문구를 보여 줍니다. / Right-click a timed word for editing or cutting. Preview a split at the text cursor with `Ctrl+Enter`. |
+| 영상과 자막 따로 저장 / Export | **원본용 SRT**는 원래 시각, **편집본용 SRT**는 제외 후 시각입니다. MP4는 **내보내기 → 편집본 내보내기**에서 만듭니다. / Use source time or edited time for SRT. MP4 export requires the original video. |
+| 타임라인 탐색 / Navigate | **5초 보기**나 **선택 자막 맞춤**으로 확대하세요. `Ctrl+휠`로 포인터 중심 확대, `Shift+휠`로 좌우 이동합니다. / Use Ctrl+wheel to zoom at the pointer or Shift+wheel to scroll without moving playback. |
+
+[보류와 복원](UTTERANCE-REVIEW.md#긴-작업을-나누어-진행하기) · [긴 영상과 파형](UTTERANCE-REVIEW.md#긴-영상의-타임라인) · [단어 수정과 컷 영상](UTTERANCE-REVIEW.md#단어-수정과-컷-영상-저장) · [발화 경계 및 구간 JSON](UTTERANCE-REVIEW.md#첫-음절과-말끝-확인)
+
+보류 정보는 프로젝트 JSON에 들어가며 구버전에서 열리지 않을 수 있습니다. 업데이트 전 저장한 파일과 원본을 따로 보관하세요. 이 기기의 위치 기억 기능은 최근 프로젝트 25개까지 지원합니다.
+
+Keep the original media and a copy of your previous project. Deferred rows are saved in JSON and older versions may reject that field. Resume positions are stored on this device for up to 25 projects.
+
+## Editing workspace / 편집 화면 사용법
 
 - **Panel widths:** drag the boundary beside project settings; on wide screens, drag the boundary between preview/cuts and captions. Focus a boundary to use Left/Right or Home/End; double-click to restore automatic width. Width preferences stay on this device, and narrow windows retain the stacked layout. / **패널 너비:** 프로젝트 설정 옆 경계를 드래그합니다. 넓은 화면에서는 미리보기·컷과 자막 사이 경계도 조절합니다. 경계에 포커스를 두고 좌우 키·Home/End를 쓰거나 두 번 클릭해 자동 너비로 복원하세요. 기기에 선택을 기억하며 좁은 창은 세로 배치를 유지합니다.
 - **Caption columns:** drag the separators beside the **Time** and **Speaker** headings. Left/Right adjusts width, Shift makes a finer change, Home/End selects the limits, and double-click or Enter resets that column. Text fills the remaining space; continuous scrolling and edits remain available. / **자막 열:** **시간·인물** 머리글 옆 경계를 드래그합니다. 좌우 키로 조절하고 Shift로 미세 조절, Home/End로 최소·최대, 두 번 클릭 또는 Enter로 해당 열을 초기화합니다. 자막 본문은 나머지 폭을 사용하며 연속 스크롤·편집을 유지합니다.
@@ -23,7 +43,7 @@ VOICESUBSEP은 로컬 음성 인식과 화자 구분으로 자막을 만들고, 
 
 ## Features introduced in 0.3.3 / 0.3.3에서 추가된 기능
 
-These controls remain available in 0.3.8. The [0.3.3 release record](releases/v0.3.3.md) retains that version's publication and verification evidence; it does not prove a later build's installation. / 아래 조작은 0.3.8에서도 유지합니다. [0.3.3 릴리즈 기록](releases/v0.3.3.md)은 해당 버전의 게시·검증 증거를 보존하며 이후 빌드의 설치 증거를 대신하지 않습니다.
+These controls remain available in 0.5.0. The [0.3.3 release record](releases/v0.3.3.md) retains that version's publication and verification evidence; it does not prove a later build's installation. / 아래 조작은 0.5.0에서도 유지합니다. [0.3.3 릴리즈 기록](releases/v0.3.3.md)은 해당 버전의 게시·검증 증거를 보존하며 이후 빌드의 설치 증거를 대신하지 않습니다.
 
 - **Shortcuts:** press **F1** or open the shortcut hub to search commands, assign/unassign keys and restore defaults. Defaults include Space for play/pause, Left/Right for five-second jumps, Ctrl+Z / Ctrl+Shift+Z for undo/redo, and Alt+Up/Down for caption navigation. Conflicting/reserved keys are rejected and preferences stay on this device. Editing shortcuts do not interrupt text input, Korean IME composition, dialogs or a focused button's normal Space action. Modified project-save shortcuts still save focused drafts. / **단축키:** **F1** 또는 단축키 허브에서 검색·개인 지정·해제·기본값 복원을 합니다. 기본 Space 재생/일시 정지, 좌우 5초 이동, Ctrl+Z/Ctrl+Shift+Z 실행 취소/다시 실행, Alt+상하 자막 이동을 제공합니다. 중복·예약 키는 거절하고 기기에 저장합니다. 입력·한글 조합·대화상자·버튼 고유 Space 동작을 방해하지 않으며 Ctrl/Command 조합 프로젝트 저장은 입력 중 초안에도 적용됩니다.
 - **Playback follow:** the caption-list toggle starts enabled and remembers your choice. It centers the current caption during playback and paused seeking without changing selected cues, filters or playback. Typing/composition, held pointer gestures and a four-second pause after manual navigation protect editing. / **재생 따라가기:** 기본 켜짐이며 선택을 기억합니다. 재생과 일시정지 중 시간 이동에 맞춰 현재 자막을 중앙에 놓고 자막 선택·필터·재생 시점은 바꾸지 않습니다. 입력·한글 조합·포인터 조작 중, 직접 이동 후 4초 동안은 자동 이동을 멈춥니다.
@@ -35,19 +55,19 @@ These controls remain available in 0.3.8. The [0.3.3 release record](releases/v0
 
 *Install and first launch*
 
-After publication is confirmed in the [0.3.8 release record](releases/v0.3.8.md), download `VOICESUBSEP-0.3.8-Online-Setup-x64.exe`, choose a speed limit, and start. It downloads the NSIS installer and data parts, verifies every file and the assembled SHA256, then opens the installation wizard. Verified downloads are reused; partial downloads resume when the server supports Range. It needs .NET Framework 4.8. See the [online installer guide](ONLINE-INSTALLER.md), or use the manual method below if necessary.
+From the [0.5.0 release](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0), download `VOICESUBSEP-0.5.0-Online-Setup-x64.exe`, choose a speed limit, and start. It downloads the NSIS installer and data parts, verifies every file and the assembled SHA256, then opens the installation wizard. Verified downloads are reused; partial downloads resume when the server supports Range. It needs .NET Framework 4.8. See the [online installer guide](ONLINE-INSTALLER.md), or use the manual method below if necessary.
 
-[0.3.8 릴리즈 기록](releases/v0.3.8.md)에서 게시를 확인한 뒤 `VOICESUBSEP-0.3.8-Online-Setup-x64.exe`를 실행하고 속도 제한을 선택합니다. NSIS 설치 프로그램·데이터 조각을 받고 각 파일과 재조립 결과를 SHA256로 검증한 뒤 설치 마법사를 엽니다. 검증된 파일은 재사용하고 미완료 파일은 서버의 Range 지원 시 이어받습니다. .NET Framework 4.8이 필요합니다. [온라인 설치 안내](ONLINE-INSTALLER.md)를 참고하고 문제가 있으면 아래 수동 방법을 사용합니다.
+[0.5.0 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0)에서 `VOICESUBSEP-0.5.0-Online-Setup-x64.exe`를 실행하고 속도 제한을 선택합니다. NSIS 설치 프로그램·데이터 조각을 받고 각 파일과 재조립 결과를 SHA256로 검증한 뒤 설치 마법사를 엽니다. 검증된 파일은 재사용하고 미완료 파일은 서버의 Range 지원 시 이어받습니다. .NET Framework 4.8이 필요합니다. [온라인 설치 안내](ONLINE-INSTALLER.md)를 참고하고 문제가 있으면 아래 수동 방법을 사용합니다.
 
 The app data is several GB; exact sizes are in the release record. Allow **at least 16 GiB free**, plus models/projects; the helper checks a 12 GiB cache-drive minimum. Speeds are 40/80 Mbps or unlimited, default 80 Mbps. Save project JSON and finish recording/analysis/rendering before replacing the app. The Windows executables are **not Authenticode-signed**. In-app manifest authentication is a separate check, explained in section 11. The source-code ZIP is not an installer. Read the [dependency notices](BUNDLED-NOTICES.md) before redistribution.
 
-앱 데이터는 수 GB이며 정확한 크기는 릴리즈 기록을 따릅니다. **여유 공간 16GiB 이상**과 모델·프로젝트 공간을 준비하세요. 도우미는 캐시 드라이브 최소 12GiB를 검사하며 속도는 기본 80Mbps, 40Mbps·제한 없음도 선택합니다. 앱 교체 전 프로젝트 JSON을 저장하고 녹음·분석·렌더를 끝내세요. Windows EXE는 **Authenticode 미서명**이며 11절의 배포 명세 인증과 다릅니다. 소스 ZIP은 설치 파일이 아니며 재배포 전 [의존성 고지](BUNDLED-NOTICES.md)를 확인합니다.
+0.5.0 앱 다운로드는 약 2.40 GB입니다. [설치 파일별 크기](ONLINE-INSTALLER.md#050-다운로드-크기--download-sizes)를 확인하세요. **여유 공간 16GiB 이상**과 모델·프로젝트 공간을 준비하세요. 도우미는 캐시 드라이브 최소 12GiB를 검사하며 속도는 기본 80Mbps, 40Mbps·제한 없음도 선택합니다. 앱 교체 전 프로젝트 JSON을 저장하고 녹음·분석·렌더를 끝내세요. Windows EXE는 **Authenticode 미서명**이며 11절의 배포 명세 인증과 다릅니다. 소스 ZIP은 설치 파일이 아니며 재배포 전 [의존성 고지](BUNDLED-NOTICES.md)를 확인합니다.
 
 **Manual fallback / 수동 설치 대안**
 
-Download the matching Offline Setup EXE, **all** `.partNNN` files listed in the release manifest, `installer-manifest.json`, `SHA256SUMS.txt`, and `Assemble-Installer.ps1` into one folder. The command below verifies and assembles `voicesubsep-0.3.8-x64.nsis.7z`; then run the colocated EXE yourself. Do not manually extract the 7z or continue after a hash mismatch. The assembly script does not launch the installer.
+Download the matching Offline Setup EXE, **all** `.partNNN` files listed in the release manifest, `installer-manifest.json`, `SHA256SUMS.txt`, and `Assemble-Installer.ps1` into one folder. The command below verifies and assembles `voicesubsep-0.5.0-x64.nsis.7z`; then run the colocated EXE yourself. Do not manually extract the 7z or continue after a hash mismatch. The assembly script does not launch the installer.
 
-같은 버전의 Offline Setup EXE, 명세에 적힌 **모든** `.partNNN`, `installer-manifest.json`, `SHA256SUMS.txt`, `Assemble-Installer.ps1`을 같은 폴더에 받습니다. 아래 명령으로 `voicesubsep-0.3.8-x64.nsis.7z`를 검증·재조립한 뒤 같은 폴더의 EXE를 실행합니다. 7z 직접 압축 해제는 필요 없으며 해시가 다르면 설치하지 마세요. 조립 스크립트는 설치기를 자동 실행하지 않습니다.
+같은 버전의 Offline Setup EXE, 명세에 적힌 **모든** `.partNNN`, `installer-manifest.json`, `SHA256SUMS.txt`, `Assemble-Installer.ps1`을 같은 폴더에 받습니다. 아래 명령으로 `voicesubsep-0.5.0-x64.nsis.7z`를 검증·재조립한 뒤 같은 폴더의 EXE를 실행합니다. 7z 직접 압축 해제는 필요 없으며 해시가 다르면 설치하지 마세요. 조립 스크립트는 설치기를 자동 실행하지 않습니다.
 
 ```powershell
 powershell -NoProfile -File .\Assemble-Installer.ps1
@@ -168,7 +188,9 @@ At 2× zoom or higher, click a timed word on the timeline. Use **Snap to words**
 6. **대본**은 연속 스크롤을 지원합니다. 타임라인을 2배 이상 확대하면 단어 시각이 있는 자막에서 단어를 선택할 수 있습니다. **단어 맞춤**으로 자막 양끝을 가까운 단어 경계로 맞춥니다. **발화 공백 검토**는 자막과 단어 시각 사이의 빈 구간을 찾습니다. 실제 무음 여부는 앞뒤를 듣고 확인하세요. 선택한 구간은 한 번에 제외하거나 실행 취소할 수 있습니다.
 7. 미리보기 재생을 멈춘 뒤 자막을 드래그해 가로와 세로 위치를 각각 세 단계로 맞춥니다. 드래그 중 Esc를 누르면 취소됩니다. **자막 스타일**에서 방송·영화·강조 프리셋을 선택하고 글꼴, 획, 그림자를 조정할 수 있습니다.
 
-### 0.3.6: flexible split and merge / 유연한 나누기·합치기
+### Split and merge / 유연한 나누기·합치기
+
+**커서 위치에서 나누기**에서 글자 사이를 누르면 가위 표시가 그 위치로 이동합니다. 양쪽 문구와 분할 시각을 비교한 뒤 적용하세요. / Click between letters to move the split marker. Check both captions and the time before applying.
 
 These changes are included in the 0.3.6 candidate; final package and publication status follow its release record. / 아래 기능은 0.3.6 후보에 포함하며 최종 패키지·게시 상태는 릴리즈 기록을 따릅니다.
 
@@ -180,7 +202,11 @@ These changes are included in the 0.3.6 candidate; final package and publication
 
 Use the text cursor (`Ctrl+Enter`) or playback time (`Ctrl+Shift+Enter`) to preview a split; cursor mode also permits an independent time adjustment. Merge adjacent or consecutively selected captions, choose spacing/line breaks and explicitly choose a speaker for mixed identities. Right-click menus and F1 shortcuts expose the same previews. One Undo restores all source captions. Existing bindings and backups migrate without overwriting custom assignments; hidden intervening captions and stale previews cannot be silently merged.
 
-### 0.3.5: Review unassigned speakers / 미배정 보완 검토
+### Review unassigned speakers / 미배정 보완 검토
+
+**추천이 비어 있어도** 활동 후보가 있으면 **앞뒤 1.5초 함께 듣기**로 확인하고 검출 활동에서 한 사람을 고른 다음 **배정 후 다음**을 누르세요. 여러 사람이 동시에 말하면 비율의 합은 100%를 넘을 수 있습니다. 판단이 어려우면 **보류 후 다음**을 누르세요. 왼쪽 체크박스는 아래의 추천 일괄 적용에 사용합니다.
+
+**No recommendation?** Listen and choose one detected speaker manually, then assign and advance. You can also defer the row. Use the checkboxes for applying reviewed recommendations in bulk.
 
 1. In the editor's tools, open **Review unassigned speakers / 미배정 보완 검토**. The button is available when the project has unassigned captions. Connect the original media to listen; opening this window starts neither analysis nor model downloads. / 편집 영역의 도구에서 **미배정 보완 검토**를 엽니다. 미배정 자막이 있을 때 사용할 수 있습니다. 원음을 들으려면 원본을 연결하세요. 창을 여는 것만으로 분석이나 모델 다운로드를 시작하지 않습니다.
 2. Filter by cause or enable **Available recommendations / 적용 가능한 추천**. Select a row to inspect its detected activity and supporting utterances, then use **Listen with 1.5 seconds before/after / 앞뒤 1.5초 함께 듣기**. The activity percentage measures time overlap, not the probability that the person is correct. Multiple causes can count the same caption. / 원인이나 **적용 가능한 추천**으로 거릅니다. 행을 눌러 검출 활동·근거 대사를 살펴보고 **앞뒤 1.5초 함께 듣기**로 확인합니다. 비율은 시간 중첩량이지 인물이 맞을 확률이 아니며 한 자막이 여러 원인에 집계될 수 있습니다.
@@ -231,10 +257,11 @@ Use **Export** to save SRT, styled ASS, notes or a ZIP on the source timeline. A
 | 필요한 결과 | 출력 선택과 주의점 |
 | --- | --- |
 | 편집을 나중에 계속 | 프로젝트 JSON + 별도 원본 미디어 |
+| 외부에서 발화별 WAV 만들기 | [발화 구간 내보내기 · TTS](UTTERANCE-REVIEW.md#발화별-wav를-만드는-외부-도구와-연결)에서 구간 JSON 저장. 원본과 길이·시각이 맞는 PCM16 모노 WAV는 별도 준비 |
 | 여러 편집기에서 쓸 기본 자막 | 전체 또는 인물별 SRT. 색·글꼴 스타일은 보존하지 않음 |
 | 자막 스타일 전달 | ASS. 지원 플레이어의 글꼴·줄바꿈에 따라 표시가 달라짐 |
 | 인물별 자막을 한 번에 전달 | SRT 묶음 ZIP. 전체/인물별 SRT, 메모 CSV, 인물 명세 포함 |
-| 영상 없이 컷을 반영한 자막 | 편집본 자막만 저장에서 SRT·ASS 선택. 원본의 단어 시각 기준 |
+| 영상 없이 컷을 반영한 자막 | 편집본용 SRT 또는 내보내기에서 바뀐 시간을 확인한 뒤 SRT·ASS 선택 |
 | 잘린 영상·음성 | MP4·WAV·MP3·M4A에서 원본 오디오 트랙 또는 저장한 오디오 믹스 선택 |
 | 컷 뒤 시간에 맞는 자막·메모 | 완료한 렌더 창의 편집본 SRT·메모 CSV |
 
@@ -244,13 +271,13 @@ MP4는 원본 프레임률·30·60fps를 선택합니다. `원본`도 고정 프
 
 ### Export video / 영상 내보내기
 
-1. Choose **Export → Export video**. Keep the source size or choose a landscape or portrait frame. The app preserves the picture ratio and pads empty space with black. Choose a source audio track or the **Saved audio mix**.
+1. Choose **Export → Export edit**. Keep the source size or choose a landscape or portrait frame. The app preserves the picture ratio and pads empty space with black. Choose a source audio track or the **Saved audio mix**.
 2. **Burn in subtitles** is off by default. Text burned into MP4 stays visible. Word effects need matching word times. Other captions use the standard style.
 3. Review any cut that crosses a caption. If only frame rounding caused the conflict, **Align just the subtitles to output frames** adjusts the exported copy. The source project stays unchanged.
 4. Use **Test render** for up to ten seconds near the selected cut or playhead. Compare the result with the original, then return to the full export settings. Optional Demucs enhancement processes the entire single source track even for a test. Reopen completed mixes under **Audio track mixer → Mixer history**.
 5. For another editor, export EDL or XML from the full video settings. Relink the source and check cut positions. These lists assume zero starting timecode and carry cuts only. Import in Premiere has not been verified.
 
-- **내보내기 → 영상 내보내기**에서 제외 구간 적용 여부와 화면 크기를 고릅니다. 원본, 720p, 1080p, 2160p, 세로 1080×1920을 지원합니다. 원본 비율을 유지하고 빈 부분은 검게 채웁니다. GPU 자동을 선택하면 하드웨어 인코딩 실패 시 CPU로 다시 시도합니다.
+- **내보내기**를 열면 맨 위에 **영상 내보내기 · MP4**가 있습니다. **편집본 내보내기**를 누르고 제외 구간 적용 여부와 화면 크기를 고릅니다. **원본 미디어 다시 연결**이 보이면 먼저 영상 원본을 연결합니다. 원본, 720p, 1080p, 2160p, 세로 1080×1920을 지원합니다. 원본 비율을 유지하고 빈 부분은 검게 채웁니다. GPU 자동을 선택하면 하드웨어 인코딩 실패 시 CPU로 다시 시도합니다.
 - **영상에 자막 넣기**는 기본으로 꺼져 있습니다. 일반 자막, 단어 강조, 순차 강조, 단어 팝업을 고를 수 있습니다. 영상에 입힌 자막은 재생 중 끌 수 없습니다. 단어 시각과 문구가 맞지 않는 자막은 일반 자막으로 표시합니다.
 - 컷 경계에서 자막이 걸리면 해당 문구를 눌러 편집기로 돌아갑니다. 프레임 반올림만으로 생긴 충돌은 **출력 프레임에 맞춰 자막만 보정**을 선택할 수 있습니다. 선택된 단어와 원본 프로젝트를 유지하고 출력용 자막 시각만 조정합니다. 영상과 소리의 경계는 실제 출력 프레임을 따릅니다.
 - **시험 출력**으로 현재 컷 경계 또는 재생 위치 주변을 최대 10초 출력합니다. 원본과 편집본을 번갈아 확인한 뒤 **전체 출력 설정**을 선택하세요. 시험 구간에서 저장한 자막은 그 구간만 포함합니다. 음량 정규화와 컷 경계 페이드는 선택 사항입니다. 단일 트랙에 준비된 로컬 Demucs 모델이 있으면 보컬 강화를 선택할 수 있습니다. 이 옵션은 시험 출력도 전체 원본 트랙을 먼저 분리합니다.
@@ -415,9 +442,40 @@ There is **no automatic age/quota deletion**. Retained job history continues to 
 
 *App updates*
 
-Open **App update → Check for updates → Download**. Once the download is ready, save the project JSON and finish recording, analysis and rendering before choosing **Install and restart**. Downloading alone leaves the running version unchanged. If your updater is unconfigured, use the [online installer](ONLINE-INSTALLER.md) first.
+**VOICESUBSEP 0.5.0 for Windows** checks for updates by default after startup and daily while open. The standard build checks public GitHub release information. Your media and subtitles stay on your device during this check. Turn off **Automatically check for updates** in Settings or in the updater to disable future checks on this device. Manual checking stays available. Download and installation each need a separate click.
 
-설치형에서 **앱 업데이트 → 업데이트 확인 → 다운로드**를 누릅니다. 다운로드만 완료하면 실행 중인 버전은 그대로입니다. **설치할 준비가 되었습니다**가 표시되면 프로젝트 JSON을 저장하고 녹음·분석·렌더를 마친 뒤 **설치하고 재시작**을 누르세요. 업데이트 경로가 설정되지 않은 설치본은 먼저 [온라인 설치기](ONLINE-INSTALLER.md)를 사용합니다.
+**Windows 0.5.0**은 기본적으로 시작 후 약 10초가 지나면 GitHub에서 새 버전을 확인합니다. 프로젝트, 미디어와 자막은 이 요청에 포함되지 않습니다. 최신 버전이면 앱을 열어 둔 동안 24시간마다 확인하고, 확인에 실패하면 30분 뒤 다시 시도합니다.
+
+- 상단 **설정 및 오류 로그 → 앱 업데이트 → 새 버전 자동 확인**에서 끌 수 있습니다. 기기별로 저장되어 재실행 후에도 유지됩니다. 꺼도 **앱 업데이트 → 업데이트 확인**은 사용할 수 있습니다.
+- 상단의 새 버전 표시를 누르면 버전, 파일 크기, 변경 사항 링크가 보입니다. 좁은 창에서는 점이 붙은 다운로드 아이콘으로 표시됩니다. 확인만으로 설치 파일을 받거나 앱을 재시작하지 않습니다.
+- **다운로드**를 누른 뒤 업데이트 대화상자를 닫아도 앱을 실행해 두면 다운로드가 계속됩니다. 중단되면 **다운로드 재시도**를 누르세요. 완료한 파일은 검증 후 재사용합니다. 설치 준비가 되면 **현재 프로젝트 저장**으로 요청한 JSON 파일이 실제로 저장됐는지 먼저 확인하세요.
+
+**Windows 0.3.8** uses manual checks. Open **App update → Check for updates → Download**. Once the download is ready, save the project JSON and finish recording, analysis and rendering before choosing **Install and restart**. Downloading alone leaves the running version unchanged. If your updater is unconfigured, use the [online installer](ONLINE-INSTALLER.md) first.
+
+**Windows 0.3.8**에서는 상단의 두 화살표가 원을 이루는 **앱 업데이트 → 업데이트 확인 → 다운로드**를 직접 누릅니다. 다운로드만 완료하면 실행 중인 버전은 그대로입니다. **설치할 준비가 되었습니다**가 표시되면 프로젝트 JSON을 저장하고 녹음·분석·렌더를 마친 뒤 **설치하고 재시작**을 누르세요. 업데이트 경로가 설정되지 않은 설치본은 먼저 [온라인 설치기](ONLINE-INSTALLER.md)를 사용합니다.
+
+<details>
+<summary>자동 확인 설정 화면 보기 / Show automatic check settings</summary>
+
+![설정 및 오류 로그 창 맨 위의 새 버전 자동 확인](evidence/update-settings-v050.png)
+
+</details>
+
+0.3.8에서 0.5.0으로 갈 때 받는 파일은 약 2.40 GB입니다. 인앱 제한 속도 80 Mbps를 계속 유지해도 전송에만 약 4분이 걸립니다. 조립·검증·설치 시간은 별도입니다. 일반 설치기와 인앱 업데이트의 다운로드 폴더가 다르므로 방식을 바꾸면 다시 내려받을 수 있습니다.
+
+The 0.3.8 in-app update downloads about 2.40 GB. Allow at least four minutes at the 80 Mbps cap, plus verification and installation. The online installer uses its own cache.
+
+### 업데이트가 되지 않을 때 / Troubleshooting
+
+| 화면에서 보이는 상태 | 다음에 할 일 |
+| --- | --- |
+| 0.3.8에서 새 버전 알림이 없음 | 상단의 **앱 업데이트 → 업데이트 확인**을 직접 누릅니다. 0.5.0을 설치한 다음부터 자동 확인을 사용할 수 있습니다. |
+| 확인 실패 또는 배포 경로 미설정 | 인터넷과 [GitHub 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases/latest) 접근을 확인하세요. 설정되지 않은 설치본은 프로젝트를 저장하고 앱을 닫은 뒤 [온라인 설치기](ONLINE-INSTALLER.md)를 사용합니다. |
+| 용량 부족 또는 다운로드 중단 | 설치 파일 조각과 조립한 파일을 동시에 저장할 공간이 필요합니다. 여유 공간을 확보하고 다시 시도하세요. 0.5.0의 **다운로드 재시도**는 확인을 마친 파일을 다시 사용합니다. |
+| 다운로드가 끝났는데 상단 버전이 그대로임 | 프로젝트 JSON을 저장하고 분석·녹음·출력을 끝내세요. 업데이트 창을 다시 열어 **설치하고 재시작**을 누릅니다. |
+| 서명·체크섬 오류가 반복됨 | 검증을 통과하지 못한 파일은 실행하지 마세요. 연결을 점검한 뒤 다시 확인하고 반복되면 앱 버전, 실패 단계와 설정의 오류 기록을 확인하세요. |
+
+If 0.3.8 shows no notice, check manually. If downloading finishes but the version stays the same, save your work, reopen the update dialog and select **Install and restart**. Allow free space for both the parts and the assembled package. If signature or checksum verification fails, stop and check the release source before retrying.
 
 The updater authenticates `installer-manifest.json` with its bundled **Ed25519 public key**, then checks each file and the assembled payload with SHA256, including another check before launching the installer. The private key is outside the repository. This authenticates the release manifest; **Windows EXEs remain Authenticode-unsigned**. Downloads run serially at **80 Mbps** and reuse complete verified files; an interrupted file restarts on retry. This differs from the online setup's partial Range resume. Neither feature reserves OS bandwidth or limits all model downloads. User data/model caches remain outside the install folder; keep a separate project backup.
 

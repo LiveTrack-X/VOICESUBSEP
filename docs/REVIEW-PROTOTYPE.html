@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOICESUBSEP · 검수 화면 시안</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182541;--sub:#566582;--edge:#dce1ed;--primary:#5944cc;--soft:#f1efff;--teal:#0d7569}
+body{margin:0;background:#f4f6fb;font:14px/1.55 "Malgun Gothic",sans-serif;color:var(--ink);word-break:keep-all}
+main{max-width:1380px;padding:24px 3.5%;margin:auto}button,textarea,select{font:inherit;color:inherit}
+button,select{background:white;border:1px solid var(--edge);border-radius:7px;padding:8px 13px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--primary);color:var(--primary)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #947cfc;outline-offset:2px}
+.flex,header,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{margin:0 0 22px}header b{font-size:19px;letter-spacing:-.5px}header small{padding:3px 8px;background:#e6e2ff;color:var(--primary);border-radius:5px}
+.push{margin-left:auto}h1{margin:0;font-size:24px}p{margin:6px 0 14px;color:var(--sub)}
+h2{font-size:16px;margin:0}small,time{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+section{background:#fff;border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+#board{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start;margin:15px 0}
+nav{padding:12px;gap:4px;border-bottom:1px solid var(--edge)}
+nav button{border-color:transparent;font-size:13px}
+[aria-pressed=true]{background:var(--soft);color:var(--primary)}
+#list button{display:grid;align-items:center;grid-template-columns:70px 56px 1fr auto;text-align:left;gap:10px;width:100%;border:0;border-bottom:1px solid var(--edge);border-radius:0;min-height:62px;padding:12px 15px;font-weight:400}
+#list button:focus-visible{outline-offset:-3px}
+#list button[aria-current=true]{background:var(--soft);box-shadow:inset 4px 0 var(--primary)}
+#list strong{font-size:12px;color:var(--teal)} #list span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+em{font-size:12px;background:#fff4d8;color:#875508;border-radius:4px;padding:3px 6px;font-style:normal}
+em.done{background:#e1f5ee;color:var(--teal)}
+#detail{padding:20px;display:flex;flex-direction:column;gap:14px}
+#context{border-left:3px solid #c6c2ed;background:#f8f9fd;padding:12px;display:grid;gap:10px;color:var(--sub)}
+#context b{color:var(--primary)}#context span{overflow-wrap:anywhere}
+textarea{width:100%;resize:vertical;min-height:80px;display:block;border:1px solid #bbc3d8;padding:10px;border-radius:7px;font-size:17px;margin-top:6px}
+footer{padding-top:12px;border-top:1px solid var(--edge)}
+.primary,.primary:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+#summary{font-weight:700;color:var(--teal)}progress{height:8px;accent-color:var(--teal);width:125px}
+#feedback{min-height:28px;color:var(--teal)}
+.tip{font-size:13px;color:var(--sub);padding:12px 15px;background:#fafbff}
+dialog{border:1px solid var(--edge);border-radius:16px;padding:24px;max-width:min(460px,92vw);color:inherit}
+dialog::backdrop{background:#14203c66}dialog button{margin:4px}
+[hidden]{display:none!important}
+@media(max-width:980px){#board{grid-template-columns:1fr}#list{max-height:244px;overflow:auto}main{padding:16px}#detail{gap:10px}}
+@media(max-width:570px){#list button{grid-template-columns:52px 46px 1fr;gap:6px;padding:9px}#list em{grid-column:3;justify-self:start}nav button{padding:6px}.push{margin-left:0}h1{font-size:20px}}
+</style>
+<main>
+<header><b>VOICESUBSEP</b><small>검수 화면 시안</small><button id="reset" class="push">예시 초기화</button><button id="output">출력 방식 비교</button></header>
+<div class="flex"><h1>게임 플레이 녹화 · 자막 검수</h1><span id="summary" class="push"></span><progress aria-label="예시 검수 진행률"></progress></div>
+<p>한 줄을 수정하고 ‘완료 후 다음’을 누르세요. 결정하기 어려운 줄은 ‘보류’에서 다시 볼 수 있습니다.</p>
+<div id="board">
+<section><nav aria-label="자막 필터"></nav><div id="list"></div>
+<div class="tip">미배정은 화자 상태입니다. 보류한 미배정 자막은 두 목록에 모두 표시됩니다.</div></section>
+<section id="detail">
+<div class="flex"><h2 id="reason"></h2><time id="when" class="push"></time></div>
+<div id="context"></div>
+<div id="edit">
+<label>인물　<select id="who"><option>미배정</option><option>유진</option><option>도현</option></select></label>
+<p id="hint"></p>
+<label>자막 문구<textarea id="text" rows="2" maxlength="160"></textarea></label>
+</div>
+<footer><button id="undo">되돌리기</button><button id="later" class="push">보류</button><button class="primary" id="finish">완료 후 다음</button></footer>
+</section></div>
+<div role="status" id="feedback"></div>
+<small>동작을 살펴보기 위한 예시입니다. 문구와 인물 변경은 이 페이지에서만 유지됩니다. 실제 음성 재생, 저장, 내보내기는 연결하지 않았습니다.</small>
+</main>
+<dialog id="compare"><h2>어느 영상에 쓸 자막인가요?</h2>
+<p>예시 영상에서 18초를 제외했습니다. 재생 시간에 맞춰 자막 시각도 달라집니다.</p>
+<button id="orig">원본용 SRT</button><button id="cut">편집본용 SRT</button>
+<p id="result"></p><button id="back">검수로 돌아가기</button></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const seed=[
+ ["00:12:04","유진","여기서 잠깐 멈춰 볼까요?","확인 완료","done"],
+ ["00:12:07","미배정","잠깐만요, 뒤에 소리 들려요.","화자 확인","todo"],
+ ["00:12:10","도현","오른쪽 으로 가면 될 것 같은데.","문구 확인","todo"],
+ ["00:12:14","유진","둘이 같이 들어가자.","동시 발화","todo"],
+ ["00:12:15","미배정","지금이요?","화자 확인","todo"],
+ ["00:12:19","도현","하나, 둘, 셋!","말끝 확인","todo"],
+ ["00:12:21","유진","좋아, 됐다.","확인 완료","done"]
+];
+const filters={"전체":()=>true,"검수 필요":r=>r[4]==="todo","미배정":r=>r[1]==="미배정","보류":r=>r[4]==="later"};
+let rows,tab,idx,historyList;
+const visible=key=>rows.map((r,i)=>filters[key](r)?i:-1).filter(i=>i!==-1);
+const el=(tag,txt)=>{const item=document.createElement(tag);item.textContent=txt;return item};
+function render(message=""){
+ const done=rows.filter(r=>r[4]==="done").length;
+ $("summary").textContent="완료 "+done+" / "+rows.length+"  ·  보류 "+visible("보류").length;
+ const progress=document.querySelector("progress");progress.max=rows.length;progress.value=done;
+ const nav=document.querySelector("nav");nav.replaceChildren();
+ Object.keys(filters).forEach(key=>{
+  const b=el("button",key+" "+visible(key).length);b.setAttribute("aria-pressed",tab===key);
+  b.onclick=()=>{tab=key;const ids=visible(tab);if(!ids.includes(idx))idx=ids[0]??-1;render()};nav.append(b)
+ });
+ const list=$("list");list.replaceChildren();
+ visible(tab).forEach(i=>{
+  const [time,who,text,reason,state]=rows[i],b=el("button",""),tag=el("em",state==="done"?"완료":state==="later"?"보류":reason);
+  if(state==="done")tag.className="done";
+  b.append(el("time",time),el("strong",who),el("span",text),tag);b.setAttribute("aria-current",i===idx);
+  b.onclick=()=>{idx=i;render()};list.append(b);
+ });
+ const r=rows[idx];$("edit").hidden=!r;$("context").replaceChildren();
+ $("undo").disabled=!historyList.length;$("later").disabled=!r||r[4]==="later"||r[4]==="done";
+ $("when").textContent=r?r[0]:"";
+ const previous=remaining()[0];
+ $("finish").disabled=r?(!r[2].trim()||r[1]==="미배정"||r[4]==="done"):previous===undefined&&!(visible("보류").length&&tab!=="보류");
+ $("finish").textContent=r?"완료 후 다음":previous!==undefined?"남은 항목 보기":"보류 모아보기";
+ if(!r){
+  if(!visible(tab).length)list.append(el("p","　현재 목록에 남은 항목이 없습니다."));
+  $("reason").textContent=previous===undefined?"이 목록의 검수가 끝났습니다":"목록 끝입니다. 앞쪽에 확인할 줄이 남았습니다.";
+  $("context").append(el("span","검수 필요 "+visible("검수 필요").length+"개 · 보류 "+visible("보류").length+"개"));
+ }else{
+  $("reason").textContent=r[4]==="done"?"확인 완료":r[3];
+  [idx-1,idx,idx+1].forEach(i=>{if(rows[i])$("context").append(el(i===idx?"b":"span",rows[i][1]+"　"+rows[i][2]))});
+  $("text").value=r[2];$("who").value=r[1];
+  $("hint").textContent=r[1]==="미배정"?"유진 100% · 도현 40.9%는 활동이 겹친 비율입니다. 정답 확률이 아닙니다. 인물을 직접 선택하세요.":"앞뒤 자막은 전체 대사 순서로 표시합니다.";
+ }
+ $("feedback").textContent=message;
+}
+function snapshot(){historyList.push(structuredClone({rows,idx,tab}))}
+function reset(){rows=structuredClone(seed);historyList=[];tab="검수 필요";idx=1;render()}
+function revise(){
+ if(idx<0)return;
+ const r=rows[idx];
+ if(r[1]===$("who").value&&r[2]===$("text").value)return;
+ const wasUnassigned=r[1]==="미배정", wasDone=r[4]==="done";
+ snapshot();r[1]=$("who").value;r[2]=$("text").value;
+ if(r[4]==="done"){r[4]="todo";r[3]="수정 확인"}
+ if((wasUnassigned!==(r[1]==="미배정")&&tab!=="미배정")||wasDone){
+  const focused=document.activeElement, pos=$("text").selectionStart;
+  render();focused.focus();if(focused===$("text"))focused.setSelectionRange(pos,pos);
+ }
+ const row=document.querySelector('#list [aria-current=true]');
+ if(row){row.querySelector("strong").textContent=r[1];row.querySelector("span").textContent=r[2]}
+ $("context").querySelector("b").textContent=r[1]+"　"+r[2];
+ $("finish").disabled=!r[2].trim()||r[1]==="미배정";$("undo").disabled=false;
+ $("later").disabled=r[4]==="later";
+ $("feedback").textContent="수정 중입니다. 완료하거나 보류한 뒤 다음 줄로 이동하세요.";
+}
+$("who").onchange=revise;$("text").oninput=revise;
+function remaining(){
+ return visible(tab).filter(i=>rows[i][4]!=="done"&&(tab==="보류"||rows[i][4]!=="later"));
+}
+function advance(state){
+ if(idx<0){if(!remaining().length)tab="보류";idx=remaining()[0]??-1;render();return}
+ snapshot();rows[idx][4]=state;
+ idx=remaining().find(i=>i>idx)??-1;
+ render(state==="done"?"완료했습니다. 되돌리면 직전 항목으로 복귀합니다.":"보류 목록에 남겨 두었습니다.");
+}
+$("finish").onclick=()=>advance("done");$("later").onclick=()=>advance("later");
+$("undo").onclick=()=>{const h=historyList.pop();rows=h.rows;idx=h.idx;tab=h.tab;render("이전 상태로 돌아왔습니다.")};
+$("reset").onclick=reset;
+function output(cut){
+ $("orig").setAttribute("aria-pressed",!cut);$("cut").setAttribute("aria-pressed",cut);
+ $("result").textContent=cut?"편집본 00:19:42 · 예시 대사 시작 00:11:49 · 제외한 18초를 뺀 시각입니다.":"원본 00:20:00 · 예시 대사 시작 00:12:07 · 제외 구간을 적용하지 않습니다.";
+}
+$("output").onclick=()=>{output(false);$("compare").showModal()};$("orig").onclick=()=>output(false);$("cut").onclick=()=>output(true);$("back").onclick=()=>$("compare").close();
+reset();
+</script>
+</html>

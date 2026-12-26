@@ -1,6 +1,6 @@
 # Audio mixer / 오디오 믹서
 
-**0.3.8** · [Release record / 릴리즈 기록](releases/v0.3.8.md) · [Video export / 영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력) · [Original 0.3.0 record / 초기 기록](releases/v0.3.0.md)
+**0.5.0** · [Release record / 릴리즈 기록](releases/v0.5.0.md) · [Video export / 영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력) · [Original 0.3.0 record / 초기 기록](releases/v0.3.0.md)
 
 The mixer combines up to 16 audio tracks from multiple files or an OBS recording. It runs locally through FFmpeg. It does not require an AI model, upload audio to a cloud provider, or modify the originals. The mixer is a separate export operation; it does not change ASR, speaker assignments, or caption text.
 
@@ -40,9 +40,9 @@ Changing settings/start/solo cancels the old preview and removes it from the pla
 
 ## Use a saved mix for subtitles and video / 저장한 믹스와 자막을 함께 출력하기
 
-Save your tracks in the project. Choose **Export → Export video → Audio track → Saved audio mix**. The picture comes from the project source. Choose cuts in the export window, then use **Test render** to check the mix with the subtitles. The test covers up to ten seconds of the edited output. The separate mixer preview plays audio on the source timeline.
+Save your tracks in the project. Choose **Export → Export edit → Audio track → Saved audio mix**. The picture comes from the project source. Choose cuts in the export window, then use **Test render** to check the mix with the subtitles. The test covers up to ten seconds of the edited output. The separate mixer preview plays audio on the source timeline.
 
-믹서에서 트랙 구성을 프로젝트에 저장하고 **내보내기 → 영상 내보내기 → 오디오 트랙 → 저장한 오디오 믹스**를 선택하세요. 영상은 프로젝트의 원본을 사용합니다. 출력 창에서 컷 적용 여부를 고르고 **시험 출력**으로 자막과 믹스를 함께 확인합니다. 시험 출력은 편집본의 최대 10초이며, 믹서 안의 미리듣기는 원본 시간 기준입니다.
+믹서에서 트랙 구성을 프로젝트에 저장하고 **내보내기 → 편집본 내보내기 → 오디오 트랙 → 저장한 오디오 믹스**를 선택하세요. 영상은 프로젝트의 원본을 사용합니다. 출력 창에서 컷 적용 여부를 고르고 **시험 출력**으로 자막과 믹스를 함께 확인합니다. 시험 출력은 편집본의 최대 10초이며, 믹서 안의 미리듣기는 원본 시간 기준입니다.
 
 The video exporter uses the project duration and requires the source video among the 16 tracks. If missing, it can add it as a muted track when a slot is free. Demucs export is available only with a single source track.
 

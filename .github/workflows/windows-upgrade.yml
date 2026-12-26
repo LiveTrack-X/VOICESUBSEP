@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       baseline_only:
-        description: 'Only install and open the signed 0.3.8 release'
+        description: 'Only verify the signed manifest, install and open 0.3.8'
         type: boolean
         default: false
 

@@ -1,0 +1,507 @@
+{
+  "app": "VOICESUBSEP 0.5.0 development",
+  "date": "2026-12-22",
+  "platform": "Windows, Electron offscreen at 60 Hz, 1280x720, H.264/AAC test patterns at 30 fps",
+  "method": "Each scroll trial moves 8 px per animation frame, 240 steps total. p95, max, elapsed in ms. slow counts intervals > 33.4 ms. played and start in seconds. Navigation error in CSS pixels. wave reports lane presence, busy is the pending indicator after moving to a new range.",
+  "before_4h": [
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7203.720466,
+      "played": 4.092480000000251,
+      "frames": 121,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4093.5,
+      "words": 977,
+      "p95": 27.899999999906868,
+      "slow": 4,
+      "max": 44.199999999953434
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7208.717476,
+      "played": 4.027831999999762,
+      "frames": 121,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4026.5,
+      "words": 977,
+      "p95": 28.5999999998603,
+      "slow": 3,
+      "max": 38.5
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7213.644857,
+      "played": 4.001393999999891,
+      "frames": 118,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4001.0999999998603,
+      "words": 977,
+      "p95": 23.899999999906868,
+      "slow": 1,
+      "max": 33.89999999990687
+    }
+  ],
+  "after_4h": [
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7201.867668,
+      "played": 3.988734000000477,
+      "frames": 117,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3989.1999999997206,
+      "words": 1133,
+      "p95": 19.899999999906868,
+      "slow": 0,
+      "max": 32.200000000186265
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7206.771593,
+      "played": 3.9848039999997127,
+      "frames": 121,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3984.5,
+      "words": 1133,
+      "p95": 19.700000000186265,
+      "slow": 0,
+      "max": 24.199999999720603
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7211.665301,
+      "played": 3.9910760000002483,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3990.7999999998137,
+      "words": 1133,
+      "p95": 20,
+      "slow": 0,
+      "max": 25.199999999720603
+    },
+    {
+      "zoom": "s10",
+      "width": 1470948,
+      "dx": 1920,
+      "start": 7216.831893,
+      "played": 3.991334000000279,
+      "frames": 121,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3991.5,
+      "words": 49,
+      "p95": 18.300000000279397,
+      "slow": 0,
+      "max": 24.700000000186265
+    },
+    {
+      "videoWidth": 1280,
+      "played": 1.835493000000497,
+      "seconds": 14492.096029,
+      "error": 0.17499999976779312,
+      "wasFollowing": "true",
+      "stillFollowing": "false",
+      "shift": 800,
+      "drift": 0,
+      "busy": "false",
+      "paint": true,
+      "ticks": 11,
+      "overflow": 0
+    }
+  ],
+  "after_1h_1080p": [
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 1803.642409,
+      "played": 3.989266999999927,
+      "frames": 121,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3988.7999999998137,
+      "words": 282,
+      "p95": 19,
+      "slow": 0,
+      "max": 29.899999999906868
+    },
+    {
+      "zoom": "s10",
+      "width": 366049,
+      "dx": 1920,
+      "start": 1808.544123,
+      "played": 3.9839800000002015,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3984.899999999907,
+      "words": 49,
+      "p95": 18.300000000279397,
+      "slow": 0,
+      "max": 29.899999999906868
+    },
+    {
+      "videoWidth": 1920,
+      "played": 1.8399950000000445,
+      "seconds": 3606.385,
+      "error": 0.572695458781051,
+      "wasFollowing": "true",
+      "stillFollowing": "false",
+      "shift": 800,
+      "drift": 0,
+      "busy": "false",
+      "paint": true,
+      "ticks": 11,
+      "overflow": 0
+    }
+  ],
+  "after_8h": [
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 14420.009869,
+      "played": 4.058413000000655,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4059.0999999996275,
+      "words": 0,
+      "p95": 22.700000000186265,
+      "slow": 3,
+      "max": 54.60000000009313
+    },
+    {
+      "zoom": "s10",
+      "width": 2941902,
+      "dx": 1920,
+      "start": 14431.029187,
+      "played": 3.9623410000003787,
+      "frames": 117,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4023.600000000093,
+      "words": 49,
+      "p95": 24.700000000186265,
+      "slow": 2,
+      "max": 48.89999999990687
+    },
+    {
+      "videoWidth": 1280,
+      "played": 1.8425520000000688,
+      "seconds": 28984.256,
+      "error": 0.32499999960792947,
+      "wasFollowing": "true",
+      "stillFollowing": "false",
+      "shift": 800,
+      "drift": 0,
+      "busy": "true",
+      "paint": true,
+      "ticks": 12,
+      "overflow": 0
+    }
+  ],
+  "repeat_8h_busy_cpu_cached": [
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 14400.19,
+      "played": 3.540618999999424,
+      "frames": 104,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4218.399999999907,
+      "words": 0,
+      "p95": 27.100000000093132,
+      "slow": 8,
+      "max": 107.60000000009313
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 14404.66096,
+      "played": 3.9848650000003545,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3987.100000000093,
+      "words": 0,
+      "p95": 18.700000000186265,
+      "slow": 1,
+      "max": 34.700000000186265
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 14409.586081,
+      "played": 4.075582999999824,
+      "frames": 118,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4078,
+      "words": 0,
+      "p95": 22.200000000186265,
+      "slow": 6,
+      "max": 44.200000000186265
+    },
+    {
+      "zoom": "s10",
+      "width": 2941902,
+      "dx": 1920,
+      "start": 14427.090592,
+      "played": 4.005624999999782,
+      "frames": 119,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4004.899999999907,
+      "words": 49,
+      "p95": 18.200000000186265,
+      "slow": 2,
+      "max": 41.60000000009313
+    },
+    {
+      "zoom": "s10",
+      "width": 2941902,
+      "dx": 1920,
+      "start": 14432.03485,
+      "played": 4.0795020000005024,
+      "frames": 122,
+      "dropped": 1,
+      "wave": true,
+      "elapsed": 4080.0999999996275,
+      "words": 49,
+      "p95": 21.199999999720603,
+      "slow": 3,
+      "max": 76.6999999997206
+    },
+    {
+      "zoom": "s10",
+      "width": 2941902,
+      "dx": 1920,
+      "start": 14437.028524,
+      "played": 3.9980720000003203,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4000.1999999997206,
+      "words": 49,
+      "p95": 18.700000000186265,
+      "slow": 1,
+      "max": 48
+    },
+    {
+      "videoWidth": 1280,
+      "played": 1.8496400000003632,
+      "seconds": 28984.256,
+      "error": 0.32499999960792947,
+      "wasFollowing": "true",
+      "stillFollowing": "false",
+      "shift": 800,
+      "drift": 0,
+      "busy": "true",
+      "paint": true,
+      "ticks": 12,
+      "overflow": 0
+    }
+  ],
+  "repeat_4h_cached": [
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7200.016462,
+      "played": 3.9853259999999864,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3985.100000000093,
+      "words": 1133,
+      "p95": 20.700000000186265,
+      "slow": 0,
+      "max": 30.799999999813735
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7204.914582,
+      "played": 3.9874199999994744,
+      "frames": 118,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3986.600000000093,
+      "words": 1133,
+      "p95": 22.600000000093132,
+      "slow": 0,
+      "max": 32
+    },
+    {
+      "zoom": "64",
+      "width": 62672,
+      "dx": 1920,
+      "start": 7209.819022,
+      "played": 3.9982970000000932,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3998.600000000093,
+      "words": 1133,
+      "p95": 19.399999999906868,
+      "slow": 0,
+      "max": 28.5
+    },
+    {
+      "zoom": "s10",
+      "width": 1470948,
+      "dx": 1920,
+      "start": 7215.37509,
+      "played": 3.993239000000358,
+      "frames": 118,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3993.2999999998137,
+      "words": 49,
+      "p95": 18.200000000186265,
+      "slow": 0,
+      "max": 24
+    },
+    {
+      "zoom": "s10",
+      "width": 1470948,
+      "dx": 1920,
+      "start": 7220.277684,
+      "played": 4.002042000000074,
+      "frames": 120,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 4002,
+      "words": 49,
+      "p95": 18.199999999720603,
+      "slow": 0,
+      "max": 28.700000000186265
+    },
+    {
+      "zoom": "s10",
+      "width": 1470948,
+      "dx": 1920,
+      "start": 7225.177778,
+      "played": 3.99068299999999,
+      "frames": 118,
+      "dropped": 0,
+      "wave": true,
+      "elapsed": 3990.8000000002794,
+      "words": 49,
+      "p95": 18.5,
+      "slow": 0,
+      "max": 32.8000000002794
+    },
+    {
+      "videoWidth": 1280,
+      "played": 1.8370679999998174,
+      "seconds": 14492.096029,
+      "error": 0.17499999976779312,
+      "wasFollowing": "true",
+      "stillFollowing": "false",
+      "shift": 800,
+      "drift": 0,
+      "busy": "false",
+      "paint": true,
+      "ticks": 12,
+      "overflow": 0
+    }
+  ],
+  "limitations": [
+    "Synthetic repeated clips. Short playback samples only.",
+    "One additional 8h uncached full overview did not finish before the harness deadline during high CPU load."
+  ],
+  "restoreMode": "0: original HTTP transfer, 1: in-place verification. Each phase timestamp is elapsed ms since restore started.",
+  "desktop_restore": [
+    {
+      "importMs": 445.35459999999995,
+      "status": "ready",
+      "bytes": 211016912,
+      "duration": 14492.096029
+    },
+    {
+      "mode": 0,
+      "restore": "ready",
+      "ms": 1432.2395999999999,
+      "phases": {
+        "verify": 137.30649999999991,
+        "cache": 1432.1363000000001
+      }
+    },
+    {
+      "mode": 1,
+      "restore": "ready",
+      "ms": 305.2942999999998,
+      "phases": {
+        "verify": 122.52310000000011,
+        "cache": 302.4707999999998
+      }
+    },
+    {
+      "mode": 0,
+      "restore": "ready",
+      "ms": 1222.8145,
+      "phases": {
+        "verify": 123.21720000000005,
+        "cache": 1222.6569
+      }
+    },
+    {
+      "mode": 1,
+      "restore": "ready",
+      "ms": 357.49879999999985,
+      "phases": {
+        "verify": 135.46699999999964,
+        "cache": 353.7664
+      }
+    },
+    {
+      "mode": 0,
+      "restore": "ready",
+      "ms": 1312.4689999999996,
+      "phases": {
+        "verify": 143.2605999999996,
+        "cache": 1312.3182999999995
+      }
+    },
+    {
+      "mode": 1,
+      "restore": "ready",
+      "ms": 322.8577000000005,
+      "phases": {
+        "verify": 125.10080000000016,
+        "cache": 319.02370000000064
+      }
+    },
+    {
+      "repair": "ready",
+      "changed": true
+    },
+    {
+      "cancel": "cancelled"
+    }
+  ]
+}

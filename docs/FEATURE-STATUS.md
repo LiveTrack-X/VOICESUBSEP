@@ -1,10 +1,20 @@
 # Feature status / 요청 기능 현황
 
-This page describes the **Windows 0.3.8** features and limits. See the [release record](releases/v0.3.8.md) for build, publication and installation checks.
+This page describes the **Windows 0.5.0** features and limits. See the [release record](releases/v0.5.0.md) for build, publication and installation checks.
 
-**Windows 0.3.8**의 기능과 한계를 정리했습니다. 빌드·게시·설치 검증 상태는 [릴리즈 기록](releases/v0.3.8.md)을 확인하세요.
+**Windows 0.5.0**의 기능과 한계를 정리했습니다. 빌드·게시·설치 검증 상태는 [릴리즈 기록](releases/v0.5.0.md)을 확인하세요.
 
-Earlier release records / 이전 릴리즈 기록 · [0.3.7](releases/v0.3.7.md) · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+Earlier release records / 이전 릴리즈 기록 · [0.3.8](releases/v0.3.8.md) · [0.3.7](releases/v0.3.7.md) · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+
+## 0.5.0 changes / 0.5.0 변경
+
+| Workflow / 작업 | What you can do / 사용 범위 | Limits / 제한 |
+| --- | --- | --- |
+| [Review](UTTERANCE-REVIEW.md#긴-작업을-나누어-진행하기) / 검수 | Filter by reason or speaker, take 20 at a time or 10 minutes, defer and resume. / 사유·인물별로 20개 또는 10분 단위 검수, 보류 및 이어서 편집 | Deferrals travel in JSON. Resume positions stay on this device for up to 25 projects. / 보류 상태는 JSON에 저장하고 위치는 기기에 최대 25개까지 기억합니다. |
+| [Speakers](UTTERANCE-REVIEW.md#원본-연결과-검수) / 화자 | Listen and choose a detected person even without a recommendation. / 추천이 없어도 활동 후보를 듣고 한 명을 직접 배정 | Overlap measures time. Several speakers can overlap at once. / 동시 발화 시 중첩 비율 합계는 100%를 넘을 수 있습니다. |
+| [Long media](LONG-MEDIA-TIMELINE.md) / 긴 영상 | Drop a file, cancel reconnection, zoom to 5 seconds or a caption, move the timeline independently. / 파일 끌어놓기, 연결 취소, 5초 보기와 자막 맞춤, 독립 스크롤 | File checks still read data. High resolution waveforms load on demand. / 원본 확인은 파일을 읽습니다. 상세 파형은 요청 시 불러옵니다. |
+| [Word cuts](UTTERANCE-REVIEW.md#단어-수정과-컷-영상-저장) / 단어·컷 | Right-click a timed word, preview a split, export edited SRT or MP4. / 단어 우클릭, 분할 결과 확인, 편집본 SRT·MP4 저장 | A cut skips time on every track. MP4 requires the source video. / 컷은 모든 트랙에 적용되며 MP4에는 영상 원본이 필요합니다. |
+| [Utterances](UTTERANCE-REVIEW.md#첫-음절과-말끝-확인) / 발화 | Compare the start and end by ear and export cue JSON for an external tool. / 앞뒤 경계를 듣고 비교, 외부 도구용 구간 JSON 저장 | Up to 30 seconds per cue. The JSON contains no audio. / 한 구간 최대 30초, JSON에는 음성이 들어가지 않습니다. |
 
 ## 0.3.8 changes / 0.3.8 변경
 
@@ -31,7 +41,7 @@ Earlier release records / 이전 릴리즈 기록 · [0.3.7](releases/v0.3.7.md)
 | --- | --- | --- |
 | Flexible split/merge / 유연한 나누기·합치기 | Implemented / 구현 | Preview cursor/playhead splits with editable boundary time; merge consecutive captions with spacing and explicit mixed-speaker choice; one Undo restores the edit. Hidden intervening captions and stale previews are protected / 커서·재생 시점 분할 미리보기와 시간 조절, 연속 자막 병합·문구 연결·다른 인물 명시 선택, 한 번의 실행 취소, 숨겨진 중간 자막·오래된 미리보기 보호 |
 | Subtitle fonts and effects / 자막 글꼴·효과 | Implemented; local render checked / 구현·로컬 렌더 확인 | Named installed fonts, outline width/color and independent shadow color/blur/offset. Project/ASS preserve settings; SRT is plain; YTT uses limited approximations. Fonts are not embedded / 설치 글꼴 이름·획 두께/색상·그림자 색상/흐림/거리, 프로젝트·ASS 저장, SRT 평문·YTT 제한 근사, 글꼴 미포함 |
-| Timeline through 64× / 최대 64배 확대 | Implemented; synthetic App checked / 구현·합성 앱 확인 | Keeps a visible playhead or viewed source center; millisecond ruler labels where needed; viewport-sized density canvas with bounded overscan. No new frame snap or automatic alignment / 보이는 재생 위치 또는 구간 중심 유지·필요시 밀리초 눈금·보이는 영역과 제한 여유만 그리기, 프레임 스냅·자동 정렬 추가 아님 |
+| Timeline ratios 1–64× / 1~64배 확대 | Implemented; synthetic App checked / 구현·합성 앱 확인 | Keeps a visible playhead or viewed source center; millisecond ruler labels where needed; viewport-sized density canvas with bounded overscan. No new frame snap or automatic alignment / 보이는 재생 위치 또는 구간 중심 유지·필요시 밀리초 눈금·보이는 영역과 제한 여유만 그리기, 프레임 스냅·자동 정렬 추가 아님 |
 | Project vocabulary / 프로젝트 사전 | Implemented / 구현 | Saves proper names/game terms with the project and passes validated hints to supported engines; does not replace existing captions or guarantee recognition / 고유명사·게임 용어 저장·지원 엔진 힌트 전달, 기존 자막 자동 치환·인식 보장 없음 |
 | Confirmed-voice candidates / 확인한 목소리 후보 | Beta / 베타 | Explicitly registered and listened-to references rank unassigned solo speech; selected apply/undo preserves wording/times. Cosine scores are not calibrated speaker probabilities / 확인·청취·등록한 기준으로 미배정 단독 발화 비교, 선택 적용/실행 취소·원문/시간 유지, 유사도는 보정된 확률 아님 |
 | Selected-window separation/retranscription / 선택 구간 분리·재전사 | Experimental / 실험 | Local CPU two-source, 8 kHz English-trained separator; inspect/listen before adding candidates. Existing captions remain. The synthetic mixed English/Korean smoke did not recover the Korean phrase / 로컬 CPU·2인·8kHz 영어 학습 분리, 듣고 후보 추가·기존 자막 보존, 영한 합성 겹침 시험에서 한국어 복원 실패 |
@@ -160,7 +170,8 @@ Sources / 근거: [transcript export](../src/transcriptDocument.ts), [documents 
 | History updates while open / 열린 작업 이력 갱신 | Implemented in 0.3.2 / 0.3.2 구현 | Polls active history and refreshes the selected job's state/result; terminal completion becomes visible without closing/reopening. Error/backoff remains bounded and results never auto-apply / 진행 이력과 선택 작업 상태·결과를 갱신해 창 재열기 없이 완료 확인. 오류 조회 제한 유지·결과 자동 적용 없음 |
 | Manual unused-cache bulk cleanup / 미사용 캐시 일괄 정리 | Implemented in 0.3.1 / 0.3.1 구현 | User confirms a snapshot of up to 1,000 media IDs; reservations and deletion share a lock, new reservations are rechecked. Active and retained jobs protect inputs. Counts distinguish removal/skip/failure; originals/models/recordings/results are outside scope, no automatic age/quota deletion / 최대 1,000개 사본 확인 목록·예약/삭제 동일 락·삭제 직전 재검사. 실행/보관 이력 입력 보호, 삭제·건너뜀·실패 구분, 원본·모델·녹음·결과 제외·자동 삭제 없음 |
 | Public repo, bilingual docs, small EXE / 공개·한영 문서·작은 EXE | 0.3.3 published and locally installed / 0.3.3 공개·로컬 설치 | Final package hashes/CRC/blockmap checked; local setup exited successfully, four installed core hashes match and 25 checked profile files are unchanged. Installed API reports 0.3.3 and the app reopened. All ten public asset digests and the manifest signature match; small anonymous downloads and 0.3.2 update detection passed. Full payload was not downloaded again / 최종 패키지 해시·CRC·청크 확인, 설치 정상 종료·핵심 파일 4개 해시 일치·검사한 프로필 25개 보존. 설치 API 0.3.3·앱 재실행 확인, 공개 파일 10개 해시·명세 서명·작은 파일 익명 다운로드·0.3.2 업데이트 감지 확인, 전체 payload 재다운로드는 하지 않음 |
-| In-app update / 인앱 업데이트 | Implemented; acceptance tracked per release / 구현·실제 검증 별도 | Explicit check/download/install using public GitHub split assets, Ed25519-authenticated manifest plus SHA256, bundled public key/private key outside repo. Windows EXEs remain Authenticode-unsigned / 확인·다운로드·설치 직접 선택, Ed25519 명세 인증·SHA256, 공개키 포함·개인키 외부, Windows 코드 서명 아님 |
+| In-app update / 인앱 업데이트 | [0.5.0 release checks / 배포별 검증](releases/v0.5.0.md) | Manual or scheduled checks and user-initiated download and installation using public GitHub split assets, Ed25519-authenticated manifest plus SHA256, bundled public key/private key outside repo. Windows EXEs remain Authenticode-unsigned / 수동·자동 확인, 다운로드·설치 직접 선택, Ed25519 명세 인증·SHA256, 공개키 포함·개인키 외부, Windows 코드 서명 아님 |
+| Update notices / 업데이트 안내 | [0.5.0 확인 기록](UPDATE-REVIEW-CHECK.md) | Automatic checks default on, with a device opt-out. Download, installation and restart require user action. / 자동 확인 기본 켜짐, 기기별 해제 가능. 새 버전·진행률·재시도 안내, 다운로드 및 설치·재시작은 직접 선택 |
 | Bandwidth cap / 대역폭 제한 | Scoped download limits / 다운로드별 제한 | Online setup 80/40 Mbps/unlimited; in-app update serial 80 Mbps. No OS QoS reservation or all-model-download limit / 온라인 설치기 선택 제한·인앱 순차 80Mbps, OS 10Mbps 예약·전체 모델 다운로드 제한은 없음 |
 | SDAD adoption / SDAD 도입 | Not adopted / 미도입 | Documents/tests exist, but no SDAD adapter/state workflow; earlier question was not treated as completed adoption / 문서·테스트는 있으나 SDAD 체계 도입은 아님 |
 
