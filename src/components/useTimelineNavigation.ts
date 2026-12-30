@@ -1,3 +1,4 @@
+import { overviewWindow } from "../timelineViewport";
 import { useLayoutEffect, useRef, useState } from "react";
 import { captureTimelineZoomAnchor, clampTimelineZoom, maximumZoom, timelineScale, timelineZoomScrollLeft, type TimelineZoomAnchor } from "../timelineZoom";
 import { recordTiming } from "../diagnostics";
@@ -75,15 +76,25 @@ export function useTimelineNavigation(projectId: string, duration: number, time:
       intervals.length = 0;
       last = 0;
     }
+    let measured: ReturnType<typeof geometry> = null, overviewWidth = 0;
+    function measure() {
+      measured = geometry();
+      overviewWidth = rangeRef.current?.parentElement?.clientWidth ?? 0;
+      update();
+    }
     function update() {
       frame = 0;
-      const g = geometry(), range = rangeRef.current;
-      if (!g || !range || !g.trackWidth) return;
-      const start = Math.max(0, (g.scrollLeft - g.trackLeft) / g.trackWidth);
-      const end = Math.min(1, (g.scrollLeft + g.viewportWidth - g.trackLeft) / g.trackWidth);
-      range.style.left = start * 100 + "%";
-      range.style.width = (end - start) * 100 + "%";
-      range.parentElement?.setAttribute("aria-valuenow", String(Math.round((start + end) / 2 * duration)));
+      const g = measured, range = rangeRef.current;
+      if (!g || !range || !g.trackWidth || !el) return;
+      const offset = el.scrollLeft;
+      const start = Math.max(0, (offset - g.trackLeft) / g.trackWidth);
+      const end = Math.min(1, (offset + g.viewportWidth - g.trackLeft) / g.trackWidth);
+      const window = overviewWindow(start, end, overviewWidth);
+      const width = window.width.toFixed(3) + "px";
+      if (range.style.width !== width) range.style.width = width;
+      range.style.transform = `translateX(${window.x}px)`;
+      const value = String(Math.round((start + end) / 2 * duration));
+      if (range.parentElement?.getAttribute("aria-valuenow") !== value) range.parentElement?.setAttribute("aria-valuenow", value);
     }
     function scroll() {
       if (!el || el.scrollLeft === previousX) return;
@@ -111,12 +122,13 @@ export function useTimelineNavigation(projectId: string, duration: number, time:
         el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
       }
     }
-    const observer = new ResizeObserver(() => { if (el.clientWidth) setWidth(el.clientWidth); update(); });
+    const observer = new ResizeObserver(() => { if (el.clientWidth) setWidth(el.clientWidth); measure(); });
     observer.observe(el);
     observer.observe(ruler);
+    if (rangeRef.current?.parentElement) observer.observe(rangeRef.current.parentElement);
     el.addEventListener("scroll", scroll, {passive:true});
     el.addEventListener("wheel", wheel, {passive:false});
-    update();
+    measure();
     return () => {
       observer.disconnect();
       el.removeEventListener("scroll", scroll);

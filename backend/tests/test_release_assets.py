@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -43,6 +45,43 @@ def assemble(output, *, explicit_directory=True, relative_script=False):
 
 def write_manifest(output, manifest):
     (output / "installer-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def windows_error(code):
+    error = PermissionError("staging directory unavailable")
+    error.winerror = code
+    return error
+
+
+@pytest.mark.parametrize("code", [5, 32, 33])
+def test_finish_retries_transient_windows_locks_without_resplitting(tmp_path, monkeypatch, code):
+    rename = Mock(side_effect=[windows_error(code), None])
+    monkeypatch.setattr(assets, "os", SimpleNamespace(rename=rename))
+    assets._finish_staging(tmp_path / "staging", tmp_path / "release")
+    assert rename.call_count == 2
+
+
+def test_finish_leaves_a_new_destination_untouched_between_attempts(tmp_path, monkeypatch):
+    output = tmp_path / "release"
+    def blocked(*_):
+        output.mkdir()
+        (output / "existing").write_bytes(b"original")
+        raise windows_error(5)
+    rename = Mock(side_effect=blocked)
+    monkeypatch.setattr(assets, "os", SimpleNamespace(rename=rename))
+    with pytest.raises(FileExistsError):
+        assets._finish_staging(tmp_path / "staging", output)
+    assert rename.call_count == 1
+    assert (output / "existing").read_bytes() == b"original"
+
+
+def test_finish_does_not_hide_permanent_or_unrelated_errors(tmp_path, monkeypatch):
+    for error, calls in [(windows_error(32), 6), (windows_error(87), 1), (PermissionError(), 1)]:
+        rename = Mock(side_effect=error)
+        monkeypatch.setattr(assets, "os", SimpleNamespace(rename=rename))
+        with pytest.raises(PermissionError) as exc:
+            assets._finish_staging(tmp_path / "staging", tmp_path / "release")
+        assert exc.value is error and rename.call_count == calls
 
 
 def test_preparation_preserves_sources_and_hashes_every_asset(prepared):

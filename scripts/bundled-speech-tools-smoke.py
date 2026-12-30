@@ -4,7 +4,9 @@ Run after building with scripts/build-backend.ps1 -IncludeSpeechToolsRuntime:
   python scripts/bundled-speech-tools-smoke.py --output tmp/bundled-speech-tools.json
 
 Requires the existing tmp/speech-tools-smoke fixtures/result.json and already
-prepared local WeSpeaker, SepFormer and tiny Whisper weights. No downloads or
+prepared local WeSpeaker, separator and Whisper weights (defaults: SepFormer,
+Whisper tiny). For MossFormer2 use --separator mossformer2 --whisper-model small.
+Use separate --output files for the two runs. No downloads or
 cloud calls are requested. Only the standard library is used by this driver;
 the child uses its bundled dependencies, isolated data/CWD and system-only PATH.
 This checks executable integration, not Korean separation/recognition quality.
@@ -96,14 +98,26 @@ def audio(port, route, identity, *, expected_status=200):
         connection.close()
 
 
-def wav_record(raw):
+SEPARATORS = {
+    "sepformer": ("speechbrain/sepformer-wsj02mix", 8000, "overlap"),
+    "mossformer2": ("alibabasglab/MossFormer2_SS_16K", 16000, "mossformer2"),
+}
+
+
+def separator_rate(separator, result):
+    model, rate, _ = SEPARATORS[separator]
+    require(result.get("model") == model, "The backend returned a different separation model.")
+    return rate
+
+
+def wav_record(raw, rate=8000):
     with wave.open(io.BytesIO(raw), "rb") as source:
         record = {"sampleRate": source.getframerate(), "frames": source.getnframes(),
                   "channels": source.getnchannels(), "sampleWidth": source.getsampwidth()}
         samples = source.readframes(source.getnframes())
     require((record["sampleRate"], record["frames"], record["channels"], record["sampleWidth"])
-            == (8000, 48000, 1, 2), f"Unexpected candidate WAV geometry: {record}")
-    require(len(samples) == 96000 and any(samples), "Empty or truncated candidate WAV.")
+            == (rate, rate * 6, 1, 2), f"Unexpected candidate WAV geometry: {record}")
+    require(len(samples) == rate * 6 * 2 and any(samples), "Empty or truncated candidate WAV.")
     return {**record, "sha256": hashlib.sha256(raw).hexdigest()}
 
 
@@ -134,6 +148,7 @@ def run(args):
     report = {"passed": False, "startedAt": datetime.now(timezone.utc).isoformat(),
               "executable": str(args.executable), "offline": True, "systemOnlyChildPath": True,
               "syntheticFixtures": str(args.fixtures), "cloudCalls": False,
+              "separator": args.separator, "whisperModel": args.whisper_model,
               "qualityLimit": "Operational frozen integration only. Two synthetic voices are not a Korean/broadcast benchmark; previous source smoke did not recover the Korean phrase."}
     log_path = args.output.with_suffix(".server.log")
     report["serverLog"] = str(log_path)
@@ -180,7 +195,7 @@ def run(args):
                 require(report["backendVersion"] == args.expected_version,
                         f"Frozen backend version {report['backendVersion']} does not match {args.expected_version}.")
                 report["status"] = status = base.request_json(port, "GET", "/api/speech-tools/status", timeout=120)
-                for kind in ("voice", "overlap"):
+                for kind in ("voice", SEPARATORS[args.separator][2]):
                     require(status.get(kind, {}).get("runtimeAvailable") is True and status[kind].get("ready") is True,
                             f"Frozen {kind} runtime/weights unavailable: {status.get(kind)}")
 
@@ -205,18 +220,22 @@ def run(args):
                 overlap_media = base.upload_wav(port, overlap)
                 overlap_fields = source_fields(overlap_media)
                 payload = {**overlap_fields, "kind": "overlap-recovery", "start": 1.25, "end": 7.25,
-                           "whisperModel": "tiny", "language": "auto", "vocabulary": []}
+                           "whisperModel": args.whisper_model, "language": "auto", "vocabulary": []}
+                # Preserve the original no-selector request when testing the default.
+                if args.separator != "sepformer":
+                    payload["separator"] = args.separator
                 overlap_id, overlap_job = submit(port, payload, args.timeout)
                 recovered = overlap_job["result"]
                 require(recovered.get("sourceIdentity") == overlap_fields["sourceIdentity"], "Overlap source identity was not preserved.")
                 require(recovered.get("start") == 1.25 and recovered.get("end") == 7.25, "Selected source clock changed.")
                 streams = recovered.get("streams") or []
-                require(len(streams) == 2, "Frozen SepFormer did not return two streams.")
-                records = [wav_record(audio(port, recovered.get("originalUrl"), overlap_id))]
+                require(len(streams) == 2, "Frozen separator did not return two streams.")
+                rate = separator_rate(args.separator, recovered)
+                records = [wav_record(audio(port, recovered.get("originalUrl"), overlap_id), rate)]
                 transcripts = []
                 for stream in streams:
                     transcripts.append(check_captions(stream, 1.25, 7.25))
-                    records.append(wav_record(audio(port, stream.get("audioUrl"), overlap_id)))
+                    records.append(wav_record(audio(port, stream.get("audioUrl"), overlap_id), rate))
                 require(records[1]["sha256"] != records[2]["sha256"], "Separated outputs are identical files.")
                 report["overlapRecovery"] = recovered
                 report["audioFiles"] = records
@@ -263,6 +282,8 @@ def main():
     parser.add_argument("--web-dir", type=Path, default=ROOT / "dist")
     parser.add_argument("--fixtures", type=Path, default=ROOT / "tmp/speech-tools-smoke")
     parser.add_argument("--output", type=Path, default=ROOT / "tmp/bundled-speech-tools-smoke.json")
+    parser.add_argument("--separator", choices=tuple(SEPARATORS), default="sepformer")
+    parser.add_argument("--whisper-model", choices=("tiny", "base", "small"), default="tiny")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--expected-version", default=json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"],
                         help="Require this OpenAPI backend version (default: current package.json version)")

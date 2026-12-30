@@ -36,7 +36,11 @@ def _signature(path: Path) -> tuple:
 
 
 def valid_file(path: Path, name: str) -> bool:
-    size, expected = FILES[name]
+    return valid_checkpoint(path, FILES[name])
+
+
+def valid_checkpoint(path: Path, manifest: tuple[int, str]) -> bool:
+    size, expected = manifest
     try:
         if path.is_symlink() or not path.is_file():
             return False

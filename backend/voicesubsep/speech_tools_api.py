@@ -50,6 +50,7 @@ class SpeechToolRequest(BaseModel):
     start: float | None = Field(default=None, ge=0)
     end: float | None = Field(default=None, gt=0)
     whisperModel: Literal["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"] = "small"
+    separator: Literal["sepformer", "mossformer2"] = "sepformer"
     localAsrEngine: Literal["whisper", "cohere"] = "whisper"
     cohereModel: Literal["nano", "full"] = "nano"
     language: str = Field(default="ko", pattern=r"^(?:auto|[a-z]{2,3})$")
@@ -62,6 +63,8 @@ class SpeechToolRequest(BaseModel):
 
     @model_validator(mode="after")
     def operation(self):
+        if "separator" in self.model_fields_set and self.kind not in ("prepare-overlap", "overlap-recovery"):
+            raise ValueError("겹침 복원에서만 분리 모델을 지정할 수 있습니다.")
         if self.kind != "word-retranscribe" and {"localAsrEngine", "cohereModel"} & self.model_fields_set:
             raise ValueError("선택 구간 재전사에서만 로컬 엔진을 지정할 수 있습니다.")
         if self.kind.startswith("prepare-"):
@@ -87,8 +90,13 @@ class SpeechToolRequest(BaseModel):
                 raise ValueError("재전사할 구간 하나만 선택하세요.")
             if self.localAsrEngine == "cohere" and (self.language not in COHERE_LANGUAGES or self.vocabulary):
                 raise ValueError("로컬 Cohere는 지원 언어를 선택하고 용어 힌트를 제외하세요.")
-        elif self.start is None or self.end is None or not (0.25 if self.kind == "voice-preview" else 2) <= self.end - self.start <= 20 or self.references or self.targets:
+        elif (self.start is None or self.end is None or self.targets
+              or not (0.25 if self.kind == "voice-preview" else 2) - 1e-9 <= self.end - self.start <= 20 + 1e-9
+              or (self.kind == "voice-preview" and self.references)):
             raise ValueError("겹침 복원은 2~20초 구간 하나를 선택하세요.")
+        elif self.references:
+            from .voice_embedding import validate_overlap_references
+            validate_overlap_references(self.audioTrack, [r.model_dump() for r in self.references], self.start, self.end)
         return self
 
 
@@ -102,7 +110,8 @@ def register_speech_tool_routes(app, manager, storage, jobs, live):
     def status():
         from .voice_embedding import model_status as voice_status
         from .overlap_recovery import model_status as overlap_status
-        return {"voice": voice_status(), "overlap": overlap_status()}
+        from .mossformer import model_status as moss_status
+        return {"voice": voice_status(), "overlap": overlap_status(), "mossformer2": moss_status()}
 
     @app.post("/api/speech-tools/jobs", status_code=202)
     def create(request: SpeechToolRequest):

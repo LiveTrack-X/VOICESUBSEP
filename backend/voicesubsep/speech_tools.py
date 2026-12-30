@@ -9,9 +9,10 @@ import threading
 
 from .analysis_process import AnalysisProcess, AnalysisWorkerCleanupError
 from .inference import AnalysisCancelled
-from .media_identity import verify_snapshot_source
+from .media_identity import ReviewSource, verify_snapshot_source
 from .storage import new_id, valid_id
 
+REVIEW_IDLE_SECONDS = 45
 TERMINAL = {"completed", "failed", "cancelled"}
 AUDIO_FILES = {"original.wav", "stream-1.wav", "stream-2.wav"}
 
@@ -22,7 +23,10 @@ def run_speech_tool(media_path, *, kind, output_dir, progress, cancelled, **opti
         from .voice_embedding import prepare_model
         return prepare_model(progress=progress, cancelled=cancelled)
     if kind == "prepare-overlap":
-        from .overlap_recovery import prepare_model
+        if options.get("separator") == "mossformer2":
+            from .mossformer import prepare_model
+        else:
+            from .overlap_recovery import prepare_model
         from .model_cache import resolve_whisper_model
         result = prepare_model(progress=progress, cancelled=cancelled)
         if cancelled():
@@ -49,6 +53,7 @@ def run_speech_tool(media_path, *, kind, output_dir, progress, cancelled, **opti
         from .overlap_recovery import recover_overlap
         return recover_overlap(Path(media_path), audio_track=options["audio_track"], start=options["start"],
             end=options["end"], whisper_model=options["whisper_model"], language=options["language"],
+            references=options.get("references"), separator=options.get("separator", "sepformer"),
             vocabulary=options["vocabulary"], output_dir=Path(output_dir), progress=progress, cancelled=cancelled)
     raise ValueError("Unsupported local speech tool.")
 
@@ -59,7 +64,7 @@ def preview_voice_range(media_path, *, audio_track, start, end, output_dir, prog
     from .overlap_recovery import _extract_original, SAMPLE_RATE
     original = output_dir / "original.wav"
     first, last = round(start * SAMPLE_RATE), round(end * SAMPLE_RATE)
-    _extract_original(media_path, audio_track, first, last - first, original, cancelled)
+    _extract_original(media_path, audio_track, first, last - first, original, cancelled, fast_seek=True)
     progress("선택 트랙 미리듣기 준비", .95)
     return {"start": first / SAMPLE_RATE, "end": last / SAMPLE_RATE, "originalFile": "original.wav", "warnings": []}
 
@@ -68,6 +73,7 @@ class SpeechToolsManager:
     def __init__(self, storage, runner=None):
         self.storage = storage
         self.runner = runner
+        self._review_source = ReviewSource(storage.media)
         self.root = storage.contained(storage.root / "speech-tools")
         self._condition = threading.Condition(threading.RLock())
         self._records = {}
@@ -206,13 +212,23 @@ class SpeechToolsManager:
                     row.update(stage=str(stage)[:512], progress=min(.99, max(0., float(fraction))))
 
         try:
+            reviewing = payload["kind"] in ("voice-preview", "voice-match", "overlap-recovery")
+            if not reviewing:
+                self._review_source.close()
             path = directory  # Preparation has no media input.
             if payload.get("mediaId"):
                 metadata, path = self.storage.get_media(payload["mediaId"])
-                verify_snapshot_source({"mediaIdentity": payload["sourceIdentity"]}, metadata, path, event.is_set)
+                if reviewing:
+                    progress("원본 확인 중", 0.)
+                    self._review_source.verify(payload["sourceIdentity"], metadata, path, event.is_set,
+                                               lambda ratio: progress("원본 확인 중", ratio * .03))
+                else:
+                    verify_snapshot_source({"mediaIdentity": payload["sourceIdentity"]}, metadata, path, event.is_set)
             options = {"kind": payload["kind"], "output_dir": str(directory), "audio_track": payload["audioTrack"],
                 "whisper_model": payload["whisperModel"], "language": payload["language"], "vocabulary": payload["vocabulary"],
                 "references": payload["references"], "targets": payload["targets"], "start": payload.get("start"), "end": payload.get("end")}
+            if payload["kind"] in ("prepare-overlap", "overlap-recovery"):
+                options["separator"] = payload.get("separator", "sepformer")
             if payload["kind"] == "word-retranscribe":
                 options.update(local_asr_engine=payload["localAsrEngine"], cohere_model=payload["cohereModel"])
             if self.runner:
@@ -254,8 +270,12 @@ class SpeechToolsManager:
     def _work(self):
         while True:
             with self._condition:
-                self._condition.wait_for(lambda: self._stopping or bool(self._pending))
+                timeout = REVIEW_IDLE_SECONDS if self._review_source.held else None
+                if not self._condition.wait_for(lambda: self._stopping or bool(self._pending), timeout):
+                    self._review_source.close()
+                    continue
                 if self._stopping:
+                    self._review_source.close()
                     for identity in self._pending:
                         if identity in self._records:
                             self._records[identity].update(status="cancelled", stage="cancelled")

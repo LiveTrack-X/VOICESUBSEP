@@ -73,8 +73,14 @@ $vstRuntimeState = & $pythonExe -c $vstRuntimeCheck
 if ($LASTEXITCODE -ne 0) { throw 'Optional VST runtime discovery failed.' }
 $includeVstRuntime = ([string]$vstRuntimeState).Trim() -eq 'present'
 if ($includeVstRuntime) { $runtimePackages += 'pedalboard' }
-$speechToolPackages = @('torchaudio', 'speechbrain', 'hyperpyyaml', 'ruamel.yaml', 'ruamel.yaml.clib', 'sentencepiece')
-if ($IncludeSpeechToolsRuntime) { $runtimePackages += $speechToolPackages }
+$mossModules = Join-Path $projectRoot '.venv/voicesubsep-moss-0.1.2/clearvoice/models'
+$speechToolPackages = @('einops', 'rotary-embedding-torch', 'torchinfo', 'torchaudio', 'speechbrain', 'hyperpyyaml', 'ruamel.yaml', 'ruamel.yaml.clib', 'sentencepiece')
+if ($IncludeSpeechToolsRuntime) {
+    $runtimePackages += $speechToolPackages
+    if (-not (Test-Path -LiteralPath (Join-Path $mossModules 'mossformer2_ss/mossformer2.py') -PathType Leaf)) {
+        throw 'Run scripts/setup.ps1 -SpeechTools to install the isolated separation runtime.'
+    }
+}
 $noticePackages = $runtimePackages + $nvidiaPackages
 # These imports are lazy or selected by the model's processor_config.json.
 # Do not collect all transformers models or model-conversion utilities.
@@ -139,6 +145,7 @@ $noticeChecks = @(foreach ($record in $inventoryRecords) {
 })
 if ($IncludeSpeechToolsRuntime) {
     $modelNotices = @(
+        @('third-party/speech-tools/SOURCE.md', 'd8a05f1b7c4ef9aa7d1400630a557c20a28280be0caa08681af9dff4c79d5d23'),
         @('third-party/speech-tools/WeSpeaker-MODEL-CARD.md', 'af2f6592a73d1333b872f75c6047f24bd1bb53346c0597edc1544140aa9c7e73'),
         @('third-party/speech-tools/SepFormer-MODEL-CARD.md', '839e9b410929ccea560c75640438e8c8145ef812ebfe1ecd2ffbcf461edd8829'),
         @('third-party/speech-tools/SpeechBrain-LICENSE.txt', 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4')
@@ -150,7 +157,6 @@ if ($IncludeSpeechToolsRuntime) {
         }
         $noticeChecks += [PSCustomObject]@{ Source = $sourcePath; Relative = [string]$notice[0] }
     }
-    $noticeChecks += [PSCustomObject]@{ Source = (Join-Path $projectRoot 'third-party/speech-tools/SOURCE.md'); Relative = 'third-party/speech-tools/SOURCE.md' }
 }
 
 function Find-ToolNotices([string]$Executable) {
@@ -292,6 +298,7 @@ for path in models.iterdir():
         $arguments += @('--collect-all', 'pedalboard', '--hidden-import', 'pedalboard_native', '--copy-metadata', 'pedalboard')
     }
     if ($IncludeSpeechToolsRuntime) {
+        $arguments += @('--paths', $mossModules, '--hidden-import', 'mossformer2_ss.mossformer2')
         foreach ($package in @('torchaudio', 'speechbrain', 'hyperpyyaml', 'ruamel.yaml', 'ruamel.yaml.clib', 'sentencepiece')) {
             $arguments += @('--recursive-copy-metadata', $package)
         }

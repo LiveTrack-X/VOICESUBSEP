@@ -48,6 +48,7 @@ export function analysisBlockReason(
   return null;
 }
 export type AnalysisResult = {
+  overlapReview?: import("./overlapReview").OverlapQueue;
   captions: Caption[];
   speakers: Speaker[];
   duration: number;

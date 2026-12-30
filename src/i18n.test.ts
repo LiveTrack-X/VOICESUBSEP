@@ -28,7 +28,7 @@ describe("interface translations", () => {
         if (/[가-힣]/.test(match[2])&&!dictionaries.en[match[2]]) missing.push(`${name}: ${match[2]}`);
       }
     }
-    for (const name of ["ConnectionStatus", "SpeakerReviewDialog", "CaptionRestructureDialog", "CaptionEditActions", "VocabularyEditor", "SpeechToolsDialog", "UtteranceDialog", "SegmentationExport"]) {
+    for (const name of ["ConnectionStatus", "SpeakerReviewDialog", "CaptionRestructureDialog", "CaptionEditActions", "VocabularyEditor", "SpeechToolsDialog", "OverlapReview", "UtteranceDialog", "SegmentationExport"]) {
       const source = readFileSync(new URL(`./components/${name}.tsx`, import.meta.url), "utf8");
       for (const match of source.matchAll(/\bt\((["'])(.*?)\1/g)) if (/[가-힣]/.test(match[2]) && !dictionaries.en[match[2]]) missing.push(`${name}: ${match[2]}`);
     }

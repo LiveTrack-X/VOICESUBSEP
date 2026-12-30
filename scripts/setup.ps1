@@ -57,6 +57,7 @@ try {
         Invoke-Checked $uvExecutable @('pip', 'install', '--python', $pythonExecutable,
             'torchaudio==2.11.0+cu128', '--index-url', 'https://download.pytorch.org/whl/cu128')
         Invoke-Checked $uvExecutable @('pip', 'install', '--python', $pythonExecutable, '--editable', './backend[voice-reference,separation]')
+        & (Join-Path $PSScriptRoot 'setup-mossformer.ps1')
     }
     Invoke-Checked $npmExecutable @('ci')
     Write-Host ''

@@ -56,6 +56,20 @@ def contains_secret(value, secrets):
     return False
 
 
+def _limit_overlap_threads(environment, options):
+    """Leave capacity for playback while running the optional second pass."""
+    if not options.get("_speech_tool") or options.get("kind") != "overlap-recovery":
+        return
+    maximum = min(4, max(1, (os.cpu_count() or 2) // 2))
+    for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        try:
+            requested = int(environment.get(key, "0"))
+        except ValueError:
+            requested = 0
+        if not 0 < requested <= maximum:
+            environment[key] = str(maximum)
+
+
 class AnalysisProcess:
     def __init__(self, *, command=None):
         # Injection is for isolated tests only; never supplied by an HTTP request.
@@ -73,6 +87,7 @@ class AnalysisProcess:
                 getters[slot] = options.pop(name)
         with worker_temporary_directory() as temporary:
             environment = dict(os.environ)
+            _limit_overlap_threads(environment, options)
             environment.pop("VOICESUBSEP_DESKTOP_TOKEN", None)
             environment["PYTHONPATH"] = os.pathsep.join(filter(None, [str(Path(__file__).resolve().parent.parent), environment.get("PYTHONPATH", "")]))
             environment.update({"TMP": temporary, "TEMP": temporary, "TMPDIR": temporary})

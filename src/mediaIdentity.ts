@@ -1,3 +1,4 @@
+import { withSourceDuration } from "./overlapReview";
 import type { MediaInfo } from "./api";
 import type { Project } from "./domain";
 
@@ -27,7 +28,7 @@ export function bindProjectMedia(project:Project,media:MediaInfo,fileName:string
   const identity=uploadedMediaIdentity(media),decision=mediaLinkDecision(project,identity);
   if(decision==="different")throw new Error("프로젝트에 등록된 원본과 다른 파일입니다. 원본을 다시 연결하거나 새 프로젝트로 시작하세요.");
   if(decision==="legacy"&&!allowLegacy)throw new Error("이 프로젝트에는 원본 검증 정보가 없습니다. 원본을 다시 연결하고 확인하세요.");
-  return {...project,mediaName:fileName,mediaIdentity:identity,duration:media.duration};
+  return {...withSourceDuration(project,media.duration),mediaName:fileName,mediaIdentity:identity};
 }
 export function assertProjectMedia(project:Project,media:MediaInfo):void {
   if(!project.mediaIdentity)throw new Error("이 프로젝트에는 원본 검증 정보가 없습니다. 원본을 다시 연결하고 확인하세요.");

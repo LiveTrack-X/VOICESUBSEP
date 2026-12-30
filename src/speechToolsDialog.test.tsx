@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createProject } from "./domain";
 import { I18nProvider } from "./i18n";
-import { heardWholePreview, SpeechToolRunner, SpeechToolsDialog } from "./components/SpeechToolsDialog";
+import { heardWholePreview, SpeechToolRunner, SpeechToolsDialog, ReviewRunner } from "./components/SpeechToolsDialog";
 import { speechToolsMessages } from "./i18n-speech-tools";
 
 describe("speech tools dialog", () => {
@@ -85,6 +85,66 @@ describe("owned speech tool operations", () => {
     expect(completed).toHaveBeenCalledTimes(1);
     expect(onJob).toHaveBeenCalledTimes(3);
     runner.cancel();
+  });
+
+  it.each(["queued", "running", "completed"])("adopts a %s lookahead without a duplicate POST or early edit", async state => {
+    vi.useFakeTimers();
+    let release!: (value: Response) => void;
+    const pending = new Promise<Response>(done => { release = done; });
+    let ready = state === "completed";
+    let posts = 0;
+    const fetcher = vi.fn((url: string, options: RequestInit) => {
+      if (url === "/api/speech-tools/jobs") {
+        posts++;
+        return state === "queued" ? pending : Promise.resolve(response({id}));
+      }
+      if (options?.method) return Promise.resolve(response({}));
+      return Promise.resolve(response({id,kind:"overlap-recovery",status:ready?"completed":"running",
+        progress:ready?1:.3,stage:"test",result:ready?{test:true}:undefined}));
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const owner = new ReviewRunner(), complete = vi.fn(), error = vi.fn(), update = vi.fn();
+    const payload = {start:1,end:4,separator:"mossformer2"};
+    const loading = owner.prepare(payload, vi.fn());
+    if (state !== "queued") await loading;
+    expect(complete).not.toHaveBeenCalled();
+    owner.cancel(true);
+    const adopted = owner.start("overlap-recovery", {...payload}, update, complete, error);
+    release(response({id}));
+    await adopted;
+    ready = true;
+    await vi.advanceTimersByTimeAsync(650);
+    expect(posts).toBe(1);
+    expect(error).not.toHaveBeenCalled();
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({status:"completed"}));
+    owner.cancel();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetcher).toHaveBeenCalledWith(`/api/speech-tools/jobs/${id}`, expect.objectContaining({method:"DELETE"}));
+  });
+
+  it("discards prepared audio on a reference change and cancels late jobs after opting out", async () => {
+    const ids = [id, "b".repeat(32), "c".repeat(32)];
+    const payload = {start:1, end:4, references:[{id:"confirmed"}]};
+    let posts = 0;
+    const fetcher = vi.fn(async (url:string, options:RequestInit) => {
+      if (url === "/api/speech-tools/jobs") return response({id:ids[posts++]});
+      if (options?.method) return response({});
+      return response({id:url.split("/").at(-1),kind:"overlap-recovery",status:"completed",stage:"test",progress:1,result:{}});
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const owner = new ReviewRunner(), complete = vi.fn(), update=vi.fn();
+    await owner.prepare(payload,vi.fn());
+    await owner.start("overlap-recovery", {...payload,references:[]}, vi.fn(), complete, vi.fn());
+    expect(complete).toHaveBeenCalledWith(expect.objectContaining({id:ids[1]}));
+    const another = owner.prepare(payload,update);
+    owner.cancelPreparation();
+    await another;
+    expect(update).not.toHaveBeenCalled();
+    await vi.waitFor(()=>expect(fetcher).toHaveBeenCalledWith(`/api/speech-tools/jobs/${ids[2]}`, expect.objectContaining({method:"DELETE"})));
+    expect(fetcher).toHaveBeenCalledWith(`/api/speech-tools/jobs/${id}`, expect.objectContaining({method:"DELETE"}));
+    expect(fetcher).not.toHaveBeenCalledWith(`/api/speech-tools/jobs/${ids[1]}`, expect.objectContaining({method:"DELETE"}));
+    owner.cancel();
   });
 
   it("requires played coverage across the preview, including after seeking", () => {

@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 
 GIB = 1024**3
 GITHUB_ASSET_LIMIT = 2 * GIB
@@ -37,6 +38,21 @@ def digest_file(path: Path) -> str:
         for block in iter(lambda: source.read(BUFFER_SIZE), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _finish_staging(staging: Path, output: Path) -> None:
+    """A Windows scanner may briefly hold a newly written EXE or script open."""
+    for attempt in range(6):
+        if output.exists() or output.is_symlink():
+            raise FileExistsError("Output directory appeared while preparing assets; it was not overwritten.")
+        try:
+            os.rename(staging, output)
+            return
+        except OSError as error:
+            # Retry only Windows access and sharing/lock violations, for 1.55 s total.
+            if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == 5:
+                raise
+            time.sleep(0.05 * (2 ** attempt))
 
 
 def prepare(installer: Path, payload: Path, version: str, output: Path, *, part_size: int = GIB) -> dict:
@@ -94,9 +110,7 @@ def prepare(installer: Path, payload: Path, version: str, output: Path, *, part_
         shutil.copyfile(SCRIPT, staging / SCRIPT.name)
         checksums = [f"{digest_file(file)}  {file.name}" for file in sorted(staging.iterdir())]
         (staging / "SHA256SUMS.txt").write_text("\n".join(checksums) + "\n", encoding="ascii")
-        if output.exists() or output.is_symlink():
-            raise FileExistsError("Output directory appeared while preparing assets; it was not overwritten.")
-        os.rename(staging, output)
+        _finish_staging(staging, output)
         return manifest
     finally:
         # Only our newly created staging files are eligible for cleanup; no recursive removal.

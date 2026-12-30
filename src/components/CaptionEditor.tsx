@@ -10,11 +10,10 @@ import {
   Trash2,
   Plus,
   Palette,
-  Play,
   Rows3,
 } from "lucide-react";
 import { formatTime, parseTime, resolveCaptionStyle, type Caption, type Project } from "../domain";
-import { readableSpeakerColor } from "../speakerColor";
+import { CaptionRowContent, type CaptionRowActions } from "./CaptionRowContent";
 import { THEME_PALETTES, useTheme } from "../theme";
 import { CaptionStyleDialog } from "./CaptionStyleDialog";
 import { addCaption, editCaption, bulkEditCaptions, replaceCaptionText,
@@ -24,7 +23,7 @@ import { useCaptionVirtualList } from "../useCaptionVirtualList";
 import { useCaptionFollow } from "../useCaptionFollow";
 import { loadCaptionFollow, saveCaptionFollow } from "../captionFollow";
 import { selectableSpeakers } from "../speakerOperations";
-import { reviewReasonLabels, SPEECH_REVIEW_HINT } from "../reviewReasons";
+import { reviewReasonLabels } from "../reviewReasons";
 import { captionColumnBounds, type CaptionColumn } from "../captionColumns";
 import { useCaptionColumns } from "../useCaptionColumns";
 import { CaptionColumnResizeHandle } from "./CaptionColumnResizeHandle";
@@ -330,8 +329,8 @@ export function CaptionEditor({
     }
     revealed.current = rowReveal;
   }, [rowReveal, visible, virtual.layout, virtual.indexes.join(","), project.captions]);
-  const current = visible.find((c) => c.id === selected);
-  const following = current && sorted[sorted.indexOf(current) + 1];
+  const current = useMemo(()=>selected ? visible.find(c=>c.id===selected) : undefined,[visible,selected]);
+  const following = useMemo(()=>current && sorted[sorted.indexOf(current)+1],[sorted,current]);
   const next = following && visible.includes(following) ? following : undefined;
   function openChange(action: CaptionEditAction, id = selected) {
     const caption = project.captions.find(item => item.id === id);
@@ -382,6 +381,21 @@ export function CaptionEditor({
       onError(t((error as Error).message));
     }
   }
+  const handlers:CaptionRowActions = {
+    preview, editTime, edit,
+    check(id,checked) {
+      setChecked(previous=>{
+        const next=new Set(previous);
+        if (checked) next.add(id); else next.delete(id);
+        return next;
+      });
+    },
+    remember(id,input) {
+      cursor.current={id,text:input.value,offset:input.selectionStart===input.selectionEnd ? input.selectionStart : -1};
+    },
+  };
+  const rowActions=useRef(handlers);
+  useLayoutEffect(()=>{rowActions.current=handlers;});
   const activeFilters=!!(reason || range || search || speakerFilter!=="all");
   const index=current ? sorted.indexOf(current) : -1;
   const keyHint=(name:"finishReview"|"deferReview"|"listenReview")=>bindings?.[name] ? formatShortcut(bindings[name]) : "";
@@ -657,94 +671,9 @@ export function CaptionEditor({
                 }
               }}
             >
-              <div className="caption-times">
-                <button
-                  className="seek-button"
-                  aria-label={t("{time} 구간 재생", { time: formatTime(c.start) })}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    preview(c.start, c.id);
-                  }}
-                >
-                  <Play size={13} className="caption-seek-icon" aria-hidden="true" />
-                  <span className="caption-seek-time">{formatTime(c.start).slice(0, 8)}</span>
-                </button>
-                <input
-                  key={`s${c.start}`}
-                  aria-label={t("시작 시간 {id}", { id: c.id })}
-                  defaultValue={formatTime(c.start)}
-                  onBlur={(e) => editTime(c, "start", e.target.value, e.target)}
-                />
-                <input
-                  key={`e${c.end}`}
-                  aria-label={t("종료 시간 {id}", { id: c.id })}
-                  defaultValue={formatTime(c.end)}
-                  onBlur={(e) => editTime(c, "end", e.target.value, e.target)}
-                />
-              </div>
-              <select
-                className="caption-speaker"
-                aria-label={t("화자 {id}", { id: c.id })}
-                style={{
-                  color: readableSpeakerColor(speakerById.get(c.speakerId ?? "")?.color,THEME_PALETTES[theme].surface),
-                  backgroundColor: "var(--surface)",
-                }}
-                value={c.speakerId ?? ""}
-                onChange={(e) =>
-                  edit(c.id, {
-                    speakerId: e.target.value || null,
-                    reasons: e.target.value
-                      ? c.reasons.filter((r) => r !== "unassigned")
-                      : [...new Set([...c.reasons, "unassigned" as const])],
-                  })
-                }
-              >
-                <option value="">{t('미배정')}</option>
-                {speakerOptions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name || t("이름 없음")}
-                  </option>
-                ))}
-              </select>
-              <div className="caption-content">
-                {c.style && Object.keys(c.style).length > 0 && (
-                  <span className="caption-style-marker">{t('개별 스타일')}</span>
-                )}
-                <textarea
-                  data-caption-text="true"
-                  aria-label={t("자막 내용 {id}", { id: c.id })}
-                  value={c.text}
-                  rows={density === "compact" ? 1 : 2}
-                  maxLength={MAX_CAPTION_TEXT}
-                  onSelect={event => { const input = event.currentTarget; cursor.current = { id: c.id, text: input.value, offset: input.selectionStart === input.selectionEnd ? input.selectionStart : -1 }; }}
-                  onChange={(e) =>
-                    edit(c.id, { text: e.target.value })
-                  }
-                />
-                {c.deferred && <span className="review-held">{t("보류")}</span>}
-                {c.reasons.length > 0 && !c.reviewed && (
-                  <div className="review-reasons">
-                    {c.reasons.map((r) => (
-                      <span key={r} title={r === "speech_uncertain" ? t(SPEECH_REVIEW_HINT) : undefined}>{t(reviewReasonLabels[r] ?? r)}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="caption-review-controls">
-                <input type="checkbox" aria-label={t("자막 선택 {id}", { id: c.id })} checked={checkedIds.has(c.id)}
-                  onClick={(event) => event.stopPropagation()} onChange={(event) => {
-                    setChecked((previous) => { const next = new Set(previous); if (event.target.checked) next.add(c.id); else next.delete(c.id); return next; });
-                  }} />
-              <button
-                className={`review-button ${c.reviewed ? "done" : ""}`}
-                aria-label={t("검수 완료 {id}", { id: c.id })}
-                aria-pressed={c.reviewed}
-                title={c.reviewed ? t("검수 완료 취소") : t("검수 완료")}
-                onClick={() => edit(c.id, { reviewed: !c.reviewed })}
-              >
-                <Check size={15} />
-              </button>
-              </div>
+              <CaptionRowContent caption={c} checked={checkedIds.has(c.id)} compact={density==="compact"}
+                speakerOptions={speakerOptions} color={speakerById.get(c.speakerId??"")?.color}
+                surface={THEME_PALETTES[theme].surface} actions={rowActions}/>
             </div>
           );})}
           </div>

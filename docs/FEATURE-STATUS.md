@@ -1,10 +1,23 @@
 # Feature status / 요청 기능 현황
 
-This page describes the **Windows 0.5.0** features and limits. See the [release record](releases/v0.5.0.md) for build, publication and installation checks.
+This page covers **Windows 0.5.0** and the [0.5.1 release candidate](releases/v0.5.1.md). See the [release record](releases/v0.5.0.md) for build, publication and installation checks.
 
-**Windows 0.5.0**의 기능과 한계를 정리했습니다. 빌드·게시·설치 검증 상태는 [릴리즈 기록](releases/v0.5.0.md)을 확인하세요.
+**Windows 0.5.0**과 [0.5.1 배포 후보](releases/v0.5.1.md)의 기능과 한계를 정리했습니다. 빌드·게시·설치 검증 상태는 [릴리즈 기록](releases/v0.5.0.md)을 확인하세요.
 
 Earlier release records / 이전 릴리즈 기록 · [0.3.8](releases/v0.3.8.md) · [0.3.7](releases/v0.3.7.md) · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+
+## 0.5.1 배포 후보 / Release candidate
+
+아래 기능은 0.5.1 배포 후보에서 사용할 수 있습니다. 공개된 0.5.0의 기능은 다음 절을 참고하세요.
+
+| 기능 | 동작과 제한 |
+| --- | --- |
+| 겹침 검수 목록 | 화자 구분 결과에서 자동 생성합니다. 보류·완료·선택 추가를 저장하며 화자 활동만 검출된 부분도 확인합니다. |
+| 다음 구간 미리 분석 | 직접 켜면 다음 0.25초 이상 2인 구간 한 개를 준비합니다. 짧은 반응·3인 이상·이전 프로젝트 추정 구간은 목록에서 개별 검수합니다. |
+| 두 사람 음성 분리 | 로컬 CPU에서 SepFormer 8 kHz와 MossFormer2 16 kHz 중 선택합니다. [한국어 비교와 한계](OVERLAP-EVALUATION.md)를 참고하세요. |
+| 재전사와 인물 연결 | 로컬 Whisper가 만든 문장 중 중복·유사·문맥 후보를 구분하고, 등록한 목소리와 발화 시각으로 [인물 후보](SPEECH-TOOLS.md#인물을-연결하는-근거)를 표시합니다. 선택해 추가한 자막은 미검수 상태입니다. |
+| 프로젝트 호환 | 0.5.0 프로젝트를 열 수 있습니다. 새 검수 목록이 있으면 **내보내기 → 0.5.0용 사본 저장**으로 구버전용 파일을 만들 수 있습니다. 진행 상태는 일반 프로젝트 JSON에 저장합니다. |
+| 장시간 재생 | [재생선·파형·스크롤](PLAYBACK-051.md)을 최적화했습니다. 실제 비용은 코덱, 트랙 수, 화면 크기와 PC 부하에 따라 달라집니다. |
 
 ## 0.5.0 changes / 0.5.0 변경
 

@@ -1,4 +1,5 @@
 import { createProject, parseProject, MAX_CAPTIONS, type Caption, type Project } from "./domain";
+import { coversOverlap, markOverlap, recoveryWindow, type OverlapReviewStep } from "./overlapReview";
 import { editCaption } from "./editorOperations";
 import { assertProjectMedia, parseMediaIdentity, sameMediaIdentity, type MediaIdentity } from "./mediaIdentity";
 import type { MediaInfo } from "./api";
@@ -9,7 +10,7 @@ export type SpeechToolSnapshot = { project: Project; session: number; mediaId: s
 export type VoiceCandidate = { captionId: string; scores: { speakerId: string; similarity: number }[]; recommendedSpeakerId: string | null; reason: string };
 type BoundResult = { mediaId: string; audioTrack: number; sourceIdentity: MediaIdentity; model: string; revision: string; warnings: string[] };
 export type VoiceMatchResult = BoundResult & { candidates: VoiceCandidate[] };
-export type OverlapResult = BoundResult & { start: number; end: number; originalUrl: string; streams: { index: 0 | 1; audioUrl: string; captions: Caption[] }[] };
+export type OverlapResult = BoundResult & { start: number; end: number; originalUrl: string; edgeStreams?: [0|1,0|1]; streams: { index: 0 | 1; audioUrl: string; captions: Caption[]; voiceMatch?: Omit<VoiceCandidate,"captionId"> }[] };
 export type OverlapSelection = { streamIndex: number; captionId: string; speakerId: string | null };
 const SPEECH_TOOL_KINDS = ["prepare-voice", "prepare-overlap", "voice-preview", "voice-match", "overlap-recovery", "word-retranscribe"] as const;
 export type SpeechToolKind = typeof SPEECH_TOOL_KINDS[number];
@@ -19,6 +20,9 @@ const STALE = "검토 중 프로젝트·원본·트랙이 변경되었습니다.
 const INVALID = "음성 도구 결과를 확인할 수 없습니다. 다시 실행하세요.";
 const VOICE_MODEL = "Wespeaker/wespeaker-voxceleb-resnet34-LM";
 const VOICE_REVISION = "f0c48c298fd835726c27956a5d617bad7115627e";
+export type Separator = "sepformer" | "mossformer2";
+const MOSS_MODEL = "alibabasglab/MossFormer2_SS_16K";
+const MOSS_REVISION = "407cb030cd66340918ebb6c8cc63b18f8592cdbe";
 const OVERLAP_MODEL = "speechbrain/sepformer-wsj02mix";
 const OVERLAP_REVISION = "3a2826343a10e2d2e8a75f79aeab5ff3a2473531";
 function bad(): never { throw new Error(INVALID); }
@@ -58,25 +62,31 @@ export function parseSpeechToolJob(value: unknown, expectedKind?: SpeechToolKind
     ...(v.result === undefined ? {} : { result: v.result }), ...(v.cancelRequested === true ? { cancelRequested: true } : {}) };
 }
 
+function parseVoiceScores(c: Record<string,unknown>) {
+  const speakerIds = new Set<string>();
+  const scores = list(c.scores, 16).map(rawScore => {
+    const s = object(rawScore), speakerId = id(s.speakerId);
+    if (speakerIds.has(speakerId)) return bad(); speakerIds.add(speakerId);
+    return { speakerId, similarity: finite(s.similarity, -1, 1) };
+  });
+  return { scores, recommendedSpeakerId: c.recommendedSpeakerId === null ? null : id(c.recommendedSpeakerId), reason: text(c.reason, 100) };
+}
+
 export function parseVoiceMatchResult(value: unknown): VoiceMatchResult {
   const base = bound(value, VOICE_MODEL, VOICE_REVISION), v = object(value);
   const seen = new Set<string>();
   const candidates = list(v.candidates, 50).map(raw => {
     const c = object(raw), captionId = id(c.captionId);
     if (seen.has(captionId)) return bad(); seen.add(captionId);
-    const speakerIds = new Set<string>();
-    const scores = list(c.scores, 16).map(rawScore => {
-      const s = object(rawScore), speakerId = id(s.speakerId);
-      if (speakerIds.has(speakerId)) return bad(); speakerIds.add(speakerId);
-      return { speakerId, similarity: finite(s.similarity, -1, 1) };
-    });
-    return { captionId, scores, recommendedSpeakerId: c.recommendedSpeakerId === null ? null : id(c.recommendedSpeakerId), reason: text(c.reason, 100) };
+    return {captionId,...parseVoiceScores(c)};
   });
   return { ...base, candidates };
 }
 
-export function parseOverlapResult(value: unknown): OverlapResult {
-  const base = bound(value, OVERLAP_MODEL, OVERLAP_REVISION), v = object(value);
+export function parseOverlapResult(value: unknown, expected?:Separator): OverlapResult {
+  const v=object(value);
+  const separator=expected ?? (v.model===MOSS_MODEL ? "mossformer2" : "sepformer");
+  const base=separator==="mossformer2" ? bound(value,MOSS_MODEL,MOSS_REVISION) : bound(value, OVERLAP_MODEL, OVERLAP_REVISION);
   const start = finite(v.start), end = finite(v.end), originalUrl = text(v.originalUrl, 160);
   const match = /^\/api\/speech-tools\/jobs\/([a-f0-9]{32})\/audio\/original\.wav$/u.exec(originalUrl);
   if (!match || end - start < 1.99975 || end - start > 20.00025) return bad();
@@ -94,10 +104,17 @@ export function parseOverlapResult(value: unknown): OverlapResult {
       return safe;
     });
     if (new Set(captions.map(c => c.id)).size !== captions.length) return bad();
-    return { index: index as 0 | 1, audioUrl, captions };
+    return { index: index as 0 | 1, audioUrl, captions,
+      ...(s.voiceMatch===undefined ? {} : {voiceMatch:parseVoiceScores(object(s.voiceMatch))}) };
   });
   if (streams.length !== 2) return bad();
-  return { ...base, start, end, originalUrl, streams };
+  const result:OverlapResult={ ...base, start, end, originalUrl, streams };
+  if (v.edgeStreams!==undefined) {
+    const order=v.edgeStreams;
+    if (!Array.isArray(order) || order.length!==2 || !order.every(i=>i===0 || i===1) || order[0]===order[1]) return bad();
+    result.edgeStreams=[order[0],order[1]];
+  }
+  return result;
 }
 
 function assertCurrent(project: Project, snapshot: SpeechToolSnapshot, session: number, result: BoundResult) {
@@ -120,21 +137,29 @@ export function applyVoiceCandidate(project: Project, snapshot: SpeechToolSnapsh
   return { ...project, captions: project.captions.map(c => c.id === captionId ? editCaption(c, { speakerId: candidate.recommendedSpeakerId }) : c) };
 }
 
-export function appendOverlapCandidates(project: Project, snapshot: SpeechToolSnapshot, session: number, value: OverlapResult, selected: OverlapSelection[]): Project {
+export function appendOverlapCandidates(project: Project, snapshot: SpeechToolSnapshot, session: number, value: OverlapResult, selected: OverlapSelection[], review?:OverlapReviewStep): Project {
   const result = parseOverlapResult(value);
   assertCurrent(project, snapshot, session, result);
   if (result.end > project.duration || project.captions.length + selected.length > MAX_CAPTIONS) throw new Error(INVALID);
+  const core=review?.queue.ranges[review.index];
+  if (review) {
+    const range=core && recoveryWindow(core,project.duration);
+    if ((!project.overlapReview && !review.queue.legacy) || !range ||
+        (review.queue.audioTrack!==null && result.audioTrack!==review.queue.audioTrack) ||
+        Math.abs(result.start-range.start)>.000126 || Math.abs(result.end-range.end)>.000126) throw new Error(STALE);
+  }
   const keys = new Set<string>();
   const additions = selected.map(choice => {
     const key = `${choice.streamIndex}:${choice.captionId}`;
     if (keys.has(key) || choice.speakerId !== null && !project.speakers.some(s => s.id === choice.speakerId)) throw new Error(INVALID);
     keys.add(key);
     const caption = result.streams.find(s => s.index === choice.streamIndex)?.captions.find(c => c.id === choice.captionId);
-    if (!caption) throw new Error(INVALID);
+    if (!caption || (core && !coversOverlap(caption,core))) throw new Error(INVALID);
     return { ...caption, id: `overlap-${crypto.randomUUID()}`, speakerId: choice.speakerId, reviewed: false,
       reasons: [...new Set([...caption.reasons.filter(reason => reason !== "unassigned"), "overlap", "edited",
         ...(choice.speakerId === null ? ["unassigned" as const] : [])])] as Caption["reasons"] };
   });
   if (!additions.length) return project;
-  return { ...project, captions: [...project.captions, ...additions].sort((a, b) => a.start - b.start || a.end - b.end) };
+  const added={ ...project, captions: [...project.captions, ...additions].sort((a, b) => a.start - b.start || a.end - b.end) };
+  return review ? markOverlap(added,review.queue,review.index,"added") : added;
 }

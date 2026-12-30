@@ -1,14 +1,16 @@
 import { useLayoutEffect, useRef } from "react";
 import { ApiError, request, type MediaInfo } from "../api";
 import { useI18n } from "../i18n";
-import { densityTile } from "../timelineDensity";
+import type { DensityTile } from "../timelineDensity";
+import { observeTimelineTile } from "../timelineViewport";
+import { waveformRequests, waveKey, type WaveTile } from "../waveformTiles";
 import { recordTiming } from "../diagnostics";
 
-type Wave = { start?:number; peaks:{values:number[];secondsPerPoint:number}; duration:number };
-const TILE = 30;
+export type Wave = { start?:number; peaks:{values:number[];secondsPerPoint:number}; duration:number };
 
-export function TimelineWaveform({media, track, time, duration, preview, onError}: {
-  media: MediaInfo; track: number; time: number; duration: number;
+export function TimelineWaveform({media, track, duration, preview, onError, cache}: {
+  cache: Map<string, Wave>;
+  media: MediaInfo; track: number; duration: number;
   preview: (time:number)=>void; onError: (message:string)=>void;
 }) {
   const {t} = useI18n();
@@ -20,23 +22,15 @@ export function TimelineWaveform({media, track, time, duration, preview, onError
     if (!canvas || !lane || !scroller) return;
     const context = canvas.getContext("2d");
     if (!context) return;
-    // Per media + audio track. A separate slot for the overview lets a user zoom
-    // into a four-hour clip while the first full scan is still running.
-    const cache = new Map<number, Wave>();
+    // Requests belong to this mount. Completed tiles belong to the verified
+    // media and track, so hiding the lane only cancels pending work.
     const lifetime = new AbortController();
     const pending = new Set<boolean>();
-    let frame = 0, timer = 0, wanted:number[] = [], retries = 0;
-    let painted: ReturnType<typeof densityTile> | null = null;
-    const draw = () => {
-      frame = 0;
-      const rect = lane.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
-      if (!rect.width) return;
-      const left = viewport.left - rect.left, right = viewport.right - rect.left;
-      if (painted && painted.dpr === window.devicePixelRatio && painted.trackWidth === rect.width &&
-          painted.left <= Math.max(0,left) && painted.left + painted.cssWidth >= Math.min(rect.width,right)) return;
-      const tile = densityTile(rect.width, left, right, window.devicePixelRatio, 192);
-      painted = tile;
-      const units = duration / rect.width;
+    let timer = 0, wanted:WaveTile[] = [], retries = 0;
+    let current: DensityTile | null = null;
+    const draw = (tile: DensityTile) => {
+      current = tile;
+      const units = duration / tile.trackWidth;
       const start = tile.left * units, end = Math.min(media.duration, (tile.left + tile.cssWidth) * units);
       canvas.style.left = tile.left + "px";
       canvas.style.width = tile.cssWidth + "px";
@@ -44,18 +38,15 @@ export function TimelineWaveform({media, track, time, duration, preview, onError
       if (canvas.height !== Math.round(32 * tile.dpr)) canvas.height = Math.round(32 * tile.dpr);
       context.clearRect(0,0,canvas.width,canvas.height);
       context.fillStyle = getComputedStyle(canvas).color;
-      const detailed = media.duration > TILE && units * scroller.clientWidth <= 65;
-      wanted = [];
-      if (detailed) {
-        for (let key = Math.floor(start / TILE) * TILE; key < end - .001; key += TILE) wanted.push(key);
-        const center = (start + end) / 2;
-        wanted.sort((a,b)=>Math.abs(a+TILE/2-center)-Math.abs(b+TILE/2-center));
-      } else wanted.push(-1);
-      const overview = cache.get(-1);
+      wanted = waveformRequests(start, end, units * scroller.clientWidth, media.duration);
+      const overview = cache.get("0/0");
+      const tiles = wanted.map(k => ({...k, wave:cache.get(waveKey(k))})).sort((a,b)=>a.start-b.start);
+      let currentTile = 0;
       for (let x=0; x<canvas.width; x++) {
         const pos = start + x * units / tile.dpr;
         if (pos >= end) break;
-        const wave = detailed ? cache.get(Math.floor(pos/TILE)*TILE) ?? overview : overview;
+        while (currentTile + 1 < tiles.length && tiles[currentTile + 1].start <= pos) ++currentTile;
+        const wave = tiles[currentTile]?.wave ?? overview;
         if (!wave) continue;
         const {values, secondsPerPoint} = wave.peaks;
         const index = (pos - (wave.start ?? 0)) / secondsPerPoint;
@@ -65,57 +56,53 @@ export function TimelineWaveform({media, track, time, duration, preview, onError
         const h = Math.max(1, Math.round(peak * 15 * tile.dpr));
         context.fillRect(x, canvas.height/2-h, 1, h*2);
       }
-      lane.setAttribute("aria-busy", String(wanted.some(k=>!cache.has(k))));
+      lane.setAttribute("aria-busy", String(wanted.some(k=>!cache.has(waveKey(k)))));
     };
     const load = async () => {
-      const key = wanted.find(k=>!cache.has(k));
-      if (key === undefined || pending.has(key < 0) || lifetime.signal.aborted) return;
-      pending.add(key < 0);
-      const range = key < 0 ? "&points=2000" : "&viewport=true&points=4000&start="+key+"&end="+Math.min(media.duration,key+TILE);
+      const next = wanted.find(k=>!cache.has(waveKey(k)));
+      if (!next || pending.has(!next.size) || lifetime.signal.aborted) return;
+      pending.add(!next.size);
+      const key = waveKey(next);
+      const range = !next.size ? "&points=2000" : "&viewport=true&points=" + (next.size===30 ? 4000 : 2000)
+        + "&start=" + next.start + "&end=" + Math.min(media.duration,next.start + next.size);
       const started = performance.now();
       try {
         const wave = await request<Wave>("/api/media/"+media.id+"/waveform?audioTrack="+track+range, {
-          signal: AbortSignal.any([lifetime.signal,AbortSignal.timeout(key < 0 ? 200000 : 35000)])
+          signal: AbortSignal.any([lifetime.signal,AbortSignal.timeout(!next.size ? 200000 : 35000)])
         });
         if (lifetime.signal.aborted) return;
-        recordTiming("waveform", {detail:Number(key>=0), waitMs:performance.now()-started});
+        recordTiming("waveform", {detail:Number(!!next.size), waitMs:performance.now()-started});
         cache.set(key,wave);
         if (cache.size > 12) {
-          const obsolete = [...cache.keys()].find(k=>k>=0 && !wanted.includes(k));
+          const obsolete = [...cache.keys()].find(k=>k!=="0/0" && !wanted.some(w=>waveKey(w)===k));
           if (obsolete !== undefined) cache.delete(obsolete);
         }
         retries = 0;
-        painted = null;
-        if (!frame) draw();
+        if (current && wanted.some(w=>waveKey(w)===key)) draw(current);
       } catch (e) {
         if (lifetime.signal.aborted) return;
-        if (wanted.includes(key) && !(e instanceof ApiError && e.status===429 && ++retries <= 4)) {
+        if (wanted.some(w=>waveKey(w)===key) && !(e instanceof ApiError && e.status===429 && ++retries <= 4)) {
           lane.setAttribute("aria-busy","false");
           error.current((e as Error).message);
           return;
         }
-      } finally { pending.delete(key < 0); }
+      } finally { pending.delete(!next.size); }
       window.clearTimeout(timer);
       timer = window.setTimeout(load, retries ? 500 : 160);
     };
-    const refresh = () => {
-      if (!frame) frame = requestAnimationFrame(draw);
+    const postpone = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(load, 160);
+      timer = window.setTimeout(load, 180);
     };
-    const observer = new ResizeObserver(() => { painted = null; refresh(); });
-    observer.observe(lane);
-    observer.observe(scroller);
-    scroller.addEventListener("scroll", refresh, {passive:true});
-    refresh();
+    const stop = observeTimelineTile(lane, tile => {draw(tile); postpone();});
+    scroller.addEventListener("scroll", postpone, {passive:true});
     return () => {
-      observer.disconnect();
-      scroller.removeEventListener("scroll", refresh);
+      stop?.();
+      scroller.removeEventListener("scroll", postpone);
       lifetime.abort();
       window.clearTimeout(timer);
-      cancelAnimationFrame(frame);
     };
-  }, [track,media,duration]);
+  }, [track,media,duration,cache]);
   return <div className="timeline-lane waveform-lane">
     <div className="lane-label">{t("오디오 파형")}</div>
     <div className="lane-track" onClick={event=>{
@@ -123,7 +110,6 @@ export function TimelineWaveform({media, track, time, duration, preview, onError
       preview(Math.max(0,Math.min(1,(event.clientX-box.left)/box.width))*duration);
     }}>
       <canvas ref={ref} aria-label={t("오디오 파형")}/>
-      <span className="playhead" style={{left:time/duration*100+"%"}}/>
     </div>
   </div>;
 }

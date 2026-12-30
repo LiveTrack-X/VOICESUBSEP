@@ -20,6 +20,18 @@
   <img alt="VOICESUBSEP 0.5.0 · 한국어 예제 인터뷰의 화자별 자막, 검수 도구와 오디오 파형" src="docs/evidence/editor-v050.png">
 </picture>
 
+## 0.5.1 배포 후보 / Release candidate
+
+**자막 추출과 SRT 저장은 그대로입니다.** 화자 구분 결과에서 [겹침 검수](docs/SPEECH-TOOLS.md#겹침-복원-실험)를 열면 자막이 비어 있는 구간도 순서대로 확인할 수 있습니다. 필요한 구간에서만 SepFormer 8 kHz 또는 MossFormer2 16 kHz와 로컬 Whisper를 실행합니다. 중복 대사와 화자 후보를 비교한 뒤 원하는 문장만 추가하세요.
+
+한국어 두 사람이 함께 말한 [실제 대화 72구간](docs/OVERLAP-EVALUATION.md)에서 두 사람의 문자를 합산한 오류율은 MossFormer2 16.30%, SepFormer 58.00%였습니다. 같은 시간대의 두 마이크를 섞어 비교한 결과입니다. MossFormer2는 CPU 처리에 시간이 걸릴 수 있습니다. **다음 2인 구간 미리 분석**을 켜면 현재 항목을 듣는 동안 다음 항목 하나만 준비합니다.
+
+0.5.0 프로젝트는 0.5.1에서 열 수 있습니다. 다시 0.5.0에서 열려면 **내보내기 → 0.5.0용 사본 저장**을 사용하세요. 이 버튼은 겹침 검수 목록이 있는 프로젝트에 표시됩니다. 검수 진행 상태는 일반 프로젝트 JSON으로 따로 저장하세요.
+
+The release candidate adds a queue of overlapping speech, optional local separation and retranscription, and a shared playhead for smoother long-form review. For projects with overlap reviews, use **Export → Save a copy for 0.5.0** to reopen the subtitles in the older version. Retain the regular JSON to resume review. The download links above still point to 0.5.0.
+
+[한국어 대화 비교 / Korean speech evaluation](docs/OVERLAP-EVALUATION.md) · [재생·스크롤 측정 / Timeline checks](docs/PLAYBACK-051.md) · [배포 전 검증 / Release checks](docs/releases/v0.5.1.md)
+
 ## 0.5.0에서 달라진 점 / What's new
 
 | 하고 싶은 일 / Task | 시작 위치 / Where to start |

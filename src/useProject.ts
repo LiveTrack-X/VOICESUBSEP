@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { OVERLAP_BUDGET_NOTICE } from "./speakerEvidenceBudget";
 import { createProject, parseProject, type Project } from "./domain";
 import {
   createProjectSession,
@@ -47,6 +48,7 @@ export function useProject() {
     else if (result === "invalid") setSaveState(PROJECT_INVALID_ERROR);
     else if (result === "blocked") setSaveState(PROJECT_RECOVERY_ERROR);
     else if (result === "saved_without_backup") setSaveState(PROJECT_BACKUP_ERROR);
+    else if (result === "saved_without_overlap") setSaveState(OVERLAP_BUDGET_NOTICE);
     else if (result === "saved_with_reduced_evidence") { setRecoveryWarning(false); setSaveState(PROJECT_EVIDENCE_REDUCED); }
     else setSaveState(PROJECT_SAVE_ERROR);
   }

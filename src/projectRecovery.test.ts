@@ -69,6 +69,24 @@ describe("recoverable autosave", () => {
     expect(saveRecoverableProject({ ...previous, name: "new" }, store)).toBe("saved_without_backup");
     expect(readRecoveryProject(PROJECT_STORAGE_KEY, store).name).toBe("new");
   });
+  it("keeps subtitles and repeats the warning when the 8 MiB limit excludes overlap progress", () => {
+    const store = new Store(), project = createProject(2);
+    project.duration = 5100;
+    project.captions = Array.from({length:845}, (_,i) => ({
+      id:"long-"+i,start:i,end:i+.8,text:"x".repeat(9500),speakerId:null,reasons:[],reviewed:false,
+    }));
+    expect(new TextEncoder().encode(JSON.stringify(project)).length).toBeLessThan(MAX_PROJECT_BYTES);
+    project.overlapReview = {audioTrack:1,ranges:Array.from({length:5000},(_,i)=>({
+      start:i, end:i+.5, speakerIds:project.speakers.map(s=>s.id), status:"deferred" as const,
+    }))};
+    expect(new TextEncoder().encode(JSON.stringify(project)).length).toBeGreaterThan(MAX_PROJECT_BYTES);
+    expect(saveRecoverableProject(project,store)).toBe("saved_without_overlap");
+    const saved=readRecoveryProject(PROJECT_STORAGE_KEY,store);
+    expect(saved.captions).toEqual(project.captions);
+    expect(saved.overlapReview).toBeUndefined();
+    expect(project.overlapReview.ranges).toHaveLength(5000);
+    expect(saveRecoverableProject(project,store)).toBe("saved_without_overlap");
+  });
   it("sheds optional activity evidence when later edits push a project over the file limit", () => {
     const store = new Store(); const project = createProject(2); project.duration = 80;
     project.captions = Array.from({ length: 6_000 }, (_, index) => ({

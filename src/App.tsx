@@ -1,3 +1,4 @@
+import { overlapQueue, withSourceDuration, type OverlapReviewStep } from "./overlapReview";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { UpdateButton } from "./components/UpdateStatus";
 import { flushSync } from "react-dom";
@@ -22,6 +23,7 @@ import {
   formatTime,
   parseProject,
   serializeProject,
+  projectFor050,
   parseSrt,
   exportSrt,
   exportNotesCsv,
@@ -68,7 +70,7 @@ import { MediaReconnect, reconnectMessage } from "./mediaReconnect";
 import { recordTiming } from "./diagnostics";
 import { applyVoiceCandidate, appendOverlapCandidates, type SpeechToolSnapshot, type VoiceMatchResult, type OverlapResult, type OverlapSelection } from "./speechTools";
 import { assignObservedSpeaker, applySpeakerRecommendations, SPEAKER_REVIEW_STALE, type SpeakerReviewSnapshot } from "./speakerReview";
-import { fitSpeakerEvidence, SPEAKER_EVIDENCE_BUDGET_NOTICE } from "./speakerEvidenceBudget";
+import { fitSpeakerEvidence, OVERLAP_BUDGET_NOTICE, SPEAKER_EVIDENCE_BUDGET_NOTICE } from "./speakerEvidenceBudget";
 import { SpeechToolsDialog } from "./components/SpeechToolsDialog";
 import { usePreviewProxy } from "./components/usePreviewProxy";
 import "./branding-links.css";
@@ -109,7 +111,7 @@ export default function App() {
   const [highlightWords, setHighlightWords] = useState(true);
   const [repeating, setRepeating] = useState(false);
   const [revealNote, setRevealNote] = useState<{ id: string } | null>(null);
-  const [dialog, setDialog] = useState<"guide" | "tools" | "export" | "analysis" | "background" | "update" | "render" | "settings" | "documents" | "live" | "history" | "recovery" | "mixer" | "shortcuts" | "speaker-review" | "speech-tools" | null>(null);
+  const [dialog, setDialog] = useState<"guide" | "tools" | "export" | "analysis" | "background" | "update" | "render" | "settings" | "documents" | "live" | "history" | "recovery" | "mixer" | "shortcuts" | "speaker-review" | "speech-tools" | "overlap-review" | null>(null);
   const [editedPreview, setEditedPreview] = useState(false);
   const [projectSession, setProjectSession] = useState(0);
   const [notice, setNotice] = useState("");
@@ -308,20 +310,29 @@ export default function App() {
     if (!source) setNotice(t("메모 위치를 표시했습니다. 재생하려면 원본 미디어를 연결하세요."));
   }
   function save() {
+    saveProject(false);
+  }
+  function saveProject(legacyCopy: boolean) {
     try {
       flushSync(() => {
         if (document.activeElement instanceof HTMLElement)
           document.activeElement.blur();
       });
-      const fitted = fitSpeakerEvidence(projectRef.current, MAX_PROJECT_BYTES);
+      const current = projectRef.current;
+      const snapshot = legacyCopy ? projectFor050(current) : current;
+      const fitted = fitSpeakerEvidence(snapshot, MAX_PROJECT_BYTES);
+      const reduction = fitted.reviewOmitted ? OVERLAP_BUDGET_NOTICE : SPEAKER_EVIDENCE_BUDGET_NOTICE;
       const serialized = serializeProject(fitted.project);
       download(
-        `${safeFilename(projectRef.current.name)}.voicesub.json`,
+        `${safeFilename(current.name)}${legacyCopy ? "-v0.5.0" : ""}.voicesub.json`,
         serialized,
         "application/json",
       );
       setNotice(
-        t("프로젝트 파일 저장을 요청했습니다. 저장 위치에서 파일을 확인하고 원본 미디어도 보관하세요.") + (fitted.reduced ? ` ${t(SPEAKER_EVIDENCE_BUDGET_NOTICE)}` : ""),
+        (legacyCopy
+          ? t("0.5.0용 사본 저장을 요청했습니다. 겹침 검수 목록과 진행 상태는 현재 프로젝트에 남습니다.")
+          : t("프로젝트 파일 저장을 요청했습니다. 저장 위치에서 파일을 확인하고 원본 미디어도 보관하세요."))
+        + (fitted.reduced ? ` ${t(reduction)}` : ""),
       );
     } catch (e) {
       setNotice(t("저장 전 확인: {error}",{error:(e as Error).message}));
@@ -476,7 +487,7 @@ export default function App() {
       const next=parseProject(JSON.stringify(bindProjectMedia({
         ...createProject(projectRef.current.speakerCount),name:recording.name.replace(/\.[^.]+$/u,"")||recording.name,
       },media,recording.name)));
-      if(result){next.captions=result.captions;next.speakers=result.speakers;next.duration=result.duration;}
+      if(result){next.captions=result.captions;next.speakers=result.speakers;next.duration=result.duration;next.overlapReview=result.overlapReview;}
       const valid=parseProject(JSON.stringify(next));
       guarded(t("녹음으로 새 프로젝트를 시작합니다. 현재 작업은 먼저 파일로 저장해 두세요."),()=>{
         if(!mediaSelection.current.current(token,projectRef.current.id))return;
@@ -501,7 +512,7 @@ export default function App() {
   }
   function commitAnalysis(result: AnalysisResult) {
     try {
-      const fitted = fitSpeakerEvidence({ ...project, duration: result.duration, captions: result.captions,
+      const fitted = fitSpeakerEvidence({ ...project, duration: result.duration, captions: result.captions, overlapReview:result.overlapReview,
         speakers: result.speakers.length ? result.speakers : project.speakers }, MAX_PROJECT_BYTES);
       const next = parseProject(
         JSON.stringify(fitted.project),
@@ -515,8 +526,9 @@ export default function App() {
       setReviewReturn(undefined);
       setAnalysisApplied(n=>n+1);
       setDialog(null);
+      const reduction = fitted.reviewOmitted ? OVERLAP_BUDGET_NOTICE : SPEAKER_EVIDENCE_BUDGET_NOTICE;
       setNotice(
-        t("분석 결과를 적용했습니다. 목소리를 확인해 인물 이름을 지정하세요.") + (fitted.reduced ? ` ${t(SPEAKER_EVIDENCE_BUDGET_NOTICE)}` : ""),
+        t("분석 결과를 적용했습니다. 목소리를 확인해 인물 이름을 지정하세요.") + (fitted.reduced ? ` ${t(reduction)}` : ""),
       );
     } catch (e) {
       setNotice(t("분석 결과를 적용할 수 없습니다: {error}",{error:(e as Error).message}));
@@ -556,9 +568,15 @@ export default function App() {
     setDialog(null);
     setNotice(t("목소리 후보를 적용했습니다. 원문·시간을 유지하며 실행 취소할 수 있습니다."));
   }
-  function applyOverlapExperiment(snapshot: SpeechToolSnapshot, result: OverlapResult, choices: OverlapSelection[]) {
-    update(previous => appendOverlapCandidates(previous, snapshot, projectSession, result, choices));
-    setDialog(null);
+  function applyOverlapExperiment(snapshot: SpeechToolSnapshot, result: OverlapResult, choices: OverlapSelection[],
+    review?:OverlapReviewStep) {
+    update(previous => {
+      const next=appendOverlapCandidates(previous,snapshot,projectSession,result,choices,review);
+      if (!review && new TextEncoder().encode(JSON.stringify(next)).length>MAX_PROJECT_BYTES)
+        throw new Error(t("프로젝트 용량을 초과해 후보를 추가할 수 없습니다."));
+      return next;
+    });
+    if (!review) setDialog(null);
     setNotice(t("선택한 분리 후보를 추가했습니다. 기존 자막은 유지하며 실행 취소할 수 있습니다."));
   }
   function exportText(kind: "srt" | "md" | "csv", speakerId?: string | null, includeNames=true) {
@@ -600,6 +618,9 @@ export default function App() {
     } catch (error) { setNotice((error as Error).message); }
   }
   const selectedCaption = useMemo(() => selected ? project.captions.find(c=>c.id===selected) : undefined, [project.captions,selected]);
+  const overlaps=useMemo(()=>overlapQueue(project),[project]);
+  const overlapCount=useMemo(()=>overlaps?.ranges.filter(r=>!r.status || r.status==="deferred").length ?? 0,[overlaps]);
+  function openOverlapReview(){videoRef.current?.pause();setDialog("overlap-review");}
   const counts = useMemo(()=>reviewCounts(project.captions),[project.captions]);
   return (
     <div className="app-shell"
@@ -732,6 +753,7 @@ export default function App() {
             }}><Bookmark size={14}/>{t("이어서 편집")} · {formatTime(resume.start)}</button>}
           {!resume && !selected && !!counts.pending && editorMode==="captions" &&
             <button onClick={()=>reviewControls.current?.start()}>{t("검수 시작")} · {counts.pending}</button>}
+          {!!overlapCount && <button className="quick-overlap-review" aria-haspopup="dialog" onClick={openOverlapReview}>{t("겹침 검수")} · {overlapCount}</button>}
           <button className="quick-transcribe" disabled={mediaVerifying} onClick={startExtraction}><AudioLines size={15}/>{t("자막 추출")}</button>
           {recoveryWarning && <button className="recovery-warning" onClick={()=>setDialog("recovery")}><ArchiveRestore size={15}/>{t("자동 저장 복구")}</button>}
           <button onClick={()=>setDialog("tools")}><Ellipsis size={16}/>{t("작업 도구")}</button>
@@ -752,7 +774,7 @@ export default function App() {
                     videoRef.current?.pause();setFile(null);setPlaying(false);
                     setNotice(t("원본 길이가 프로젝트와 다릅니다. 같은 원본 파일을 연결하세요."));return;
                   }
-                  if(duration!==project.duration)update((p) => ({ ...p, duration }));
+                  if(duration!==project.duration)update(p=>withSourceDuration(p,duration));
                 }}
                 onMedia={() => chooseMedia()}
                 playing={playing}
@@ -819,6 +841,7 @@ export default function App() {
             />
           </div>
           <Timeline
+            videoRef={videoRef}
             playing={playing}
             previewWord={(position,id)=>{
               flushSync(()=>{setEditedPreview(false);if(editorMode==="captions")changeEditorMode("words");});
@@ -963,6 +986,7 @@ export default function App() {
           }}>{t("재분석 전 복원")}</button>}
           <h3>{t("화자와 음성")}</h3>
           <button disabled={!project.captions.some(c => c.speakerId === null)} onClick={() => setDialog("speaker-review")}>{t("미배정 보완 검토")}</button>
+          {overlaps && <button onClick={openOverlapReview}>{t("겹침 검수")} · {overlapCount}</button>}
           <button onClick={() => setDialog("speech-tools")}>{t("음성 보완 도구")}</button>
           <button onClick={() => setDialog("mixer")}>{t("오디오 트랙 믹서")}</button>
           <h3>{t("저장과 복구")}</h3>
@@ -976,6 +1000,7 @@ export default function App() {
           <li><strong>{t("검수 필요")}</strong><p>{t("행을 선택해 문구와 인물을 확인하세요. ‘완료 후 다음’을 누르면 검수 완료로 표시하고 다음 검수 대상으로 이동합니다.")}</p>
           <p>{t("‘발화 경계 검수’에서 첫 음절과 말끝을 들어 보세요. ‘적용 후 다음’은 시간만 바꾸며 완료 표시는 직접 합니다.")}</p></li>
           <li><strong>{t("검수 시작")}</strong><p>{t("‘다음’은 이동만 합니다. ‘보류 후 다음’은 보류 목록에 남깁니다. ‘완료 후 다음’으로 확인을 마칩니다.")}</p></li>
+          <li><strong>{t("겹침 검수")}</strong><p>{t("검출 구간의 원음을 먼저 듣고 복원을 실행하세요. 새 대사를 확인해 추가하거나 보류하면 다음 구간으로 이동합니다.")}</p></li>
           <li><strong>{t("미배정 보완 검토")}</strong><p>{t("미배정에서 자막을 선택하고 ‘상세’를 여세요. 원음을 들은 뒤 인물을 선택하세요. 중첩 비율은 정답 확률이 아닙니다.")}</p>
             <p>{t("목록을 직접 스크롤하면 추적이 멈춥니다. 다시 누르면 재생 위치로 돌아갑니다.")}</p></li>
           <li><strong>{t("단어 편집")}</strong><p>{t("단어 우클릭으로 수정·삭제·컷 편집")} · {t("편집본에서 제외")} → {t("모든 트랙에서 이 시간을 건너뜁니다. 원본과 자막은 보존됩니다.")}</p></li>
@@ -1005,7 +1030,8 @@ export default function App() {
           flushSync(() => setEditedPreview(false));
           setSelected(captionId); setTime(start); playerRef.current?.previewRange(start, end);
         }}/>}
-      {dialog === "speech-tools" && <SpeechToolsDialog key={projectSession} project={project} session={projectSession}
+      {(dialog === "speech-tools" || dialog === "overlap-review") && <SpeechToolsDialog key={projectSession} project={project} session={projectSession}
+        initialTab={dialog==="overlap-review" ? "overlap":"voice"}
         file={file} selectedCaptionId={selected} onClose={() => setDialog(null)} onUpdate={update}
         onApplyVoice={applyAcousticVoice} onApplyOverlap={applyOverlapExperiment}/>}
       {dialog === "shortcuts" && <ShortcutDialog bindings={shortcuts.bindings} status={shortcuts.status} onSave={shortcuts.save} onClose={() => setDialog(null)}/>}
@@ -1077,6 +1103,14 @@ export default function App() {
             </button>
             <p>{t("시간코드, 분류, 내용, 완료 상태를 포함합니다.")}</p>
           </div>
+          {project.overlapReview && (
+            <div className="export-section">
+              <button className="legacy-project-copy" aria-describedby="legacy-project-info" onClick={() => saveProject(true)}>
+                {t("0.5.0용 사본 저장")}
+              </button>
+              <p id="legacy-project-info">{t("추가한 자막은 유지하고 겹침 검수 목록과 진행 상태를 뺀 사본입니다. 검수를 이어가려면 프로젝트 JSON도 저장하세요.")}</p>
+            </div>
+          )}
           <div className="dialog-actions">
             <button onClick={save}>
               <Save size={16} />{t("프로젝트 JSON 저장")}</button>

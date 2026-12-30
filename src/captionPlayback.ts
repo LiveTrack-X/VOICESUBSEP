@@ -27,7 +27,7 @@ export function activeWord<T extends AlignedWord>(words: readonly T[], time: num
 
 /** Median-split interval index. Pruning by subtree end preserves simultaneous
  * speakers, even if one long caption surrounds many much shorter captions. */
-export function createPlaybackIndex(captions: readonly Caption[]) {
+export function createPlaybackIndex<T extends Pick<Caption, "id" | "start" | "end">>(captions: readonly T[]) {
   const entries = captions.map((caption, order) => ({ caption, order, end: caption.end }))
     .sort((a, b) => a.caption.start - b.caption.start);
   function build(lo: number, hi: number): number {
@@ -38,7 +38,7 @@ export function createPlaybackIndex(captions: readonly Caption[]) {
     return item.end;
   }
   build(0, entries.length);
-  return (time: number | null, selectedId?: string): Caption[] => {
+  return (time: number | null, selectedId?: string): T[] => {
     if (time === null || !Number.isFinite(time)) return [];
     const matches: typeof entries = [];
     function visit(lo: number, hi: number, at: number) {
@@ -57,4 +57,16 @@ export function createPlaybackIndex(captions: readonly Caption[]) {
       Number(b.caption.id === selectedId) - Number(a.caption.id === selectedId) || a.order - b.order)
       .slice(0, 4).map(item => item.caption);
   };
+}
+
+/** Check the actual active objects so gaps, overlapping captions and seeks
+ * work without polling React 30 times/second for an unchanged highlight. */
+export function samePlaybackFrame(at:ReturnType<typeof createPlaybackIndex<Caption>>, from:number|null, to:number|null, selectedId?:string) {
+  if (from === to) return true;
+  const a = at(from,selectedId), b = at(to,selectedId);
+  return a.length === b.length && a.every((caption,i) => {
+    if (caption !== b[i] || from === null || to === null) return false;
+    const words = displayWords(caption);
+    return activeWord(words,from) === activeWord(words,to);
+  });
 }

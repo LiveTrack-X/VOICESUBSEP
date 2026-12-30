@@ -58,10 +58,11 @@ function point(word: Token): Point { return { id: word.caption.id, index: word.i
 type CutPlan = ReturnType<typeof planPhraseCut> & { source: Project };
 
 // Keep frequent playback updates out of virtual list measurements.
-function RowClock({ videoRef, time, playing, children }: Pick<Props, "videoRef" | "time" | "playing"> & {
+function RowClock({ videoRef, time, playing, children, unchanged }: Pick<Props, "videoRef" | "time" | "playing"> & {
   children: (time: number) => ReactNode;
+  unchanged: (from:number,to:number) => boolean;
 }) {
-  return children(useMediaClock(videoRef, time, playing));
+  return children(useMediaClock(videoRef, time, playing, unchanged));
 }
 
 const WordLine = memo(function WordLine({ words, low, high, current, excluded, focus }: {
@@ -121,9 +122,10 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
   const drag = useRef<{ anchor: Token; id: number; listen: boolean; x: number; y: number } | null>(null);
   const autoScroll = useRef(0);
   const script = mode === "script";
-  const clock = useMediaClock(videoRef, time, playing && !script);
+
   const rowIndex = index.get(selected ?? "") ?? 0;
   const row = doc.rows[rowIndex]!;
+  const nearby = !script ? doc.rows.slice(Math.max(0,rowIndex-1),rowIndex+5) : [];
   const inRow = selection && selection.focus.id === row?.caption.id;
   const focus = (inRow ? row?.words[selection.focus.index] : null) ?? row?.words[0];
   const anchor = focus && inRow
@@ -320,7 +322,11 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
         requestAnimationFrame(() => root.querySelector<HTMLElement>(`[data-rank="${next.rank}"]`)?.focus());
       }}>
       <div className="word-rows" role="list" style={script ? { height: virtual.layout.total } : undefined}>
-      <RowClock videoRef={videoRef} time={clock} playing={playing && script}>{now => (script ? virtual.indexes : [rowIndex]).map(i => {
+      <RowClock videoRef={videoRef} time={time} playing={playing}
+        unchanged={(a,b)=>(script ? virtual.indexes : [rowIndex]).every(i=>{
+          const words=doc.rows[i]!.words;
+          return activeWord(words,a)===activeWord(words,b);
+        })}>{now => (script ? virtual.indexes : [rowIndex]).map(i => {
         const { caption, words } = doc.rows[i]!;
         const speaker = project.speakers.find(s => s.id === caption.speakerId);
         return <div className="word-row" key={caption.id} data-current-row={caption === row.caption || undefined}
@@ -344,7 +350,7 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
         <button disabled={!file} onClick={() => playRange(row.caption.start, row.caption.end)}><Play size={14}/>{t("자막 듣기")}</button>
         <button onClick={editCaption}>{t("자막 편집")}</button>
       </div> : <>
-        {!script && single && <WordWaveform caption={row.caption} file={file} time={clock}
+        {!script && single && <WordWaveform caption={row.caption} file={file} time={time} videoRef={videoRef} playing={playing}
           first={phrase.first.index} last={phrase.last.index}
           onRetime={(i, start, end) => changeWord(c => retimeWord(c, i, start, end))} onSeek={seek}/>}
         <div className="word-summary">
@@ -386,7 +392,9 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
         : edited.project.captions.map(c => c.text).join("  /  ") || t("자막 전체 제외")}</span>
     </div>}
     {!script && doc.rows.length > 1 && <div className="word-nearby">
-      {doc.rows.slice(Math.max(0, rowIndex - 1), rowIndex + 5).map(({ caption }, i) => {
+      <RowClock videoRef={videoRef} time={time} playing={playing}
+        unchanged={(a,b)=>nearby.every(({caption:c})=>(c.start<=a && a<c.end)===(c.start<=b && b<c.end))}>
+        {clock=>nearby.map(({ caption }, i) => {
         if (caption === row.caption) return null;
         const number = Math.max(0, rowIndex - 1) + i;
         return <button key={caption.id} onClick={() => goTo(number)}
@@ -394,7 +402,7 @@ function TranscriptEditor({ mode, project, update, selected, setSelected, reveal
           {number < rowIndex ? <ChevronLeft size={14}/> : <ChevronRight size={14}/>}
           <time>{formatTime(caption.start)}</time><span>{caption.text}</span>
         </button>;
-      })}
+      })}</RowClock>
     </div>}
     {context && phrase && context.word === phrase.first && low === high &&
       <ContextMenu title={phrase.text} label="단어 편집" anchor={context.anchor} onClose={() => setContext(null)}>

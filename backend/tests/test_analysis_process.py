@@ -389,3 +389,20 @@ def test_result_arriving_after_confirmed_force_stop_is_discarded(tmp_path, monke
             assert "result" not in state(client, first)
         finally:
             finish.set()
+
+
+def test_only_overlap_worker_limits_parallelism_and_respects_lower_thread_limits(monkeypatch):
+    from voicesubsep.analysis_process import _limit_overlap_threads
+    initial = {"OMP_NUM_THREADS":"2", "MKL_NUM_THREADS":"128"}
+    for options in [{}, {"kind":"overlap-recovery"}, {"_speech_tool":True,"kind":"voice-preview"}]:
+        env = initial.copy()
+        _limit_overlap_threads(env, options)
+        assert env == initial
+    settings = {"_speech_tool":True,"kind":"overlap-recovery"}
+    monkeypatch.setattr(os,"cpu_count",lambda:16)
+    env = initial.copy()
+    _limit_overlap_threads(env,settings)
+    assert env == {"OMP_NUM_THREADS":"2", "MKL_NUM_THREADS":"4","OPENBLAS_NUM_THREADS":"4"}
+    monkeypatch.setattr(os,"cpu_count",lambda:2)
+    _limit_overlap_threads(env,settings)
+    assert set(env.values()) == {"1"}

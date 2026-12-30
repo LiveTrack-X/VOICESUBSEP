@@ -351,3 +351,22 @@ def test_word_retranscription_rejects_unusable_words_and_honors_cancellation(tmp
         retranscribe(tmp_path / "original.wav", audio_track=0, start=0., end=1., engine="cohere",
                      whisper_model="small", cohere_model="nano", language="ko", vocabulary=[], output_dir=tmp_path,
                      progress=lambda *_: None, cancelled=lambda: True)
+
+
+def test_overlap_recovery_accepts_only_disjoint_confirmed_references(tmp_path):
+    seen = []
+    def runner(path, **options):
+        seen.extend(options["references"])
+        return {}
+    with client_for(create_app(data_dir=tmp_path, probe=probe, speech_tool_runner=runner)) as client:
+        refs = [{"id":"r1", "speakerId":"a", "start":6., "end":10.},
+                {"id":"r2", "speakerId":"b", "start":12., "end":16.}]
+        payload = {**source(client), "kind":"overlap-recovery", "start":2., "end":5., "references":refs}
+        for change in [{"kind":"voice-preview"}, {"references":refs[:1]}, {"references":[refs[0], {**refs[1],"speakerId":"a"}]},
+                       {"end":7.}, {"references":[refs[0], {**refs[1],"start":9.}]},
+                       {"targets":[{"captionId":"other","start":18.,"end":19.}]}]:
+            assert client.post("/api/speech-tools/jobs", json={**payload,**change}).status_code == 422
+        response = client.post("/api/speech-tools/jobs", json=payload)
+        assert response.status_code == 202, response.text
+        assert wait(client, response.json()["id"])["status"] == "completed"
+        assert seen == refs

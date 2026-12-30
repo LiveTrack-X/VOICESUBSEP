@@ -1,10 +1,11 @@
 """Experimental short-window separation and local-only candidate transcription.
 
-Two outputs are unordered model streams, never named or matched speakers.
+Model streams are unordered. Optional voice matches are review suggestions only.
 All returned caption/word times use the original media clock.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import gc
 import importlib
 import math
@@ -84,17 +85,27 @@ def _load_separator(directory: Path, cancelled):
 
 
 def _extract_original(source: Path, track: int, first: int, frames: int, destination: Path, cancelled,
-                      *, sample_rate: int = SAMPLE_RATE):
+                      *, sample_rate: int = SAMPLE_RATE, fast_seek: bool = False):
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("FFmpeg가 필요합니다.")
-    # Reconstruct the same zero-based source clock as normal file inference.
-    # Sample trim occurs after timestamp gap filling, never input seeking.
-    filters = (f"aresample={sample_rate}:async=1:first_pts=0,"
-               f"atrim=start_sample={first}:end_sample={first + frames},asetpts=PTS-STARTPTS,"
-               f"apad=whole_len={frames},atrim=end_sample={frames}")
+    seek = []
+    if fast_seek:
+        # Short overlap comparisons and their reference clips use bounded
+        # preroll. Keep the source timestamps, including delayed-track silence.
+        start, end = first / sample_rate, (first + frames) / sample_rate
+        seek = ["-ss", f"{max(0., start - 1):.9f}"]
+        filters = (f"atrim=start={start:.9f}:end={end:.9f},asetpts=PTS-({start:.9f})/TB,"
+                   f"aresample={sample_rate}:async=1:min_hard_comp=0.002:first_pts=0,")
+    else:
+        # Word editing requires identical samples to the full decode. Resample
+        # before trimming to preserve filter phase and timestamp discontinuities.
+        filters = (f"aresample={sample_rate}:async=1:first_pts=0,"
+                   f"atrim=start_sample={first}:end_sample={first + frames},asetpts=PTS-STARTPTS,")
+    filters += f"apad=whole_len={frames},atrim=end_sample={frames}"
     _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-threads", "2",
-          "-copyts", "-start_at_zero", "-protocol_whitelist", "file,pipe", "-i", str(source),
+          "-copyts", "-start_at_zero", *seek,
+          "-protocol_whitelist", "file,pipe", "-i", str(source),
           "-map", f"0:{track}", "-vn", "-sn", "-dn", "-filter_threads", "1", "-af", filters,
           "-ac", "1", "-ar", str(sample_rate), "-c:a", "pcm_s16le", str(destination)], cancelled)
     with wave.open(str(destination), "rb") as audio:
@@ -136,6 +147,40 @@ def _separate(samples, directory: Path, cancelled):
         gc.collect()
 
 
+def _edge_streams(source, separated, rate: int) -> list[int] | None:
+    """Order the two streams only when opposite voices dominate the edges.
+
+    A guided request adds 1 s on each side. Check 20 ms frames 80–600 ms
+    away from each boundary. The UI must independently check that these were
+    solo turns of different detected speakers before offering a timing hint.
+    """
+    import numpy as np
+    size = rate // 50
+    if len(source) < 2.5 * rate or separated.shape != (len(source), 2):
+        return None
+    center = separated[rate:-rate]
+    blocks = center[:len(center) // size * size].reshape(-1, size, 2)
+    if int(((blocks ** 2).mean(1) > 10 ** -4.2).all(axis=1).sum()) < 8:
+        return None
+    order = []
+    for start in (size * 20, len(source) - size * 46):
+        src = source[start:start + size * 26].reshape(-1, size)
+        two = separated[start:start + size * 26].reshape(-1, size, 2)
+        power = (src ** 2).mean(axis=1)
+        active = power > max(10 ** -4.2, float(np.quantile(power, .95)) * .01)
+        strength = (two ** 2).mean(axis=1)
+        correlation = (src[:, :, None] * two).mean(axis=1) / (np.sqrt(power[:, None] * strength) + 1e-10)
+        # At least 12 dB of separation, sustained over 240 ms and 80% of
+        # non-silent frames, with waveform agreement against the original.
+        votes = (active[:, None] & (strength > 15.85 * strength[:, ::-1])
+                 & (np.abs(correlation) > .8)).sum(axis=0)
+        winner = int(votes.argmax())
+        if votes[winner] < max(12, .8 * active.sum()):
+            return None
+        order.append(winner)
+    return order if order[0] != order[1] else None
+
+
 def _resolve_local_whisper(name: str) -> Path:
     from . import model_cache
     name = "large-v3-turbo" if name == "turbo" else name
@@ -159,11 +204,11 @@ def _finite(value):
     return float(value) if math.isfinite(value) else None
 
 
-def _caption_records(records, *, offset: float, duration: float, index: int) -> list[dict]:
+def _caption_records(records, *, offset: float, duration: float, index: int, sample_rate: int = SAMPLE_RATE) -> list[dict]:
     result = []
     # Quantized outer bounds avoid floating addition rounding one ULP outside
     # the returned sample-exact end, which the client validates strictly.
-    source_end = round(offset * SAMPLE_RATE + duration * SAMPLE_RATE) / SAMPLE_RATE
+    source_end = round(offset * sample_rate + duration * sample_rate) / sample_rate
     for record in records:
         start, end = _finite(record.get("start")), _finite(record.get("end"))
         text = record.get("text")
@@ -200,14 +245,42 @@ def _caption_records(records, *, offset: float, duration: float, index: int) -> 
     return result
 
 
+def _release_whisper(model):
+    unload = getattr(getattr(model, "model", None), "unload_model", None)
+    if callable(unload):
+        try:
+            unload()
+        except Exception:
+            pass
+
+
+@contextmanager
+def _whisper_session(path: Path):
+    """One lazy, job-local decoder for the pair, including cancellation."""
+    model = None
+
+    def get_model():
+        nonlocal model
+        if model is None:
+            model = _whisper_class()(str(path), device="cpu", compute_type="int8", local_files_only=True)
+        return model
+
+    try:
+        yield get_model
+    finally:
+        _release_whisper(model)
+        model = None
+        gc.collect()
+
+
 def _transcribe_candidate(path: Path, *, model_path: Path, language: str, vocabulary: list[str], duration: float,
-                          progress, cancelled) -> tuple[list[dict], list[str]]:
+                          progress, cancelled, get_model=None) -> tuple[list[dict], list[str]]:
     from .speech_activity import SpeechActivityCancelled, SpeechActivityGate
     terms = validate_vocabulary(vocabulary)
     model = segments = gate = None
     try:
         _checkpoint(cancelled)
-        model = _whisper_class()(str(model_path), device="cpu", compute_type="int8", local_files_only=True)
+        model = get_model() if get_model else _whisper_class()(str(model_path), device="cpu", compute_type="int8", local_files_only=True)
         _checkpoint(cancelled)
         if terms:
             hint_tokens = model.hf_tokenizer.encode(" " + ", ".join(terms), add_special_tokens=False).ids
@@ -249,24 +322,20 @@ def _transcribe_candidate(path: Path, *, model_path: Path, language: str, vocabu
             gate.close()
         if segments is not None and callable(getattr(segments, "close", None)):
             segments.close()
-        unload = getattr(getattr(model, "model", None), "unload_model", None)
-        if callable(unload):
-            try:
-                unload()
-            except Exception:
-                pass
+        if get_model is None:
+            _release_whisper(model)
         model = segments = gate = None
-        gc.collect()
 
 
 def recover_overlap(media_path: Path, *, audio_track: int, start: float, end: float, whisper_model: str,
-                    language: str, vocabulary: list[str], output_dir: Path, progress, cancelled) -> dict:
+                    language: str, vocabulary: list[str], output_dir: Path, progress, cancelled,
+                    references: list[dict] | None = None, separator: str = "sepformer") -> dict:
     """Preserve originals; publish only after both candidate streams complete."""
     import numpy as np
     _checkpoint(cancelled)
     if (isinstance(audio_track, bool) or not isinstance(audio_track, int) or not 0 <= audio_track <= 4096
             or _finite(start) is None or _finite(end) is None or start < 0
-            or not MIN_SECONDS <= end - start <= MAX_SECONDS):
+            or not MIN_SECONDS - 1e-9 <= end - start <= MAX_SECONDS + 1e-9):
         raise ValueError("겹침 복구는 원본의 2–20초 구간과 유효한 오디오 트랙이 필요합니다.")
     if not isinstance(language, str) or (language != "auto" and not (2 <= len(language) <= 10 and language.replace("-", "").isalpha())):
         raise ValueError("지원하는 언어 코드 또는 auto를 선택하세요.")
@@ -280,26 +349,43 @@ def recover_overlap(media_path: Path, *, audio_track: int, start: float, end: fl
         raise ValueError("겹침 복구 출력에는 비어 있는 작업 폴더가 필요합니다.")
     if media_path.resolve().is_relative_to(output_dir.resolve()):
         raise ValueError("원본 미디어가 있는 폴더에 결과를 쓸 수 없습니다.")
-    directory = cache.require_model()
-    _runtime()
+    if separator == "sepformer":
+        directory = cache.require_model()
+        _runtime()
+        model_id, revision, rate, separate = cache.MODEL_ID, cache.REVISION, SAMPLE_RATE, _separate
+    elif separator == "mossformer2":
+        from . import mossformer
+        directory = mossformer.require_model()
+        model_id, revision, rate, separate = (mossformer.MODEL_ID, mossformer.REVISION,
+                                               mossformer.SAMPLE_RATE, mossformer.separate)
+    else:
+        raise ValueError("지원하지 않는 겹침 분리 모델입니다.")
     whisper_path = _resolve_local_whisper(whisper_model)
-    first, last = round(start * SAMPLE_RATE), round(end * SAMPLE_RATE)
-    frames, offset = last - first, first / SAMPLE_RATE
-    duration = frames / SAMPLE_RATE
+    # Round both edges toward the preceding sample so a range ending on
+    # the last media frame cannot extend past the source clock on import.
+    def sample_at(t):
+        index = round(t * rate)
+        return index if index / rate <= t else index - 1
+    first, last = sample_at(start), sample_at(end)
+    first = max(0, last - min(MAX_SECONDS * rate, max(MIN_SECONDS * rate, last - first)))
+    frames, offset = last - first, first / rate
+    duration = frames / rate
     warnings = ["실험적 2인 분리입니다. 두 후보의 순서는 화자 신원이 아니며 원본 대사 복원이나 한국어 정확도를 보장하지 않습니다.",
-                "분리 모델은 8 kHz WSJ0-2Mix 학습 모델입니다. 음악·고함·웃음·3인 이상 동시 발화에서는 대사가 손상되거나 섞일 수 있습니다.",
+                "MossFormer2는 두 음성을 16 kHz로 분리합니다. 배경음이나 세 명 이상이 섞이면 결과가 부정확할 수 있습니다."
+                if separator == "mossformer2" else "분리 모델은 8 kHz WSJ0-2Mix 학습 모델입니다. 음악·고함·웃음·3인 이상 동시 발화에서는 대사가 손상되거나 섞일 수 있습니다.",
                 "원본 자막은 유지했습니다. 분리 음성과 후보 문장을 원본과 비교해 직접 검수하세요."]
     output_dir.mkdir(parents=True, exist_ok=True)
     owned = [output_dir / name for name in ("original.wav", "stream-1.wav", "stream-2.wav", "asr-1.wav", "asr-2.wav")]
     try:
         progress("원본 시간축에서 선택 구간 준비", .03)
-        _extract_original(media_path, audio_track, first, frames, owned[0], cancelled)
+        _extract_original(media_path, audio_track, first, frames, owned[0], cancelled,
+                          sample_rate=rate, fast_seek=True)
         _checkpoint(cancelled)
         samples = _read_pcm(owned[0])
         if len(samples) != frames or not np.isfinite(samples).all() or np.max(np.abs(samples)) <= 1 / 32768:
             raise RuntimeError("선택 구간이 무음이거나 유효한 음성 샘플이 없습니다.")
-        progress("SepFormer로 두 후보 음성 분리 (CPU)", .12)
-        separated = _separate(samples, directory, cancelled)
+        progress("MossFormer2로 두 후보 음성 분리 (CPU)" if separator == "mossformer2" else "SepFormer로 두 후보 음성 분리 (CPU)", .12)
+        separated = separate(samples, directory, cancelled)
         # Defensive validation also protects alternate/injected model adapters.
         if separated.shape != (frames, 2) or not np.isfinite(separated).all() or np.max(np.abs(separated)) <= 1 / 32768:
             raise RuntimeError("분리 모델의 출력이 유효하지 않거나 모두 무음입니다.")
@@ -308,35 +394,55 @@ def recover_overlap(media_path: Path, *, audio_track: int, start: float, end: fl
             separated *= .999 / peak
             warnings.append("PCM 클리핑을 막기 위해 두 후보에 같은 감쇠율을 적용했습니다. 후보 간 상대 음량은 유지했습니다.")
         for index in range(2):
-            _write_pcm(owned[index + 1], separated[:, index])
+            _write_pcm(owned[index + 1], separated[:, index], rate)
+        edge_streams = _edge_streams(samples, separated, rate)
         del separated, samples
         _checkpoint(cancelled)
         progress("분리 완료·재전사 준비", .48)
         streams = []
-        for index in range(2):
+        asr_paths = owned[1:3] if rate == 16000 else owned[3:]
+        with _whisper_session(whisper_path) as get_model:
+            for index in range(2):
+                _checkpoint(cancelled)
+                asr = asr_paths[index]
+                if rate != 16000:
+                    ffmpeg = shutil.which("ffmpeg")
+                    if not ffmpeg:
+                        raise RuntimeError("FFmpeg가 필요합니다.")
+                    _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-threads", "2",
+                          "-protocol_whitelist", "file,pipe", "-i", str(owned[index + 1]), "-vn", "-sn", "-dn",
+                          "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(asr)], cancelled)
+                candidate = _read_pcm(owned[index + 1])
+                if np.max(np.abs(candidate)) <= 1 / 32768:
+                    records, notices = [], [f"분리 후보 {index + 1}이 무음이어서 재전사를 실행하지 않았습니다."]
+                else:
+                    records, notices = _transcribe_candidate(asr, model_path=whisper_path, language=language,
+                        vocabulary=vocabulary, duration=duration, cancelled=cancelled,
+                        get_model=get_model, progress=lambda stage, fraction, index=index: progress(stage, .5 + .2 * (index + fraction)))
+                warnings.extend(notices)
+                streams.append({"index": index, "audioFile": owned[index + 1].name,
+                                "captions": _caption_records(records, offset=offset, duration=duration, index=index, sample_rate=rate)})
+        if references:
             _checkpoint(cancelled)
-            asr = owned[index + 3]
-            ffmpeg = shutil.which("ffmpeg")
-            if not ffmpeg:
-                raise RuntimeError("FFmpeg가 필요합니다.")
-            _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-threads", "2",
-                  "-protocol_whitelist", "file,pipe", "-i", str(owned[index + 1]), "-vn", "-sn", "-dn",
-                  "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(asr)], cancelled)
-            candidate = _read_pcm(owned[index + 1])
-            if np.max(np.abs(candidate)) <= 1 / 32768:
-                records, notices = [], [f"분리 후보 {index + 1}이 무음이어서 재전사를 실행하지 않았습니다."]
-            else:
-                records, notices = _transcribe_candidate(asr, model_path=whisper_path, language=language,
-                    vocabulary=vocabulary, duration=duration, cancelled=cancelled,
-                    progress=lambda stage, fraction, index=index: progress(stage, .5 + .24 * (index + fraction)))
-            warnings.extend(notices)
-            streams.append({"index": index, "audioFile": owned[index + 1].name,
-                            "captions": _caption_records(records, offset=offset, duration=duration, index=index)})
+            progress("확인한 목소리와 분리 후보 비교", .92)
+            try:
+                from .voice_embedding import match_overlap_streams
+                matches = match_overlap_streams(media_path, audio_track=audio_track, references=references,
+                    start=start, end=end, streams=asr_paths, cancelled=cancelled)
+                for stream, match in zip(streams, matches, strict=True):
+                    stream["voiceMatch"] = match
+            except AnalysisCancelled:
+                raise
+            except Exception:
+                _checkpoint(cancelled)
+                warnings.append("기준 목소리를 비교할 수 없습니다. 두 후보의 음성을 직접 확인하세요.")
+        for asr in owned[3:]:
             asr.unlink(missing_ok=True)
         _checkpoint(cancelled)
         progress("분리 후보 준비 완료", 1.0)
-        return {"model": cache.MODEL_ID, "revision": cache.REVISION, "start": offset,
-                "end": last / SAMPLE_RATE, "originalFile": "original.wav", "streams": streams, "warnings": warnings}
+        return {"model": model_id, "revision": revision, "start": offset,
+                "end": last / rate, "originalFile": "original.wav", "streams": streams, "warnings": warnings,
+                **({"edgeStreams": edge_streams} if edge_streams else {})}
     except BaseException:
         for path in owned:
             path.unlink(missing_ok=True)

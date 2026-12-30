@@ -14,7 +14,7 @@ export type RecoveryRecord = {
   captions: number;
   error: string;
 };
-export type SafeSaveResult = "saved" | "saved_without_backup" | "saved_with_reduced_evidence" | "failed" | "invalid" | "blocked";
+export type SafeSaveResult = "saved" | "saved_without_backup" | "saved_with_reduced_evidence" | "saved_without_overlap" | "failed" | "invalid" | "blocked";
 
 /** Read from storage on demand; never cache or silently repair an unreadable backup. */
 export function recoveryRecords(storage: ProjectStorage = localStorage): RecoveryRecord[] {
@@ -47,12 +47,13 @@ export function readRecoveryProject(key: RecoveryKey, storage: ProjectStorage = 
  */
 export function saveRecoverableProject(project: Project, storage: ProjectStorage = localStorage): SafeSaveResult {
   let raw: string;
-  let reducedEvidence = false;
+  let saved: SafeSaveResult;
   try {
     const fitted = fitSpeakerEvidence(project, MAX_PROJECT_BYTES);
     raw = JSON.stringify(fitted.project);
     parseProject(raw);
-    reducedEvidence = fitted.reduced;
+    saved = fitted.reviewOmitted ? "saved_without_overlap"
+      : fitted.reduced ? "saved_with_reduced_evidence" : "saved";
   } catch { return "invalid"; }
   try {
     const previous = storage.getItem(PROJECT_STORAGE_KEY);
@@ -63,7 +64,7 @@ export function saveRecoverableProject(project: Project, storage: ProjectStorage
       if (backupRaw !== null) {
         try { parseProject(backupRaw); } catch { return "saved_without_backup"; }
       }
-      return "saved";
+      return saved;
     }
     let backupFailed = false;
     if (previous !== null) {
@@ -89,6 +90,6 @@ export function saveRecoverableProject(project: Project, storage: ProjectStorage
       }
     }
     storage.setItem(PROJECT_STORAGE_KEY, raw);
-    return backupFailed ? "saved_without_backup" : reducedEvidence ? "saved_with_reduced_evidence" : "saved";
+    return backupFailed ? "saved_without_backup" : saved;
   } catch { return "failed"; }
 }

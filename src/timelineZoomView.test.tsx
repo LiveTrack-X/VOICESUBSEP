@@ -23,3 +23,14 @@ describe("timeline zoom controls", () => {
     expect(JSON.stringify(project)).toBe(before);
   });
 });
+
+it("keeps a single source-clock marker over all speaker lanes, including while paused", () => {
+  vi.stubGlobal("window", {matchMedia: () => ({matches: false})});
+  vi.stubGlobal("localStorage", {getItem:()=>null});
+  const project={...createProject(4),duration:100};
+  const html=renderToStaticMarkup(<I18nProvider><Timeline project={project} file={null} update={vi.fn()}
+    onError={vi.fn()} time={25} preview={vi.fn()} selected={null} previewNote={vi.fn()}
+    selectedNote={null} seek={vi.fn()} editCaption={vi.fn()} editNote={vi.fn()}/></I18nProvider>);
+  expect(html.match(/class="playhead"/gu)).toHaveLength(1);
+  expect(html).toContain('class="playhead" style="left:25%"');
+});

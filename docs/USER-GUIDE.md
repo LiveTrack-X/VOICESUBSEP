@@ -6,6 +6,12 @@
 
 자막만 필요하면 **자막 추출**을 누르고 파일을 선택해 분석을 시작하세요. 결과를 확인하고 **결과 적용**을 누른 뒤 상단 **SRT**로 저장합니다. 인물 이름을 빼려면 **내보내기 → 대사만 SRT**를 선택하세요. [자막 편집](#4-자막인물타임라인-편집)과 [선택형 영상 출력](#5-간단한-컷과-출력)도 지원합니다.
 
+**0.5.1 배포 후보**에서 화자 구분을 켜고 분석 결과를 적용하면 **겹침 검수**에서 원음을 비교할 수 있습니다. 필요한 부분만 분리·재전사하고, 새 문장을 선택해 추가하세요. **0**은 원음, **1·2**는 분리 음성, **Ctrl+Enter**는 선택 추가입니다. [모델 준비, 인물 후보와 보류](SPEECH-TOOLS.md#겹침-복원-실험) · [긴 영상 검수](PLAYBACK-051.md)
+
+0.5.0에서 저장한 프로젝트는 0.5.1에서 바로 열 수 있습니다. **프로젝트 JSON 저장**은 겹침 검수 진행 상태를 유지합니다. 검수 목록이 있으면 0.5.0에서는 그 파일을 열 수 없으므로 **내보내기 → 0.5.0용 사본 저장**으로 사본을 만드세요. 사본에는 기존 자막과 새로 추가한 대사가 모두 들어갑니다.
+
+**In the 0.5.1 release candidate**, apply a diarized analysis and open the overlap queue to listen, defer or separate selected passages. Use **0** for the original, **1/2** for the separated voices and **Ctrl+Enter** to add the selected lines. Review the new lines before export. If a project contains the new review list, use **Export → Save a copy for 0.5.0** for the older app. Keep your regular JSON to resume review.
+
 **Optional tools / 선택 기능** · [Caption styling and zoom / 자막 스타일·확대](CAPTION-STYLE-ZOOM.md) · [Vocabulary, voice candidates and overlap / 프로젝트 사전·화자 후보·겹침 실험](SPEECH-TOOLS.md) · [Cohere offline setup / Cohere 오프라인 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs / 보컬 강화](VST-CHAIN.md#demucs-보컬-강화)
 
 Whisper transcribes **what was said**; Nemotron identifies **who spoke when**. Review both against the source. Diarization does not separate mixed voices into audio stems or reconstruct inaudible speech.

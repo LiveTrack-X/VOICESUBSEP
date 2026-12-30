@@ -172,6 +172,16 @@
   background: var(--purple);
   color: var(--on-accent);
 }
+.timeline-compact-words { position:absolute; inset:0; }
+.timeline-compact-words svg {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  fill: color-mix(in srgb, var(--accent-text) 46%, var(--accent-soft));
+}
+.timeline-compact-words .timeline-word { pointer-events:none; }
+.timeline-compact-words .timeline-word-label { line-height:20px; text-align:center; }
+.timeline-compact-words .timeline-word:focus-visible { min-width: 3px; background: var(--purple); }
 .timeline-more-zoom {
   position: sticky;
   left: 0;
@@ -219,6 +229,8 @@
 }
 .timeline-overview > * { position: absolute; top: 0; bottom: 0; pointer-events: none; }
 .timeline-overview .timeline-window {
+  left: 0;
+  will-change: transform;
   border-radius: 4px;
   border: 1px solid var(--accent-text);
   background: color-mix(in srgb, var(--purple) 18%, transparent);

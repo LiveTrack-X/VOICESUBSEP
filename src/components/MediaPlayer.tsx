@@ -23,11 +23,11 @@ import {
 } from "lucide-react";
 import { formatTime, type Caption, type Speaker } from "../domain";
 import { CaptionOverlay, captionAppearance } from "./CaptionOverlay";
-import { createPlaybackIndex } from "../captionPlayback";
+import { createPlaybackIndex, samePlaybackFrame } from "../captionPlayback";
 import { useMediaFullscreen } from "./useMediaFullscreen";
 import { placementCells, useCaptionPlacement, type PositionChange } from "./useCaptionPlacement";
 import "./caption-placement.css";
-import { sourceToOutput, outputToSource, type KeepSpan } from "../cuts";
+import { nextKeepSpan, sourceToOutput, outputToSource, type KeepSpan } from "../cuts";
 import { useI18n } from "../i18n";
 import { useMediaClock } from "../useMediaClock";
 import { parsePreviewLayout, PREVIEW_LAYOUT_KEY } from "../previewLayout";
@@ -79,10 +79,13 @@ export function MediaPlayer({
   onPositionChange?: PositionChange;
 }) {
   const {t} = useI18n();
-  const clock = useMediaClock(videoRef, time, playing && highlightWords);
-  const overlayTime = keepSpans ? sourceToOutput(clock, keepSpans) : clock;
+  const activeAt = useMemo(() => createPlaybackIndex(captions), [captions]);
+  const projectTime = (at:number) => keepSpans ? sourceToOutput(at, keepSpans) : at;
+  const clock = useMediaClock(videoRef, time, playing && highlightWords,
+    (a,b)=>samePlaybackFrame(activeAt,projectTime(a),projectTime(b),selected?.id));
+  const overlayTime = projectTime(clock);
   const playbackDuration = keepSpans ? (keepSpans.at(-1)?.outputEnd ?? 0) : duration;
-  const playbackTime = keepSpans ? (sourceToOutput(time,keepSpans) ?? keepSpans.find(s=>s.sourceStart>time)?.outputStart ?? playbackDuration) : time;
+  const playbackTime = keepSpans ? (sourceToOutput(time,keepSpans) ?? nextKeepSpan(time, keepSpans)?.outputStart ?? playbackDuration) : time;
   const [error, setError] = useState("");
   const [loop, setLoop] = useState(false);
   const [audioOnly, setAudioOnly] = useState(false);
@@ -93,13 +96,15 @@ export function MediaPlayer({
   const previewId = useId();
   const loadStarted = useRef<number | null>(null);
   const range = useRef<{ start: number; end: number; repeat: boolean } | null>(null);
+  const [watchRange, setWatchRange] = useState(false);
   function cancelRange() {
     if (range.current?.repeat) onRepeat?.(false);
     range.current = null;
+    setWatchRange(false);
   }
   useEffect(() => { cancelRange(); }, [source, keepSpans]);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !watchRange) return;
     let frame: number;
     const tick = () => {
       const media = videoRef.current;
@@ -118,7 +123,7 @@ export function MediaPlayer({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, source]);
+  }, [playing, source, watchRange]);
   const kind = !source ? "empty" : audioOnly ? "audio" : "video";
   useEffect(() => {
     try { localStorage.setItem(PREVIEW_LAYOUT_KEY, JSON.stringify({ version: 1, ...layout })); }
@@ -135,12 +140,12 @@ export function MediaPlayer({
   }, [source]);
   function playableSource(value:number) {
     if(!keepSpans)return value;
-    const next=keepSpans.find(s=>value<s.sourceEnd);
+    const next=nextKeepSpan(value, keepSpans);
     return next ? Math.max(value,next.sourceStart) : keepSpans.at(-1)?.sourceEnd??0;
   }
   function advanceEdited(media:HTMLVideoElement) {
     if(!keepSpans)return;
-    const next=keepSpans.find(s=>media.currentTime<s.sourceEnd);
+    const next=nextKeepSpan(media.currentTime, keepSpans);
     if(!next){media.pause();const end=keepSpans.at(-1)?.sourceEnd??0;if(media.currentTime>end)media.currentTime=end;setTime(end);return;}
     if(media.currentTime<next.sourceStart){media.currentTime=next.sourceStart;setTime(next.sourceStart);}
   }
@@ -203,6 +208,7 @@ export function MediaPlayer({
       setLoop(false); setError("");
       seek(start);
       range.current = { start, end, repeat };
+      setWatchRange(true);
       if (repeat) onRepeat?.(true);
       void play(media);
     },
@@ -231,7 +237,6 @@ export function MediaPlayer({
       await play(videoRef.current);
     }
   }
-  const activeAt = useMemo(() => createPlaybackIndex(captions), [captions]);
   const active = activeAt(overlayTime, selected?.id);
   const entries = active.map(c => captionAppearance(c, speakers.find(s => s.id === c.speakerId),
     t("미배정"), highlightWords ? overlayTime : null));

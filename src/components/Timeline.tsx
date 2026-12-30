@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, Magnet, LocateFixed, ScanLine, AudioLines, ZoomIn, ZoomOut } from "lucide-react";
 import { formatTime, type Project } from "../domain";
 import type { MediaSource } from "../mediaSource";
@@ -18,8 +18,9 @@ import { orderedCaptions, type CaptionEditAction } from "../captionRestructure";
 import { CaptionEditActions } from "./CaptionEditActions";
 import { TIMELINE_SECONDS, TIMELINE_ZOOM_LEVELS } from "../timelineZoom";
 import { useTimelineNavigation } from "./useTimelineNavigation";
+import { TimelinePlayhead } from "./TimelinePlayhead";
 import { TimelineRuler } from "./TimelineRuler";
-import { TimelineWaveform } from "./TimelineWaveform";
+import { TimelineWaveform, type Wave } from "./TimelineWaveform";
 
 const LAYOUT_STORAGE_KEY = "voicesubsep-timeline-layout-v1";
 const DEFAULT_HEIGHT = 180;
@@ -50,6 +51,7 @@ function saveLayout(layout: TimelineLayout) {
 export function Timeline({
   project,
   playing = false,
+  videoRef,
   file,
   update,
   onError,
@@ -68,6 +70,7 @@ export function Timeline({
 }: {
   project: Project;
   playing?: boolean;
+  videoRef?: RefObject<HTMLVideoElement | null>;
   file: MediaSource | null;
   update: (change: (project: Project) => Project) => void;
   onError: (message: string) => void;
@@ -123,6 +126,8 @@ export function Timeline({
   const [media,setMedia] = useState<MediaInfo|null>(null);
   const [audioTrack,setAudioTrack] = useState(0);
   const [waveBusy,setWaveBusy] = useState(false);
+  // Always revalidate on show. Only reuse decoded peaks for the same source.
+  const waveCache=useMemo(()=>new Map<string,Wave>(),[file,media?.id,media?.sha256,media?.bytes,media?.duration,audioTrack]);
   const captionGroups=useMemo(()=>{
     const groups=new Map<string,Project["captions"]>();
     for(const caption of project.captions){const key=caption.speakerId??"";const rows=groups.get(key)??[];rows.push(caption);groups.set(key,rows);}
@@ -356,19 +361,19 @@ export function Timeline({
           >
             <TimelineRuler duration={duration} preview={preview}/>
           </div>
+          {!collapsed && <TimelinePlayhead videoRef={videoRef} playing={playing} time={time} duration={duration}/>}
           {!!project.notes.length && <NoteTimelineLane
             notes={project.notes}
             duration={duration}
-            time={time}
             selected={selectedNote}
             preview={previewNote}
             onContextMenu={(id,anchor)=>openContext({kind:"note",id},anchor)}
           />}
-          {waveform && media && !collapsed && <TimelineWaveform key={media.id+":"+audioTrack} media={media}
-            track={audioTrack} onError={onError} time={time} duration={duration} preview={preview}/>}
+          {waveform && media && !collapsed && <TimelineWaveform cache={waveCache} key={media.id+":"+audioTrack} media={media}
+            track={audioTrack} onError={onError} duration={duration} preview={preview}/>}
           {!!project.cuts?.length&&<div className="timeline-lane cut-lane">
             <div className="lane-label">{t("제외 구간")}</div>
-            <div className="lane-track"><span className="playhead" style={{left:`${time/duration*100}%`}}/>
+            <div className="lane-track">
               {cuts.map(cut=><button key={cut.id} className="cut-block" style={{left:`${cut.start/duration*100}%`,width:`${(cut.end-cut.start)/duration*100}%`}} title={`${formatTime(cut.start)} → ${formatTime(cut.end)}`} aria-label={t("제외 구간 {start}부터 {end}",{start:formatTime(cut.start),end:formatTime(cut.end)})} onClick={()=>preview(cut.start)}>{t("제외")}</button>)}
             </div>
           </div>}

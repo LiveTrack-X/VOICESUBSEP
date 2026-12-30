@@ -140,3 +140,71 @@ def test_bounded_preview_uses_source_time_and_never_caches_pcm(tmp_path):
         assert not list(tmp_path.rglob("waveform-*.json"))
         normal = client.get(f"/api/media/{info['id']}/waveform?audioTrack=0&start=0.75&end=1.25").json()
         assert "pcm16le" not in normal and "peaks" in normal
+
+
+def test_long_viewport_peaks_are_bounded_and_cannot_enable_long_audio_download(tmp_path, monkeypatch):
+    seen = []
+    def capture(_, **params):
+        seen.append(params)
+        return {"values": [0] * 128, "secondsPerPoint": params["duration"] / 128}
+    monkeypatch.setattr(waveform, "extract_peaks", capture)
+    probe = lambda _: {"duration": 28800, "audioTracks": [{"index": 0, "channels": 1, "label": "A"}]}
+    with TestClient(create_app(data_dir=tmp_path, probe=probe), base_url="http://127.0.0.1:8787") as client:
+        info = client.post("/api/media", files={"file": ("test.wav", b"fixture", "audio/wav")}).json()
+        path = f"/api/media/{info['id']}/waveform?audioTrack=0&points=2000&start=14400&end=14700"
+        assert client.get(path + "&viewport=true").status_code == 200
+        for url in (path, path + "&preview=true", path + "&preview=true&viewport=true",
+                    path.replace("14700", "14700.01") + "&viewport=true"):
+            assert client.get(url).status_code == 422
+        assert len(seen) == 1
+        assert seen[0]["start"] == 14400 and seen[0]["duration"] == 300
+
+
+def test_short_audio_timestamp_gaps_match_peaks_preview_and_review_audio(tmp_path):
+    binary = shutil.which("ffmpeg")
+    if not binary:
+        pytest.skip("FFmpeg required")
+    # 40 ms discontinuity, smaller than FFmpeg's default 100 ms correction.
+    from voicesubsep.overlap_recovery import _extract_original
+    source = tmp_path / "join.mkv"
+    subprocess.run([binary, "-v", "error", "-f", "lavfi", "-i",
+                    "sine=frequency=500:sample_rate=8000:duration=2,asetnsamples=n=160:p=0,"
+                    "asetpts='PTS+320*gte(T,1)'", "-c:a", "pcm_s16le", str(source)], check=True)
+    for start in (None, 0.):
+        peaks = waveform.extract_peaks(source, start=start, duration=2.04, audio_track=0, points=204)
+        assert max(peaks["values"][101:103]) < .001
+        assert min(peaks["values"][94:99]) > .09
+        assert min(peaks["values"][105:110]) > .09
+    preview = base64.b64decode(waveform.preview_pcm(source, 0, 2.04, 0))
+    target = tmp_path / "review.wav"
+    _extract_original(source, 0, 0, 32640, target, lambda: False, sample_rate=16000, fast_seek=True)
+    with wave.open(str(target)) as wav:
+        review = wav.readframes(32640)
+    for raw in (preview, review):
+        samples = array.array("h", raw)
+        assert len(samples) == 32640
+        assert max(abs(x) for x in samples[16160:16480]) < 32
+        assert max(samples[16800:17000]) > 3000
+
+
+def test_existing_overview_recomputed_once_for_timestamp_aware_peaks(tmp_path, monkeypatch):
+    from voicesubsep.media_cache import signature
+    from voicesubsep.storage import Storage
+    storage = Storage(tmp_path)
+    storage.initialize()
+    media_id = "a" * 32
+    directory = storage.media_dir(media_id)
+    directory.mkdir()
+    source = directory / "source.mp4"
+    source.write_bytes(b"media")
+    storage.write_json(directory / "metadata.json",
+        {"storedName": source.name, "duration": 42, "audioTracks": [{"index": 1}]})
+    cache = directory / "waveform-1-2000.json"
+    storage.write_json(cache, {"sourceSignature": signature(source), "waveform": {"old": True}})
+    calls = []
+    monkeypatch.setattr(waveform, "extract_peaks", lambda *a, **kw: calls.append(kw) or {"values": [1]})
+    service = waveform.Waveforms(storage)
+    first = service.get(media_id, 1)
+    assert first.get("peaks") == {"values": [1]}
+    assert service.get(media_id, 1) == first
+    assert len(calls) == 1

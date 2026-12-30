@@ -24,7 +24,8 @@ def mocked_recovery(monkeypatch, tmp_path):
     monkeypatch.setattr(recovery, "_runtime", lambda: None)
     monkeypatch.setattr(recovery, "_resolve_local_whisper", lambda name: tmp_path / name)
     monkeypatch.setattr(recovery.shutil, "which", lambda _: "ffmpeg-fixture")
-    def extract(path, track, first, frames, destination, cancelled):
+    def extract(path, track, first, frames, destination, cancelled, *, sample_rate, fast_seek):
+        assert fast_seek and sample_rate == 8000
         write_wav(destination, recovery._read_pcm(path)[first:first + frames])
     monkeypatch.setattr(recovery, "_extract_original", extract)
     monkeypatch.setattr(recovery, "_separate", lambda audio, *_: np.column_stack((audio * 10, audio * 5)))
@@ -283,3 +284,94 @@ def test_delayed_audio_track_keeps_source_silence_before_selected_trim(tmp_path)
     assert len(audio) == 16000
     assert np.max(np.abs(audio[:4000])) == 0
     assert np.max(np.abs(audio[4000:])) > .1
+
+
+def test_reuses_whisper_for_both_streams_and_releases_on_error(monkeypatch, tmp_path):
+    calls = []
+    class Fake:
+        def __init__(self, *a, **kwargs):
+            calls.append(kwargs)
+            self.model = SimpleNamespace(unload_model=lambda: calls.append("unload"))
+    monkeypatch.setattr(recovery, "_whisper_class", lambda: Fake)
+    with pytest.raises(RuntimeError):
+        with recovery._whisper_session(tmp_path) as get_model:
+            assert get_model() is get_model()
+            raise RuntimeError("stop second stream")
+    assert calls == [{"device": "cpu", "compute_type": "int8", "local_files_only": True}, "unload"]
+
+
+def test_late_window_seeks_without_scanning_the_first_four_hours(monkeypatch, tmp_path):
+    commands = []
+    def run(cmd, _):
+        commands.append(cmd)
+        write_wav(Path(cmd[-1]), np.ones(16000) * .1, 8000)
+    monkeypatch.setattr(recovery.shutil, "which", lambda _: "ffmpeg")
+    monkeypatch.setattr(recovery, "_run", run)
+    recovery._extract_original(tmp_path / "in.mkv", 4, 14400 * 8000, 16000, tmp_path / "out.wav", lambda: False, fast_seek=True)
+    cmd = commands[0]
+    assert cmd.index("-ss") < cmd.index("-i")
+    assert float(cmd[cmd.index("-ss")+1]) == 14399
+    assert cmd[cmd.index("-map")+1] == "0:4"
+    assert "-copyts" in cmd and "-start_at_zero" in cmd
+
+
+def test_voice_match_is_optional_failure_does_not_discard_separated_audio(mocked_recovery, monkeypatch):
+    from voicesubsep import voice_embedding as voice
+    source, output = mocked_recovery
+    def failed(*a, **kw):
+        raise RuntimeError("unavailable")
+    monkeypatch.setattr(voice, "match_overlap_streams", failed)
+    result = recover(source, output, references=[
+        {"id": "a", "speakerId": "s1", "start": 4., "end": 7.},
+        {"id": "b", "speakerId": "s2", "start": 8., "end": 11.},
+    ])
+    assert len(result["streams"]) == 2 and all("voiceMatch" not in s for s in result["streams"])
+    assert any("목소리" in w for w in result["warnings"])
+    assert len(list(output.iterdir())) == 3
+
+
+def test_candidate_recommendations_reject_collision_and_ambiguous_scores():
+    from voicesubsep import voice_embedding as voice
+    first, second = np.eye(2)
+    prototypes = {"a": first, "b": second}
+    for vectors, expected in [([second, first], ["b", "a"]), ([first, first], [None, None]),
+                              ([np.array([.78,.69]), second], [None,"b"]), ([first, None], ["a", None])]:
+        rows = voice.rank_overlap_streams(prototypes, vectors, np)
+        assert [r["recommendedSpeakerId"] for r in rows] == expected
+    assert voice.rank_overlap_streams(prototypes, [second,second], np)[0]["reason"] == "collision"
+
+
+def test_moss_odd_sample_and_source_end_are_never_rounded_past_the_window(mocked_recovery):
+    source, output = mocked_recovery
+    end = 3.0001
+    result = recover(source, output, start=1, end=end)
+    assert result["end"] <= end and end - result["end"] < 1/8000
+    end = 32003 / 16000
+    records = [{"start":0,"end":3,"text":"두 사람","words":[{"start":0,"end":3,"text":"두 사람"}]}]
+    cue = recovery._caption_records(records, offset=0, duration=end, index=0, sample_rate=16000)[0]
+    assert cue["end"] == cue["words"][0]["end"] == end
+
+
+def test_float_subtraction_does_not_reject_a_two_second_range(mocked_recovery):
+    source, output = mocked_recovery
+    assert 2.3 - .3 < 2
+    result = recover(source, output, start=.3, end=2.3)
+    assert result["end"] == 2.3
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg required")
+@pytest.mark.parametrize("rate", [8000, 16000])
+def test_fast_preview_preserves_timestamp_gap_and_late_track_alignment(tmp_path, rate):
+    import subprocess
+    source = tmp_path / "gap.mkv"
+    subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","sine=frequency=777:sample_rate=48000:duration=20",
+        "-f","lavfi","-i","sine=frequency=330:sample_rate=48000:duration=18",
+        "-filter_complex","[1:a]asetpts='PTS+(0.8+gte(T,10))/TB'[late]",
+        "-map","0:a","-map","[late]","-c:a","pcm_s16le",str(source)], check=True)
+    dest = tmp_path / "preview.wav"
+    recovery._extract_original(source, 1, 10*rate, 3*rate, dest, lambda: False, sample_rate=rate, fast_seek=True)
+    signal = recovery._read_pcm(dest)
+    assert len(signal) == 3*rate
+    assert np.std(signal[:rate//2]) > .05
+    assert np.all(signal[rate:rate+rate//2] == 0)
+    assert np.std(signal[-rate:]) > .05

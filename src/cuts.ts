@@ -66,32 +66,41 @@ export function buildKeepSpans(cuts: readonly CutRange[], duration: number): Kee
   return result;
 }
 
+/** Keep spans are sorted and disjoint in both clocks. Preserve exact playback
+ * boundaries, using integer microseconds only for timestamp conversions. */
+function spanAfter(spans: readonly KeepSpan[], time: number, clock: "sourceEnd" | "outputEnd", rounded: boolean) {
+  let low = 0, high = spans.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    const end = spans[mid][clock];
+    if ((rounded ? tick(end) : end) <= time) low = mid + 1;
+    else high = mid;
+  }
+  return spans[low];
+}
+
+export function nextKeepSpan(time: number, spans: readonly KeepSpan[]): KeepSpan | undefined {
+  return spanAfter(spans, time, "sourceEnd", false);
+}
+
 /** Half-open spans; the final span's end is also accepted as an end timestamp. */
 export function sourceToOutput(time: number, spans: readonly KeepSpan[]): number | null {
   const value = tick(time);
-  for (const [index, span] of spans.entries()) {
+  const span = spanAfter(spans, value, "sourceEnd", true);
+  if (span) {
     const start = tick(span.sourceStart);
-    const end = tick(span.sourceEnd);
-    if (value >= start && (value < end || (index === spans.length - 1 && value === end))) {
-      return seconds(tick(span.outputStart) + value - start);
-    }
+    return value < start ? null : seconds(tick(span.outputStart) + value - start);
   }
-  return null;
+  const last = spans.at(-1);
+  return last && tick(last.sourceEnd) === value ? seconds(tick(last.outputEnd)) : null;
 }
 
 /** Output joins select the source on their right, so playback skips excluded audio. */
 export function outputToSource(time: number, spans: readonly KeepSpan[]): number {
   const value = tick(time);
-  const first = spans[0];
-  const last = spans[spans.length - 1];
-  if (!first || !last) return 0;
-  if (value < tick(first.outputStart)) return first.sourceStart;
-  for (const span of spans) {
-    if (value >= tick(span.outputStart) && value < tick(span.outputEnd)) {
-      return seconds(tick(span.sourceStart) + value - tick(span.outputStart));
-    }
-  }
-  return last.sourceEnd;
+  const span = spanAfter(spans, value, "outputEnd", true);
+  if (!span) return spans.at(-1)?.sourceEnd ?? 0;
+  return seconds(tick(span.sourceStart) + Math.max(0, value - tick(span.outputStart)));
 }
 
 function mapOnSpan(time: number, span: KeepSpan): number {
@@ -182,6 +191,7 @@ export function projectForEditedExport(project: Project): {
   derived.schemaVersion = 1;
   delete derived.cuts;
   if (!cuts.length) return { project: derived, issues: [], omittedNoteIds: [] };
+  delete derived.overlapReview; // These times belong to the original recording.
   derived.duration = spans[spans.length - 1]?.outputEnd ?? 0;
   const issues: CutExportIssue[] = [];
   const omittedNoteIds: string[] = [];

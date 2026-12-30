@@ -12,6 +12,9 @@ import threading
 from .media_cache import signature
 
 
+PEAKS_VERSION = 2
+
+
 class Waveforms:
     def __init__(self, storage):
         self.storage = storage
@@ -43,15 +46,16 @@ class Waveforms:
             if start is None and end is None:
                 cache = source.parent / f"waveform-{audio_track}-{points}.json"
             else:
+                limit = 300 if viewport else 30  # Timeline peaks only, never PCM.
                 if (start is None or end is None or not 0 <= start < end <= duration
-                        or not 0.001 - 1e-9 <= end - start <= 30 + 1e-9):
-                    raise ValueError("Choose a waveform range within the recording, up to 30 seconds.")
+                        or not 0.001 - 1e-9 <= end - start <= limit + 1e-9):
+                    raise ValueError(f"Choose a waveform range within the recording, up to {limit} seconds.")
                 duration = end - start
             source_signature = signature(source)
             if cache:
                 try:
                     saved = self.storage.read_json(cache)
-                    if saved.get("sourceSignature") == source_signature:
+                    if saved.get("version") == PEAKS_VERSION and saved.get("sourceSignature") == source_signature:
                         return saved["waveform"]
                 except (OSError, ValueError, KeyError):
                     pass
@@ -73,7 +77,7 @@ class Waveforms:
                 if signature(source) != source_signature:
                     raise ValueError("The source changed while preparing its waveform.")
                 if cache:
-                    self.storage.write_json(cache, {"sourceSignature": source_signature, "waveform": value})
+                    self.storage.write_json(cache, {"version": PEAKS_VERSION, "sourceSignature": source_signature, "waveform": value})
             return value
         finally:
             with self._mutex:
@@ -89,7 +93,7 @@ def preview_pcm(source: Path, start: float, duration: float, track: int) -> str:
         raise RuntimeError("FFmpeg is required to preview audio.")
     frames = round(duration * 16000)
     filters = (f"atrim=start={start:.9f}:end={start + duration:.9f},asetpts=PTS-({start:.9f})/TB,"
-               "aresample=16000:async=1:first_pts=0,aformat=channel_layouts=mono,"
+               "aresample=16000:async=1:min_hard_comp=0.002:first_pts=0,aformat=channel_layouts=mono,"
                f"apad=whole_len={frames},atrim=end_sample={frames}")
     try:
         proc = subprocess.run([binary, "-v", "error", "-nostdin", "-threads", "2", "-copyts", "-start_at_zero",
@@ -111,9 +115,12 @@ def extract_peaks(source: Path, *, duration: float, audio_track: int, points: in
     # FFmpeg computes a peak for each time bin. Only at most 4000 metadata
     # records are retained; file-backed pipes keep long recordings bounded.
     samples_per_bin = max(1, math.ceil(duration * 8000 / points))
-    filters = (f"aresample=8000:async=1:first_pts=0,aformat=channel_layouts=mono,"
+    # Honor short joins and gaps at container timestamps. FFmpeg's default
+    # 100 ms correction threshold can move several peaks at word-level zoom.
+    filters = (f"aresample=8000:async=1:min_hard_comp=0.002:first_pts=0,aformat=channel_layouts=mono,"
                f"apad=whole_dur={duration:.9f},atrim=duration={duration:.9f},"
-               f"asetnsamples=n={samples_per_bin}:p=1,astats=metadata=1:reset=1,"
+               f"asetnsamples=n={samples_per_bin}:p=1,"
+               "astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=Peak_level,"
                "ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=-")
     seek = []
     if start is not None:
@@ -122,7 +129,11 @@ def extract_peaks(source: Path, *, duration: float, audio_track: int, points: in
         seek = ["-ss", f"{max(0., start - 1):.9f}"]
         filters = (f"atrim=start={start:.9f}:end={start + duration:.9f},"
                    f"asetpts=PTS-({start:.9f})/TB," + filters)
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    # Background overviews may yield to other work. A bounded foreground
+    # window has a 30 s deadline and should not starve behind model inference.
+    if not seek:
+        flags |= getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         try:
             completed = subprocess.run([binary, "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "2",

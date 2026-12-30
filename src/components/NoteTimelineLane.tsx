@@ -12,11 +12,10 @@ const TAGS: Record<NoteTag, { label: string; color: string }> = {
 };
 
 export function NoteTimelineLane({
-  notes, duration, time, selected, preview, onContextMenu,
+  notes, duration, selected, preview, onContextMenu,
 }: {
   notes: Note[];
   duration: number;
-  time: number;
   selected: string | null;
   preview: (id: string) => void;
   onContextMenu?: (id: string, anchor: TimelineMenuAnchor) => void;
@@ -55,7 +54,6 @@ export function NoteTimelineLane({
     <div className="timeline-lane note-timeline-lane" style={{ height: Math.max(27, rowCount * 24 + 4) }}>
       <div className="lane-label"><MessageSquareText size={12} />{t('편집 메모')}</div>
       <div className="lane-track note-track" ref={track}>
-        <span className="playhead" style={{ left: `${(time / duration) * 100}%` }} />
         {!notes.length && <span className="note-track-empty">{t('메모를 추가하면 이곳에 표시됩니다')}</span>}
         {markers.map(({ note, isRange, row, left, width }) => {
           const tag = TAGS[note.tag];

@@ -9,7 +9,23 @@ const net = require('node:net');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { ReleaseUpdater, RELEASE_FEED, REPOSITORY, newer } = require('../desktop/release-updater.cjs');
-const from = '0.3.8';
+function previousVersion(value = '0.5.0') {
+  assert.ok(['0.5.0', '0.3.8'].includes(value), 'Select a supported published baseline');
+  return value;
+}
+
+function checkMode(version, status) {
+  assert.ok(status.configured, 'The installed updater must be configured');
+  if (previousVersion(version) === '0.3.8') {
+    assert.equal(status.state, 'idle');
+    return 'manual';
+  }
+  // On 0.5.0 the ten-second startup check may finish during the SRT import.
+  assert.equal(status.autoCheck, true);
+  assert.ok(['idle', 'checking', 'available', 'not-available'].includes(status.state), JSON.stringify(status));
+  return 'automatic';
+}
+const from = previousVersion(process.env.UPGRADE_FROM);
 const to = require('../package.json').version;
 const baseline = process.env.BASELINE_ONLY === 'true';
 const sample = '업데이트 후에도 남아 있는 자막';
@@ -141,7 +157,7 @@ async function run() {
   await js("(()=>{const el=document.querySelector('input[accept=\".srt\"]');const data=new DataTransfer();data.items.add(new File([" + JSON.stringify(srt) + "],'test.srt',{type:'application/x-subrip'}));el.files=data.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await until('SRT autosave', async () => await js(project) === sample);
   const initial = await status();
-  assert.ok(initial.configured && initial.state === 'idle', JSON.stringify(initial));
+  const mode = checkMode(from, initial);
   await js("document.querySelector('button[aria-label=\"앱 업데이트\"]').click()");
   const primary = "document.querySelector('[role=dialog] .dialog-actions .primary:enabled')";
   async function waitAction(label) {
@@ -156,21 +172,24 @@ async function run() {
     return until(expected, async () => {
       const s = await status();
       if (s.state === 'error') throw Error('Updater: ' + s.error);
+      if (expected === 'available' && s.state === 'not-available') {
+        throw Error('The published update feed does not offer ' + to + ' for ' + from);
+      }
       if (s.state === 'downloading' && Math.floor(s.progress / 10) > last) {
         last = Math.floor(s.progress / 10);
         console.log('Download progress', Math.floor(s.progress) + '%');
       }
       return s.state === expected && s;
-    }, 1200, 1500);
+    }, expected === 'available' ? 120 : 1200, 1500);
   }
-  log('Imported and autosaved a Korean SRT. The previous app has manual checking enabled.');
+  log('Imported and autosaved a Korean SRT on ' + from + '. Update checks are ' + mode + '.');
   if (baseline) {
     await js('setTimeout(()=>window.close(),100); true');
     socket.close();
     await until('baseline shutdown', () => child.exitCode !== null);
     return;
   }
-  await click('업데이트 확인');
+  if (mode === 'manual') await click('업데이트 확인');
   const offer = await state('available');
   assert.equal(offer.availableVersion, to);
   log('The public ' + from + ' app offered ' + to + '.');
@@ -217,4 +236,5 @@ async function run() {
   reopened.socket.close();
   await until('final shutdown', () => reopened.child.exitCode !== null);
 }
-run().catch(error => { console.error(error); process.exit(1); });
+module.exports = { previousVersion, checkMode };
+if (require.main === module) run().catch(error => { console.error(error); process.exit(1); });

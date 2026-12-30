@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useMediaClock } from "../useMediaClock";
 import { AudioLines } from "lucide-react";
 import { ApiError, request, uploadMedia, type MediaInfo } from "../api";
 import { formatTime, type Caption } from "../domain";
@@ -13,6 +14,8 @@ type Props = {
   first: number;
   last: number;
   time: number;
+  videoRef?: RefObject<HTMLVideoElement|null>;
+  playing?: boolean;
   file: MediaSource | null;
   onRetime: (index: number, start: number, end: number) => void;
   onSeek: (time: number) => void;
@@ -94,7 +97,13 @@ function useWordWave(file: MediaSource | null, start: number, end: number) {
   };
 }
 
-export function WordWaveform({ caption, first, last, time, file, onRetime, onSeek }: Props) {
+function WavePlayhead({videoRef,playing,time,from,to}:Pick<Props,"videoRef"|"playing"|"time"> & {from:number;to:number}) {
+  const outside = (t:number)=>t<from || t>to;
+  const now = useMediaClock(videoRef, time, !!playing, (a,b)=>outside(a) && outside(b));
+  return outside(now) ? null : <span className="word-wave-now" style={{left:((now-from)*100/(to-from))+"%"}}/>;
+}
+
+export function WordWaveform({ caption, first, last, time, file, onRetime, onSeek, videoRef, playing }: Props) {
   const { t } = useI18n();
   const words = useMemo(() => alignedWords(caption), [caption]);
   const left = words?.[first];
@@ -177,7 +186,7 @@ export function WordWaveform({ caption, first, last, time, file, onRetime, onSee
         {wave.path && <svg viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true"><path d={wave.path}/></svg>}
       </button>
       <span className="word-wave-region" style={{ left: percent(start), width: `${(end - start) * 100 / duration}%` }} />
-      {time >= from && time <= to && <span className="word-wave-now" style={{ left: percent(time) }} />}
+      <WavePlayhead videoRef={videoRef} playing={playing} time={time} from={from} to={to}/>
       {first === last && <>{handle("start")}{handle("end")}</>}
     </div>
     <div className="word-wave-footer">

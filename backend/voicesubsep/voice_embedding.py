@@ -72,12 +72,12 @@ def _id(value: object) -> str:
     return value
 
 
-def _validate(audio_track: int, references: list[dict], targets: list[dict]) -> tuple[list[dict], list[dict]]:
+def _validate(audio_track: int, references: list[dict], targets: list[dict], *, separated: bool = False) -> tuple[list[dict], list[dict]]:
     if type(audio_track) is not int or not 0 <= audio_track <= 4096:
         raise ValueError("Invalid audio track.")
     if not isinstance(references, list) or not 2 <= len(references) <= MAX_REFERENCES:
         raise ValueError("Select 2 to 16 confirmed voice references.")
-    if not isinstance(targets, list) or not 1 <= len(targets) <= MAX_TARGETS:
+    if not isinstance(targets, list) or not (0 if separated else 1) <= len(targets) <= MAX_TARGETS:
         raise ValueError("Select 1 to 50 target captions.")
     cleaned = []
     for items, reference in ((references, True), (targets, False)):
@@ -175,6 +175,74 @@ def _unit(embedding, np):
     return vector / norm
 
 
+def validate_overlap_references(audio_track, references, start, end):
+    refs, _ = _validate(audio_track, references, [], separated=True)
+    if any(min(end, r["end"]) > max(start, r["start"]) for r in refs):
+        raise ValueError("겹침 구간과 겹치지 않는 기준 목소리를 선택하세요.")
+    return refs
+
+
+def _rank_voice(prototypes, vector, np):
+    if vector is None:
+        return {"recommendedSpeakerId": None, "reason": "insufficient_speech", "scores": []}
+    scores = sorted(({"speakerId": speaker, "similarity": float(np.clip(np.dot(vector, prototype), -1., 1.))}
+                     for speaker, prototype in prototypes.items()), key=lambda item: (-item["similarity"], item["speakerId"]))
+    best, runner = scores[:2]
+    reason = "low_similarity" if best["similarity"] < SIMILARITY_THRESHOLD else (
+        "ambiguous" if best["similarity"] - runner["similarity"] < MARGIN_THRESHOLD else "candidate")
+    return {"recommendedSpeakerId": best["speakerId"] if reason == "candidate" else None,
+            "reason": reason, "scores": scores}
+
+
+def rank_overlap_streams(prototypes, vectors, np):
+    rows = [_rank_voice(prototypes, vector, np) for vector in vectors]
+    # Correlated leakage into both outputs can point at the same reference.
+    # Never infer a second identity by elimination.
+    if rows[0]["recommendedSpeakerId"] and rows[0]["recommendedSpeakerId"] == rows[1]["recommendedSpeakerId"]:
+        for row in rows:
+            row.update(recommendedSpeakerId=None, reason="collision")
+    return rows
+
+
+def match_overlap_streams(source, *, audio_track, references, start, end, streams, cancelled):
+    """Compare transient 16 kHz stems against confirmed, disjoint reference clips.
+
+    Never decode the entire project, enroll a separated voice, return a vector
+    or download a missing model. A suggestion does not change any caption.
+    """
+    from .overlap_recovery import _extract_original, _read_pcm
+    refs = validate_overlap_references(audio_track, references, start, end)
+    runtime = _runtime()
+    np = runtime.np
+    session = _load_session(runtime, cache.verified_model_path(cancelled=cancelled))
+    grouped = {}
+    with tempfile.TemporaryDirectory(prefix="voicesubsep-overlap-voice-") as temporary:
+        path = Path(temporary) / "reference.wav"
+        for ref in refs:
+            cache._checkpoint(cancelled)
+            first = round(ref["start"] * SAMPLE_RATE)
+            frames = round(ref["end"] * SAMPLE_RATE) - first
+            _extract_original(source, audio_track, first, frames, path, cancelled, sample_rate=SAMPLE_RATE, fast_seek=True)
+            samples = _read_pcm(path)
+            if _quality(samples, runtime, reference=True):
+                continue
+            vector = _unit(_embedding(samples, runtime, session), np)
+            grouped.setdefault(ref["speakerId"], []).append(vector)
+    if len(grouped) < 2:
+        raise ValueError("비교에 적합한 기준 목소리가 부족합니다.")
+    prototypes = {speaker: _unit(np.mean(v, axis=0), np) for speaker, v in grouped.items()}
+    vectors = []
+    for path in streams:
+        cache._checkpoint(cancelled)
+        samples = _read_pcm(path)
+        if len(samples) < MIN_TARGET_SECONDS * SAMPLE_RATE or _quality(samples, runtime, reference=False):
+            vectors.append(None)
+        else:
+            vectors.append(_unit(_embedding(samples, runtime, session), np))
+    cache._checkpoint(cancelled)
+    return rank_overlap_streams(prototypes, vectors, np)
+
+
 def match_voices(media_path: Path, *, audio_track: int, references: list[dict], targets: list[dict],
                  progress: Callable[[str, float], None], cancelled: Callable[[], bool]) -> dict:
     cache._checkpoint(cancelled)
@@ -232,14 +300,7 @@ def match_voices(media_path: Path, *, audio_track: int, references: list[dict], 
                             row["reason"] = reason
                         else:
                             vector = _unit(_embedding(samples, runtime, session), np)
-                            scores = sorted(({"speakerId": speaker, "similarity": float(np.clip(np.dot(vector, prototype), -1., 1.))}
-                                             for speaker, prototype in prototypes.items()), key=lambda item: (-item["similarity"], item["speakerId"]))
-                            row["scores"] = scores
-                            best, runner = scores[:2]
-                            row["reason"] = "low_similarity" if best["similarity"] < SIMILARITY_THRESHOLD else (
-                                "ambiguous" if best["similarity"] - runner["similarity"] < MARGIN_THRESHOLD else "candidate")
-                            if row["reason"] == "candidate":
-                                row["recommendedSpeakerId"] = best["speakerId"]
+                            row.update(_rank_voice(prototypes, vector, np))
                 candidates.append(row)
                 progress("미배정 음성 후보 비교", .15 + .8 * (len(refs) + index + 1) / total)
     cache._checkpoint(cancelled)

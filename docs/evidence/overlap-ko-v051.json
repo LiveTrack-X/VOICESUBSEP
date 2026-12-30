@@ -1,0 +1,939 @@
+{
+  "schema": 1,
+  "version": "0.5.1",
+  "baseline": "0.5.0",
+  "input": {
+    "repo": "Nexdata-kr/214-Hours-Korean-Full-Duplex-Multi-Channel-Speech-Dataset",
+    "revision": "6622f8b639a8890f47740d77be3e9ab75d51fd4d",
+    "sampleRate": 24000,
+    "micPair": "O1_phone + O2_phone, synchronous arithmetic mean"
+  },
+  "runtime": {
+    "torch": "2.11.0+cu128",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.8.2",
+    "speechbrain": "1.1.2",
+    "onnxruntime": "1.30.0",
+    "transformers": "5.18.0.dev0"
+  },
+  "models": {
+    "sepformer": "3a2826343a10e2d2e8a75f79aeab5ff3a2473531",
+    "mossformer2": "407cb030cd66340918ebb6c8cc63b18f8592cdbe",
+    "voiceEmbedding": "f0c48c298fd835726c27956a5d617bad7115627e",
+    "whisperSmall": "536b0662742c02347bc0e980a01041f333bce120",
+    "clearvoice": "0.1.2"
+  },
+  "conditions": {
+    "device": "cpu",
+    "whisper": "small/int8/ko/beam 5",
+    "timingControlled": false,
+    "vadInPairedTranscripts": false,
+    "permutation": "minimum two-speaker character errors per window",
+    "mixtureBaseline": "one transcript plus one empty channel; no speaker diarization",
+    "separationOnlyWarmup": 1
+  },
+  "paired": {
+    "threads": 2,
+    "overall": {
+      "windows": 72,
+      "characters": 2245,
+      "seconds": 404.633,
+      "annotatedOverlapSeconds": 62.894,
+      "jointActivitySeconds": 29.06,
+      "mixed": {
+        "errors": 854,
+        "cpCerPercent": 38.04
+      },
+      "separateMics": {
+        "errors": 311,
+        "cerPercent": 13.85
+      },
+      "sepformer": {
+        "errors": 1302,
+        "cpCerPercent": 58.0,
+        "audioAssignedCerPercent": 58.31,
+        "medianSiSdrGainDb": 6.554,
+        "negativeSiSdrGain": 9,
+        "bothNonempty": 68,
+        "identicalStreamsText": 0,
+        "medianSeparationSeconds": 7.844,
+        "worseThanMixText": 47
+      },
+      "mossformer2": {
+        "errors": 366,
+        "cpCerPercent": 16.3,
+        "audioAssignedCerPercent": 16.3,
+        "medianSiSdrGainDb": 25.602,
+        "negativeSiSdrGain": 1,
+        "bothNonempty": 68,
+        "identicalStreamsText": 0,
+        "medianSeparationSeconds": 47.352,
+        "worseThanMixText": 12
+      },
+      "mossWinsTiesLosses": [
+        59,
+        8,
+        5
+      ]
+    },
+    "byConversation": {
+      "00002_003": {
+        "windows": 17,
+        "characters": 468,
+        "seconds": 85.042,
+        "annotatedOverlapSeconds": 18.469,
+        "jointActivitySeconds": 10.76,
+        "mixed": {
+          "errors": 181,
+          "cpCerPercent": 38.68
+        },
+        "separateMics": {
+          "errors": 42,
+          "cerPercent": 8.97
+        },
+        "sepformer": {
+          "errors": 258,
+          "cpCerPercent": 55.13,
+          "audioAssignedCerPercent": 55.34,
+          "medianSiSdrGainDb": 6.343,
+          "negativeSiSdrGain": 3,
+          "bothNonempty": 17,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 9.047,
+          "worseThanMixText": 11
+        },
+        "mossformer2": {
+          "errors": 54,
+          "cpCerPercent": 11.54,
+          "audioAssignedCerPercent": 11.54,
+          "medianSiSdrGainDb": 21.712,
+          "negativeSiSdrGain": 1,
+          "bothNonempty": 15,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 46.187,
+          "worseThanMixText": 2
+        },
+        "mossWinsTiesLosses": [
+          14,
+          2,
+          1
+        ]
+      },
+      "00005_002": {
+        "windows": 32,
+        "characters": 1044,
+        "seconds": 193.031,
+        "annotatedOverlapSeconds": 29.354,
+        "jointActivitySeconds": 11.52,
+        "mixed": {
+          "errors": 291,
+          "cpCerPercent": 27.87
+        },
+        "separateMics": {
+          "errors": 136,
+          "cerPercent": 13.03
+        },
+        "sepformer": {
+          "errors": 613,
+          "cpCerPercent": 58.72,
+          "audioAssignedCerPercent": 58.72,
+          "medianSiSdrGainDb": 7.575,
+          "negativeSiSdrGain": 2,
+          "bothNonempty": 29,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 8.227,
+          "worseThanMixText": 22
+        },
+        "mossformer2": {
+          "errors": 169,
+          "cpCerPercent": 16.19,
+          "audioAssignedCerPercent": 16.19,
+          "medianSiSdrGainDb": 25.602,
+          "negativeSiSdrGain": 0,
+          "bothNonempty": 31,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 58.938,
+          "worseThanMixText": 8
+        },
+        "mossWinsTiesLosses": [
+          24,
+          5,
+          3
+        ]
+      },
+      "00005_005": {
+        "windows": 23,
+        "characters": 733,
+        "seconds": 126.56,
+        "annotatedOverlapSeconds": 15.071,
+        "jointActivitySeconds": 6.78,
+        "mixed": {
+          "errors": 382,
+          "cpCerPercent": 52.11
+        },
+        "separateMics": {
+          "errors": 133,
+          "cerPercent": 18.14
+        },
+        "sepformer": {
+          "errors": 431,
+          "cpCerPercent": 58.8,
+          "audioAssignedCerPercent": 59.62,
+          "medianSiSdrGainDb": 6.615,
+          "negativeSiSdrGain": 4,
+          "bothNonempty": 22,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 7.156,
+          "worseThanMixText": 14
+        },
+        "mossformer2": {
+          "errors": 143,
+          "cpCerPercent": 19.51,
+          "audioAssignedCerPercent": 19.51,
+          "medianSiSdrGainDb": 28.939,
+          "negativeSiSdrGain": 0,
+          "bothNonempty": 22,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 34.922,
+          "worseThanMixText": 2
+        },
+        "mossWinsTiesLosses": [
+          21,
+          1,
+          1
+        ]
+      }
+    },
+    "byJointActivity": {
+      "below500ms": {
+        "windows": 57,
+        "characters": 1762,
+        "seconds": 319.2,
+        "annotatedOverlapSeconds": 42.3,
+        "jointActivitySeconds": 16.8,
+        "mixed": {
+          "errors": 599,
+          "cpCerPercent": 34.0
+        },
+        "separateMics": {
+          "errors": 251,
+          "cerPercent": 14.25
+        },
+        "sepformer": {
+          "errors": 1118,
+          "cpCerPercent": 63.45,
+          "audioAssignedCerPercent": 63.79,
+          "medianSiSdrGainDb": 6.343,
+          "negativeSiSdrGain": 8,
+          "bothNonempty": 53,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 7.719,
+          "worseThanMixText": 42
+        },
+        "mossformer2": {
+          "errors": 292,
+          "cpCerPercent": 16.57,
+          "audioAssignedCerPercent": 16.57,
+          "medianSiSdrGainDb": 26.232,
+          "negativeSiSdrGain": 0,
+          "bothNonempty": 53,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 46.969,
+          "worseThanMixText": 11
+        },
+        "mossWinsTiesLosses": [
+          48,
+          5,
+          4
+        ]
+      },
+      "atLeast500ms": {
+        "windows": 15,
+        "characters": 483,
+        "seconds": 85.433,
+        "annotatedOverlapSeconds": 20.594,
+        "jointActivitySeconds": 12.26,
+        "mixed": {
+          "errors": 255,
+          "cpCerPercent": 52.8
+        },
+        "separateMics": {
+          "errors": 60,
+          "cerPercent": 12.42
+        },
+        "sepformer": {
+          "errors": 184,
+          "cpCerPercent": 38.1,
+          "audioAssignedCerPercent": 38.3,
+          "medianSiSdrGainDb": 8.5,
+          "negativeSiSdrGain": 1,
+          "bothNonempty": 15,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 8.219,
+          "worseThanMixText": 5
+        },
+        "mossformer2": {
+          "errors": 74,
+          "cpCerPercent": 15.32,
+          "audioAssignedCerPercent": 15.32,
+          "medianSiSdrGainDb": 22.535,
+          "negativeSiSdrGain": 1,
+          "bothNonempty": 15,
+          "identicalStreamsText": 0,
+          "medianSeparationSeconds": 51.25,
+          "worseThanMixText": 1
+        },
+        "mossWinsTiesLosses": [
+          11,
+          3,
+          1
+        ]
+      }
+    }
+  },
+  "fullConversationDetection": {
+    "model": "nvidia/Nemotron-3-Diarization",
+    "revision": "f667ed73aee57d40cc39428eb768b4fd87a0a29e",
+    "threads": 2,
+    "conversations": {
+      "00002_003": {
+        "sourceSeconds": 1244.8,
+        "detectedSpeakers": 2,
+        "queue": 25,
+        "shorterThan250ms": 5,
+        "twoSpeakers": 25
+      },
+      "00005_002": {
+        "sourceSeconds": 1262.25,
+        "detectedSpeakers": 2,
+        "queue": 81,
+        "shorterThan250ms": 36,
+        "twoSpeakers": 81
+      },
+      "00005_005": {
+        "sourceSeconds": 706.37,
+        "detectedSpeakers": 2,
+        "queue": 77,
+        "shorterThan250ms": 43,
+        "twoSpeakers": 77
+      }
+    },
+    "totals": {
+      "windows": 72,
+      "overlapSeconds": 62.8944,
+      "detectedSec": 36.463,
+      "reviewableSec": 60.9069,
+      "detectedAt100ms": 69,
+      "withContextAt100ms": 70,
+      "queue": 183,
+      "shorterThan250ms": 84,
+      "twoSpeakers": 183,
+      "sourceSeconds": 3213.42
+    },
+    "coverageByConversation": {
+      "00002_003": {
+        "windows": 17,
+        "overlapSeconds": 18.4693,
+        "detectedSec": 13.317,
+        "reviewableSec": 17.8665,
+        "detectedAt100ms": 16,
+        "withContextAt100ms": 16
+      },
+      "00005_002": {
+        "windows": 32,
+        "overlapSeconds": 29.3538,
+        "detectedSec": 13.9404,
+        "reviewableSec": 28.6863,
+        "detectedAt100ms": 30,
+        "withContextAt100ms": 31
+      },
+      "00005_005": {
+        "windows": 23,
+        "overlapSeconds": 15.0713,
+        "detectedSec": 9.2056,
+        "reviewableSec": 14.3541,
+        "detectedAt100ms": 23,
+        "withContextAt100ms": 23
+      }
+    }
+  },
+  "voiceMatching": {
+    "subsetCaseNumbers": [
+      7,
+      8,
+      9,
+      16,
+      29,
+      34,
+      40,
+      49,
+      51,
+      52,
+      61,
+      72
+    ],
+    "reference": {
+      "streams": 24,
+      "scored": 10,
+      "firstChoiceMatched": 9,
+      "recommended": 5,
+      "recommendationMatched": 5,
+      "reasons": {
+        "insufficient_speech": 14,
+        "low_similarity": 5,
+        "candidate": 5
+      }
+    },
+    "sepformer": {
+      "streams": 24,
+      "scored": 15,
+      "firstChoiceMatched": 13,
+      "recommended": 0,
+      "recommendationMatched": 0,
+      "reasons": {
+        "insufficient_speech": 9,
+        "low_similarity": 15
+      }
+    },
+    "mossformer2": {
+      "streams": 24,
+      "scored": 9,
+      "firstChoiceMatched": 9,
+      "recommended": 6,
+      "recommendationMatched": 6,
+      "reasons": {
+        "insufficient_speech": 15,
+        "candidate": 6,
+        "low_similarity": 3
+      }
+    }
+  },
+  "appPipelineFirst180s": {
+    "sepformer": {
+      "windows": 6,
+      "outputs": 12,
+      "voiceReasons": {
+        "low_similarity": 10,
+        "insufficient_speech": 2
+      },
+      "timingSuggestions": 0,
+      "timingSuggestionsMatched": 0,
+      "sequentialCandidateLabels": {
+        "new": 5,
+        "similar": 7,
+        "uncertain": 1
+      },
+      "selectedCountsPerWindow": [
+        2,
+        1,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "mossformer2": {
+      "windows": 6,
+      "outputs": 12,
+      "voiceReasons": {
+        "low_similarity": 6,
+        "insufficient_speech": 6
+      },
+      "timingSuggestions": 2,
+      "timingSuggestionsMatched": 2,
+      "sequentialCandidateLabels": {
+        "similar": 4,
+        "new": 4,
+        "existing": 2,
+        "uncertain": 1,
+        "context": 1
+      },
+      "selectedCountsPerWindow": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        2
+      ]
+    }
+  },
+  "preservation": {
+    "identicalRecognition": {
+      "bytes": 5384,
+      "hash": "c486203c0a35a735f4ed0c11fb4e45e0a0443f5adf2012fec816142419c16350",
+      "cues": 74,
+      "words": 254,
+      "speakers": 2,
+      "windows": 6,
+      "unassigned": 1,
+      "detectedDurationsMs": [
+        650,
+        790,
+        830,
+        130,
+        1270,
+        620
+      ]
+    },
+    "independentRunsWithSeed501": {
+      "bytes": 5476,
+      "hash": "a72fdb6b39d45f1d9f097e579ea6cd7b46db3e4e221333da891e050af2765c7b",
+      "cues": 76,
+      "words": 255,
+      "speakers": 2,
+      "windows": 6,
+      "unassigned": 2,
+      "detectedDurationsMs": [
+        650,
+        790,
+        830,
+        130,
+        1270,
+        620
+      ],
+      "sameCaptionsAndWords": true,
+      "sameSrt": true,
+      "nonZeroTemperatureSegments": [
+        [
+          0.0,
+          10.98,
+          0.2
+        ],
+        [
+          94.38,
+          94.9,
+          1.0
+        ]
+      ]
+    },
+    "unseeded": {
+      "v050": {
+        "captions": 76,
+        "words": 255
+      },
+      "v051": {
+        "captions": 74,
+        "words": 254
+      },
+      "sameTrailingTextAndTimes": 72
+    }
+  },
+  "bundledOffline": {
+    "version": "0.5.1",
+    "ready": {
+      "overlap": true,
+      "voice": true,
+      "mossformer2": true
+    },
+    "mossformer2": {
+      "model": "alibabasglab/MossFormer2_SS_16K",
+      "revision": "407cb030cd66340918ebb6c8cc63b18f8592cdbe",
+      "hertz": 16000,
+      "seconds": 68.9,
+      "clock": [
+        69.68,
+        72.51
+      ],
+      "edgeStreams": [
+        1,
+        0
+      ],
+      "captions": [
+        1,
+        1
+      ],
+      "voice": [
+        "low_similarity",
+        "low_similarity"
+      ]
+    },
+    "revoke": true,
+    "sepformer": {
+      "model": "speechbrain/sepformer-wsj02mix",
+      "revision": "3a2826343a10e2d2e8a75f79aeab5ff3a2473531",
+      "hertz": 8000,
+      "seconds": 58.9,
+      "clock": [
+        69.68,
+        72.51
+      ],
+      "edgeStreams": null,
+      "captions": [
+        2,
+        1
+      ],
+      "voice": [
+        "low_similarity",
+        "low_similarity"
+      ]
+    },
+    "cancelled": true,
+    "unchanged": true,
+    "stop": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    }
+  },
+  "electron": {
+    "version": "0.5.1",
+    "review": {
+      "originalDuration": 1.53,
+      "durations": [
+        2.83,
+        2.83,
+        2.83
+      ],
+      "keyboard": [
+        "0",
+        "1",
+        "2"
+      ],
+      "proposals": 0,
+      "issues": 2,
+      "status": "added",
+      "additions": [
+        {
+          "speaker": "speaker-2",
+          "reviewed": false
+        }
+      ],
+      "priorIntact": true,
+      "undo": true,
+      "srtEqual": true,
+      "srtHash": "c486203c0a35a735f4ed0c11fb4e45e0a0443f5adf2012fec816142419c16350",
+      "inputEqual": true
+    },
+    "reclaimed": true,
+    "stop": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    }
+  },
+  "electronWithPreparation": {
+    "version": "0.5.1",
+    "review": {
+      "originalDuration": 1.53,
+      "durations": [
+        2.83,
+        2.83,
+        2.83
+      ],
+      "keyboard": [
+        "0",
+        "1",
+        "2"
+      ],
+      "proposals": 0,
+      "issues": 2,
+      "noEarlyChange": true,
+      "pendingShort": true,
+      "readyDelayMs": 155,
+      "posts": [
+        [
+          69.68,
+          72.51
+        ],
+        [
+          160.72,
+          163.99
+        ],
+        [
+          176.12,
+          178.74
+        ]
+      ],
+      "status": "added",
+      "additions": [
+        {
+          "speaker": "speaker-2",
+          "reviewed": false
+        }
+      ],
+      "priorIntact": true,
+      "undo": true,
+      "srtEqual": true,
+      "srtHash": "c486203c0a35a735f4ed0c11fb4e45e0a0443f5adf2012fec816142419c16350",
+      "inputEqual": true
+    },
+    "reclaimed": true,
+    "stop": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    }
+  },
+  "packagedJobs": {
+    "version": "0.5.1",
+    "ready": {
+      "overlap": true,
+      "voice": true,
+      "mossformer2": true
+    },
+    "jobs": [
+      {
+        "model": "alibabasglab/MossFormer2_SS_16K",
+        "revision": "407cb030cd66340918ebb6c8cc63b18f8592cdbe",
+        "hertz": 16000,
+        "seconds": 25.8,
+        "clock": [
+          69.68,
+          72.51
+        ],
+        "edgeStreams": [
+          1,
+          0
+        ],
+        "captions": [
+          1,
+          1
+        ],
+        "voice": [
+          "low_similarity",
+          "low_similarity"
+        ],
+        "systemCpuPercent": 45.6
+      },
+      {
+        "model": "speechbrain/sepformer-wsj02mix",
+        "revision": "3a2826343a10e2d2e8a75f79aeab5ff3a2473531",
+        "hertz": 8000,
+        "seconds": 22.4,
+        "clock": [
+          69.68,
+          72.51
+        ],
+        "edgeStreams": null,
+        "captions": [
+          2,
+          1
+        ],
+        "voice": [
+          "low_similarity",
+          "low_similarity"
+        ],
+        "systemCpuPercent": 46.0
+      },
+      {
+        "model": "speechbrain/sepformer-wsj02mix",
+        "revision": "3a2826343a10e2d2e8a75f79aeab5ff3a2473531",
+        "hertz": 8000,
+        "seconds": 19.9,
+        "clock": [
+          69.68,
+          72.51
+        ],
+        "edgeStreams": null,
+        "captions": [
+          1,
+          1
+        ],
+        "voice": [
+          "low_similarity",
+          "low_similarity"
+        ],
+        "systemCpuPercent": 53.3
+      },
+      {
+        "model": "alibabasglab/MossFormer2_SS_16K",
+        "revision": "407cb030cd66340918ebb6c8cc63b18f8592cdbe",
+        "hertz": 16000,
+        "seconds": 25.5,
+        "clock": [
+          69.68,
+          72.51
+        ],
+        "edgeStreams": [
+          1,
+          0
+        ],
+        "captions": [
+          1,
+          1
+        ],
+        "voice": [
+          "low_similarity",
+          "low_similarity"
+        ],
+        "systemCpuPercent": 50.9
+      }
+    ],
+    "revoke": true,
+    "unchanged": true,
+    "stop": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    },
+    "processor": "AMD Ryzen 7 5800X",
+    "cpuThreadEnvironment": {
+      "OMP_NUM_THREADS": 4,
+      "MKL_NUM_THREADS": 4,
+      "OPENBLAS_NUM_THREADS": 4
+    },
+    "method": "From submission until observed completion on packaged local API. Includes worker startup, model load, FFmpeg, both Whisper small transcripts, reference comparison and polling. Model files already downloaded. System load varies."
+  },
+  "packagedReview": {
+    "version": "0.5.1",
+    "review": {
+      "originalDuration": 1.53,
+      "durations": [
+        2.83,
+        2.83,
+        2.83
+      ],
+      "keyboard": [
+        "0",
+        "1",
+        "2"
+      ],
+      "proposals": 0,
+      "issues": 2,
+      "noEarlyChange": true,
+      "pendingShort": true,
+      "readyDelayMs": 150,
+      "posts": [
+        [
+          69.68,
+          72.51
+        ],
+        [
+          160.72,
+          163.99
+        ],
+        [
+          176.12,
+          178.74
+        ]
+      ],
+      "status": "added",
+      "additions": [
+        {
+          "speaker": "speaker-2",
+          "reviewed": false
+        }
+      ],
+      "priorIntact": true,
+      "exportFor050": {
+        "captions": 75,
+        "changedInSession": false,
+        "retainedAdditions": true
+      },
+      "undo": true,
+      "srtEqual": true,
+      "srtHash": "c486203c0a35a735f4ed0c11fb4e45e0a0443f5adf2012fec816142419c16350",
+      "inputEqual": true
+    },
+    "reclaimed": true,
+    "stop": {
+      "requested": true,
+      "clean": true,
+      "forced": false,
+      "exitCode": 0,
+      "portClosed": true
+    }
+  },
+  "compatibility": {
+    "oldOpensInNew": true,
+    "srtAndCaptionsUnchanged": true,
+    "legacyWindows": 7,
+    "legacyLabel": true,
+    "legacyTrack": null,
+    "resumeInNew": true,
+    "withQueueOpensInOld": false,
+    "withoutQueueOpensInOld": true,
+    "copyOpensInOld": true,
+    "copySrtUnchanged": true,
+    "uiCopyOpenedInOld": {
+      "captions": 75,
+      "additions": 1,
+      "matchingSrt": true
+    }
+  },
+  "windows": [
+    {"pair":"00002_003","start24k":1078019,"end24k":1163276,"overlapSeconds":2.0529,"jointSeconds":1.04,"characters":34,"sepformer":{"swapped":false,"improvementDb":-0.6783,"seconds":7.297,"errors":21,"audioAssignedErrors":21,"bothNonempty":true,"identical":false},"mixedErrors":10,"referenceErrors":0,"mossformer2":{"swapped":true,"improvementDb":21.5915,"seconds":34.156,"errors":0,"audioAssignedErrors":0,"bothNonempty":true,"identical":false},"detectedSec":1.44,"reviewableSec":2.0529},
+    {"pair":"00002_003","start24k":3829437,"end24k":3934782,"overlapSeconds":1.502,"jointSeconds":0.8,"characters":24,"sepformer":{"swapped":false,"improvementDb":7.3785,"seconds":5.797,"errors":18,"audioAssignedErrors":18,"bothNonempty":true,"identical":false},"mixedErrors":6,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":24.7385,"seconds":46.187,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":1.27,"reviewableSec":1.502},
+    {"pair":"00002_003","start24k":4202745,"end24k":4285038,"overlapSeconds":0.7663,"jointSeconds":0.4,"characters":24,"sepformer":{"swapped":false,"improvementDb":1.2377,"seconds":4.687,"errors":22,"audioAssignedErrors":22,"bothNonempty":true,"identical":false},"mixedErrors":18,"referenceErrors":5,"mossformer2":{"swapped":true,"improvementDb":28.4336,"seconds":43.172,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.62,"reviewableSec":0.7663},
+    {"pair":"00002_003","start24k":5218222,"end24k":5394505,"overlapSeconds":0.6438,"jointSeconds":0.3,"characters":34,"sepformer":{"swapped":false,"improvementDb":9.3754,"seconds":9.985,"errors":20,"audioAssignedErrors":20,"bothNonempty":true,"identical":false},"mixedErrors":1,"referenceErrors":3,"mossformer2":{"swapped":true,"improvementDb":6.817,"seconds":112.578,"errors":1,"audioAssignedErrors":1,"bothNonempty":false,"identical":false},"detectedSec":0.28,"reviewableSec":0.6438},
+    {"pair":"00002_003","start24k":6118976,"end24k":6200287,"overlapSeconds":1.3079,"jointSeconds":0.76,"characters":14,"sepformer":{"swapped":false,"improvementDb":0.9072,"seconds":5.187,"errors":10,"audioAssignedErrors":10,"bothNonempty":true,"identical":false},"mixedErrors":9,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":-1.7539,"seconds":27.812,"errors":10,"audioAssignedErrors":10,"bothNonempty":true,"identical":false},"detectedSec":0.9,"reviewableSec":1.3079},
+    {"pair":"00002_003","start24k":6853775,"end24k":6902717,"overlapSeconds":0.7255,"jointSeconds":0.48,"characters":14,"sepformer":{"swapped":false,"improvementDb":10.4385,"seconds":3.39,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"mixedErrors":7,"referenceErrors":2,"mossformer2":{"swapped":true,"improvementDb":16.7214,"seconds":19.531,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.47,"reviewableSec":0.7255},
+    {"pair":"00002_003","start24k":7923827,"end24k":8049281,"overlapSeconds":1.8699,"jointSeconds":1.56,"characters":27,"sepformer":{"swapped":false,"improvementDb":9.8697,"seconds":10.094,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"mixedErrors":14,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":21.7125,"seconds":40.969,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"detectedSec":1.847,"reviewableSec":1.8699},
+    {"pair":"00002_003","start24k":9716306,"end24k":9913106,"overlapSeconds":0.797,"jointSeconds":0.34,"characters":29,"sepformer":{"swapped":false,"improvementDb":8.429,"seconds":12.109,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"mixedErrors":3,"referenceErrors":1,"mossformer2":{"swapped":true,"improvementDb":21.1271,"seconds":67.859,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"detectedSec":0.54,"reviewableSec":0.797},
+    {"pair":"00002_003","start24k":9935653,"end24k":10079499,"overlapSeconds":1.5838,"jointSeconds":0.9,"characters":29,"sepformer":{"swapped":false,"improvementDb":11.5298,"seconds":10.984,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"mixedErrors":9,"referenceErrors":3,"mossformer2":{"swapped":true,"improvementDb":21.9012,"seconds":51.25,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":1.39,"reviewableSec":1.5838},
+    {"pair":"00002_003","start24k":14959734,"end24k":15059928,"overlapSeconds":0.8481,"jointSeconds":0.3,"characters":23,"sepformer":{"swapped":true,"improvementDb":-0.6697,"seconds":9.203,"errors":23,"audioAssignedErrors":23,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":3,"mossformer2":{"swapped":false,"improvementDb":25.4122,"seconds":33.328,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.32,"reviewableSec":0.8481},
+    {"pair":"00002_003","start24k":17524309,"end24k":17665457,"overlapSeconds":0.6028,"jointSeconds":0.2,"characters":30,"sepformer":{"swapped":false,"improvementDb":6.3432,"seconds":12.266,"errors":19,"audioAssignedErrors":19,"bothNonempty":true,"identical":false},"mixedErrors":6,"referenceErrors":5,"mossformer2":{"swapped":true,"improvementDb":24.5966,"seconds":54.25,"errors":6,"audioAssignedErrors":6,"bothNonempty":false,"identical":false},"detectedSec":0.28,"reviewableSec":0.6028},
+    {"pair":"00002_003","start24k":19006014,"end24k":19068466,"overlapSeconds":1.4295,"jointSeconds":0.98,"characters":19,"sepformer":{"swapped":false,"improvementDb":3.8369,"seconds":3.812,"errors":14,"audioAssignedErrors":15,"bothNonempty":true,"identical":false},"mixedErrors":15,"referenceErrors":0,"mossformer2":{"swapped":true,"improvementDb":20.2652,"seconds":24.015,"errors":0,"audioAssignedErrors":0,"bothNonempty":true,"identical":false},"detectedSec":1.07,"reviewableSec":1.4295},
+    {"pair":"00002_003","start24k":23047301,"end24k":23195070,"overlapSeconds":0.6028,"jointSeconds":0.24,"characters":35,"sepformer":{"swapped":false,"improvementDb":6.4932,"seconds":9.047,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":3,"mossformer2":{"swapped":true,"improvementDb":20.302,"seconds":63.0,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.0,"reviewableSec":0.0},
+    {"pair":"00002_003","start24k":23235370,"end24k":23332867,"overlapSeconds":0.6233,"jointSeconds":0.28,"characters":22,"sepformer":{"swapped":false,"improvementDb":-3.8031,"seconds":5.484,"errors":25,"audioAssignedErrors":25,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":21.8169,"seconds":31.578,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.34,"reviewableSec":0.6233},
+    {"pair":"00002_003","start24k":23693081,"end24k":23886218,"overlapSeconds":0.4803,"jointSeconds":0.24,"characters":33,"sepformer":{"swapped":false,"improvementDb":5.0813,"seconds":11.234,"errors":28,"audioAssignedErrors":28,"bothNonempty":true,"identical":false},"mixedErrors":3,"referenceErrors":2,"mossformer2":{"swapped":true,"improvementDb":25.8237,"seconds":87.609,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.24,"reviewableSec":0.4803},
+    {"pair":"00002_003","start24k":25298516,"end24k":25489111,"overlapSeconds":1.4686,"jointSeconds":1.02,"characters":55,"sepformer":{"swapped":false,"improvementDb":3.6393,"seconds":10.281,"errors":20,"audioAssignedErrors":20,"bothNonempty":true,"identical":false},"mixedErrors":53,"referenceErrors":1,"mossformer2":{"swapped":true,"improvementDb":25.4568,"seconds":100.235,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"detectedSec":1.28,"reviewableSec":1.4686},
+    {"pair":"00002_003","start24k":28177455,"end24k":28240129,"overlapSeconds":1.1648,"jointSeconds":0.92,"characters":22,"sepformer":{"swapped":false,"improvementDb":11.562,"seconds":4.063,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"mixedErrors":15,"referenceErrors":2,"mossformer2":{"swapped":true,"improvementDb":21.1876,"seconds":54.171,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"detectedSec":1.03,"reviewableSec":1.1648},
+    {"pair":"00005_002","start24k":1907357,"end24k":2007765,"overlapSeconds":0.6094,"jointSeconds":0.26,"characters":16,"sepformer":{"swapped":false,"improvementDb":8.7002,"seconds":6.891,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"mixedErrors":1,"referenceErrors":0,"mossformer2":{"swapped":true,"improvementDb":23.1022,"seconds":38.546,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.35,"reviewableSec":0.6094},
+    {"pair":"00005_002","start24k":2201019,"end24k":2309912,"overlapSeconds":0.6094,"jointSeconds":0.36,"characters":24,"sepformer":{"swapped":false,"improvementDb":8.9947,"seconds":7.672,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"mixedErrors":7,"referenceErrors":6,"mossformer2":{"swapped":true,"improvementDb":24.6778,"seconds":43.75,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"detectedSec":0.37,"reviewableSec":0.6094},
+    {"pair":"00005_002","start24k":2627963,"end24k":2768324,"overlapSeconds":0.6965,"jointSeconds":0.36,"characters":39,"sepformer":{"swapped":false,"improvementDb":3.0807,"seconds":10.515,"errors":40,"audioAssignedErrors":40,"bothNonempty":true,"identical":false},"mixedErrors":2,"referenceErrors":1,"mossformer2":{"swapped":true,"improvementDb":25.1375,"seconds":49.657,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"detectedSec":0.38,"reviewableSec":0.6965},
+    {"pair":"00005_002","start24k":2779733,"end24k":3004242,"overlapSeconds":0.6569,"jointSeconds":0.24,"characters":47,"sepformer":{"swapped":false,"improvementDb":5.3702,"seconds":14.266,"errors":7,"audioAssignedErrors":7,"bothNonempty":false,"identical":false},"mixedErrors":9,"referenceErrors":9,"mossformer2":{"swapped":true,"improvementDb":21.3631,"seconds":96.281,"errors":13,"audioAssignedErrors":13,"bothNonempty":true,"identical":false},"detectedSec":0.32,"reviewableSec":0.6569},
+    {"pair":"00005_002","start24k":3175209,"end24k":3345226,"overlapSeconds":0.6411,"jointSeconds":0.28,"characters":40,"sepformer":{"swapped":false,"improvementDb":2.3788,"seconds":11.39,"errors":37,"audioAssignedErrors":37,"bothNonempty":true,"identical":false},"mixedErrors":6,"referenceErrors":5,"mossformer2":{"swapped":true,"improvementDb":18.3222,"seconds":89.438,"errors":13,"audioAssignedErrors":13,"bothNonempty":true,"identical":false},"detectedSec":0.24,"reviewableSec":0.6411},
+    {"pair":"00005_002","start24k":3604243,"end24k":3745807,"overlapSeconds":0.5699,"jointSeconds":0.28,"characters":36,"sepformer":{"swapped":false,"improvementDb":5.7148,"seconds":8.235,"errors":22,"audioAssignedErrors":22,"bothNonempty":true,"identical":false},"mixedErrors":9,"referenceErrors":6,"mossformer2":{"swapped":true,"improvementDb":18.9043,"seconds":74.75,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"detectedSec":0.09,"reviewableSec":0.5699},
+    {"pair":"00005_002","start24k":4213921,"end24k":4344276,"overlapSeconds":2.7728,"jointSeconds":0.3,"characters":28,"sepformer":{"swapped":false,"improvementDb":1.8089,"seconds":8.672,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"mixedErrors":9,"referenceErrors":6,"mossformer2":{"swapped":false,"improvementDb":27.8353,"seconds":67.625,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"detectedSec":0.57,"reviewableSec":2.7728},
+    {"pair":"00005_002","start24k":5050395,"end24k":5219185,"overlapSeconds":0.4353,"jointSeconds":0.28,"characters":41,"sepformer":{"swapped":false,"improvementDb":6.3531,"seconds":9.156,"errors":26,"audioAssignedErrors":26,"bothNonempty":true,"identical":false},"mixedErrors":20,"referenceErrors":1,"mossformer2":{"swapped":true,"improvementDb":28.3221,"seconds":74.828,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"detectedSec":0.3071,"reviewableSec":0.393},
+    {"pair":"00005_002","start24k":5609800,"end24k":5733633,"overlapSeconds":0.6623,"jointSeconds":0.24,"characters":36,"sepformer":{"swapped":false,"improvementDb":5.5464,"seconds":7.359,"errors":45,"audioAssignedErrors":45,"bothNonempty":true,"identical":false},"mixedErrors":3,"referenceErrors":1,"mossformer2":{"swapped":false,"improvementDb":30.7409,"seconds":54.109,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.37,"reviewableSec":0.6623},
+    {"pair":"00005_002","start24k":6808828,"end24k":6886949,"overlapSeconds":1.67,"jointSeconds":0.18,"characters":14,"sepformer":{"swapped":false,"improvementDb":14.3734,"seconds":4.937,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"mixedErrors":5,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":24.1185,"seconds":45.031,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.36,"reviewableSec":1.67},
+    {"pair":"00005_002","start24k":7881535,"end24k":8043234,"overlapSeconds":0.6253,"jointSeconds":0.3,"characters":19,"sepformer":{"swapped":false,"improvementDb":0.3843,"seconds":10.5,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"mixedErrors":3,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":19.0956,"seconds":93.5,"errors":4,"audioAssignedErrors":4,"bothNonempty":false,"identical":false},"detectedSec":0.0,"reviewableSec":0.0},
+    {"pair":"00005_002","start24k":8193180,"end24k":8345702,"overlapSeconds":0.9206,"jointSeconds":0.5,"characters":31,"sepformer":{"swapped":false,"improvementDb":14.7539,"seconds":8.219,"errors":9,"audioAssignedErrors":9,"bothNonempty":true,"identical":false},"mixedErrors":12,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":22.1086,"seconds":71.844,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.59,"reviewableSec":0.9206},
+    {"pair":"00005_002","start24k":8627596,"end24k":8722622,"overlapSeconds":0.8943,"jointSeconds":0.48,"characters":25,"sepformer":{"swapped":false,"improvementDb":8.5731,"seconds":5.5,"errors":5,"audioAssignedErrors":5,"bothNonempty":false,"identical":false},"mixedErrors":8,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":25.7075,"seconds":46.844,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.67,"reviewableSec":0.8943},
+    {"pair":"00005_002","start24k":9033266,"end24k":9180152,"overlapSeconds":1.0604,"jointSeconds":0.38,"characters":41,"sepformer":{"swapped":false,"improvementDb":11.1689,"seconds":7.719,"errors":50,"audioAssignedErrors":50,"bothNonempty":true,"identical":false},"mixedErrors":20,"referenceErrors":15,"mossformer2":{"swapped":true,"improvementDb":28.6141,"seconds":61.547,"errors":18,"audioAssignedErrors":18,"bothNonempty":true,"identical":false},"detectedSec":0.66,"reviewableSec":1.0604},
+    {"pair":"00005_002","start24k":9336109,"end24k":9392765,"overlapSeconds":1.1001,"jointSeconds":0.5,"characters":13,"sepformer":{"swapped":false,"improvementDb":18.1095,"seconds":3.125,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"mixedErrors":10,"referenceErrors":1,"mossformer2":{"swapped":true,"improvementDb":23.6563,"seconds":26.578,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"detectedSec":0.71,"reviewableSec":1.1001},
+    {"pair":"00005_002","start24k":12066069,"end24k":12139441,"overlapSeconds":1.0764,"jointSeconds":0.64,"characters":20,"sepformer":{"swapped":false,"improvementDb":8.8004,"seconds":4.25,"errors":8,"audioAssignedErrors":8,"bothNonempty":true,"identical":false},"mixedErrors":7,"referenceErrors":7,"mossformer2":{"swapped":true,"improvementDb":23.0506,"seconds":39.656,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"detectedSec":0.85,"reviewableSec":1.0764},
+    {"pair":"00005_002","start24k":13081928,"end24k":13288518,"overlapSeconds":1.3273,"jointSeconds":0.92,"characters":47,"sepformer":{"swapped":false,"improvementDb":8.0878,"seconds":10.625,"errors":26,"audioAssignedErrors":26,"bothNonempty":true,"identical":false},"mixedErrors":13,"referenceErrors":6,"mossformer2":{"swapped":false,"improvementDb":22.5348,"seconds":101.296,"errors":8,"audioAssignedErrors":8,"bothNonempty":true,"identical":false},"detectedSec":1.09,"reviewableSec":1.3273},
+    {"pair":"00005_002","start24k":16680087,"end24k":16761437,"overlapSeconds":0.649,"jointSeconds":0.32,"characters":17,"sepformer":{"swapped":true,"improvementDb":1.4861,"seconds":5.688,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"mixedErrors":1,"referenceErrors":0,"mossformer2":{"swapped":false,"improvementDb":27.2384,"seconds":47.735,"errors":0,"audioAssignedErrors":0,"bothNonempty":true,"identical":false},"detectedSec":0.34,"reviewableSec":0.649},
+    {"pair":"00005_002","start24k":17625904,"end24k":17748607,"overlapSeconds":0.6988,"jointSeconds":0.4,"characters":24,"sepformer":{"swapped":false,"improvementDb":6.0464,"seconds":7.063,"errors":23,"audioAssignedErrors":23,"bothNonempty":true,"identical":false},"mixedErrors":3,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":25.9136,"seconds":56.328,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"detectedSec":0.4435,"reviewableSec":0.6988},
+    {"pair":"00005_002","start24k":18631824,"end24k":18763312,"overlapSeconds":0.7443,"jointSeconds":0.42,"characters":38,"sepformer":{"swapped":false,"improvementDb":5.5867,"seconds":9.203,"errors":35,"audioAssignedErrors":35,"bothNonempty":true,"identical":false},"mixedErrors":23,"referenceErrors":6,"mossformer2":{"swapped":true,"improvementDb":27.3493,"seconds":62.25,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"detectedSec":0.5833,"reviewableSec":0.7443},
+    {"pair":"00005_002","start24k":19756835,"end24k":19857107,"overlapSeconds":0.5492,"jointSeconds":0.16,"characters":36,"sepformer":{"swapped":false,"improvementDb":9.2957,"seconds":6.25,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"mixedErrors":15,"referenceErrors":2,"mossformer2":{"swapped":true,"improvementDb":27.7708,"seconds":49.985,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"detectedSec":0.14,"reviewableSec":0.5492},
+    {"pair":"00005_002","start24k":20269943,"end24k":20568344,"overlapSeconds":0.7575,"jointSeconds":0.4,"characters":56,"sepformer":{"swapped":false,"improvementDb":14.3821,"seconds":19.86,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"mixedErrors":47,"referenceErrors":9,"mossformer2":{"swapped":true,"improvementDb":32.3371,"seconds":155.359,"errors":11,"audioAssignedErrors":11,"bothNonempty":true,"identical":false},"detectedSec":0.42,"reviewableSec":0.7575},
+    {"pair":"00005_002","start24k":21169556,"end24k":21349228,"overlapSeconds":1.9949,"jointSeconds":0.6,"characters":32,"sepformer":{"swapped":false,"improvementDb":14.639,"seconds":9.422,"errors":12,"audioAssignedErrors":12,"bothNonempty":true,"identical":false},"mixedErrors":17,"referenceErrors":10,"mossformer2":{"swapped":true,"improvementDb":29.0755,"seconds":83.344,"errors":10,"audioAssignedErrors":10,"bothNonempty":true,"identical":false},"detectedSec":0.62,"reviewableSec":1.9949},
+    {"pair":"00005_002","start24k":21719271,"end24k":21798586,"overlapSeconds":1.0187,"jointSeconds":0.46,"characters":21,"sepformer":{"swapped":false,"improvementDb":9.4513,"seconds":4.438,"errors":8,"audioAssignedErrors":8,"bothNonempty":true,"identical":false},"mixedErrors":5,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":25.7471,"seconds":39.125,"errors":8,"audioAssignedErrors":8,"bothNonempty":true,"identical":false},"detectedSec":0.62,"reviewableSec":1.0188},
+    {"pair":"00005_002","start24k":22090308,"end24k":22314680,"overlapSeconds":1.7073,"jointSeconds":0.4,"characters":44,"sepformer":{"swapped":false,"improvementDb":9.0898,"seconds":11.812,"errors":5,"audioAssignedErrors":5,"bothNonempty":false,"identical":false},"mixedErrors":6,"referenceErrors":6,"mossformer2":{"swapped":true,"improvementDb":25.4959,"seconds":89.282,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"detectedSec":0.5865,"reviewableSec":1.7073},
+    {"pair":"00005_002","start24k":24126256,"end24k":24191131,"overlapSeconds":0.4727,"jointSeconds":0.2,"characters":18,"sepformer":{"swapped":false,"improvementDb":11.9747,"seconds":3.906,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"mixedErrors":2,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":24.8976,"seconds":25.843,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.19,"reviewableSec":0.4727},
+    {"pair":"00005_002","start24k":24652987,"end24k":24930544,"overlapSeconds":0.631,"jointSeconds":0.28,"characters":52,"sepformer":{"swapped":false,"improvementDb":7.0627,"seconds":15.422,"errors":39,"audioAssignedErrors":39,"bothNonempty":true,"identical":false},"mixedErrors":6,"referenceErrors":1,"mossformer2":{"swapped":false,"improvementDb":33.2145,"seconds":103.844,"errors":1,"audioAssignedErrors":1,"bothNonempty":true,"identical":false},"detectedSec":0.36,"reviewableSec":0.631},
+    {"pair":"00005_002","start24k":24948550,"end24k":25107461,"overlapSeconds":1.0289,"jointSeconds":0.22,"characters":28,"sepformer":{"swapped":false,"improvementDb":8.3606,"seconds":9.438,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"mixedErrors":1,"referenceErrors":0,"mossformer2":{"swapped":false,"improvementDb":28.5816,"seconds":53.704,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.3,"reviewableSec":1.0289},
+    {"pair":"00005_002","start24k":26579447,"end24k":26725962,"overlapSeconds":0.8622,"jointSeconds":0.22,"characters":36,"sepformer":{"swapped":true,"improvementDb":-7.4245,"seconds":7.968,"errors":31,"audioAssignedErrors":31,"bothNonempty":true,"identical":false},"mixedErrors":9,"referenceErrors":5,"mossformer2":{"swapped":false,"improvementDb":24.411,"seconds":46.969,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"detectedSec":0.3,"reviewableSec":0.8622},
+    {"pair":"00005_002","start24k":28358227,"end24k":28471430,"overlapSeconds":0.6304,"jointSeconds":0.32,"characters":28,"sepformer":{"swapped":true,"improvementDb":1.483,"seconds":6.406,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":25.9826,"seconds":35.172,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.36,"reviewableSec":0.6304},
+    {"pair":"00005_002","start24k":28853133,"end24k":29049933,"overlapSeconds":0.5189,"jointSeconds":0.18,"characters":50,"sepformer":{"swapped":true,"improvementDb":-2.9516,"seconds":9.766,"errors":51,"audioAssignedErrors":51,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":3,"mossformer2":{"swapped":false,"improvementDb":28.9574,"seconds":82.921,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.29,"reviewableSec":0.5189},
+    {"pair":"00005_002","start24k":29116061,"end24k":29293770,"overlapSeconds":0.762,"jointSeconds":0.44,"characters":47,"sepformer":{"swapped":true,"improvementDb":1.5153,"seconds":9.344,"errors":40,"audioAssignedErrors":40,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":22.0097,"seconds":71.437,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.46,"reviewableSec":0.762},
+    {"pair":"00005_005","start24k":865898,"end24k":923113,"overlapSeconds":0.4517,"jointSeconds":0.24,"characters":20,"sepformer":{"swapped":false,"improvementDb":3.8195,"seconds":3.75,"errors":10,"audioAssignedErrors":10,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":3,"mossformer2":{"swapped":true,"improvementDb":22.7785,"seconds":20.5,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.37,"reviewableSec":0.4517},
+    {"pair":"00005_005","start24k":2282616,"end24k":2529120,"overlapSeconds":0.7485,"jointSeconds":0.52,"characters":61,"sepformer":{"swapped":false,"improvementDb":8.5,"seconds":14.86,"errors":12,"audioAssignedErrors":12,"bothNonempty":true,"identical":false},"mixedErrors":34,"referenceErrors":4,"mossformer2":{"swapped":false,"improvementDb":24.6061,"seconds":77.984,"errors":7,"audioAssignedErrors":7,"bothNonempty":true,"identical":false},"detectedSec":0.6369,"reviewableSec":0.7485},
+    {"pair":"00005_005","start24k":3178643,"end24k":3456779,"overlapSeconds":1.0467,"jointSeconds":0.6,"characters":55,"sepformer":{"swapped":false,"improvementDb":4.6179,"seconds":13.781,"errors":23,"audioAssignedErrors":23,"bothNonempty":true,"identical":false},"mixedErrors":31,"referenceErrors":12,"mossformer2":{"swapped":true,"improvementDb":28.9393,"seconds":74.047,"errors":10,"audioAssignedErrors":10,"bothNonempty":true,"identical":false},"detectedSec":0.83,"reviewableSec":1.0467},
+    {"pair":"00005_005","start24k":3460872,"end24k":3590084,"overlapSeconds":0.4107,"jointSeconds":0.26,"characters":28,"sepformer":{"swapped":true,"improvementDb":4.6068,"seconds":8.375,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"mixedErrors":7,"referenceErrors":6,"mossformer2":{"swapped":false,"improvementDb":29.4715,"seconds":36.109,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"detectedSec":0.35,"reviewableSec":0.4107},
+    {"pair":"00005_005","start24k":3612663,"end24k":3715171,"overlapSeconds":0.503,"jointSeconds":0.28,"characters":28,"sepformer":{"swapped":false,"improvementDb":2.1084,"seconds":7.609,"errors":22,"audioAssignedErrors":22,"bothNonempty":true,"identical":false},"mixedErrors":16,"referenceErrors":4,"mossformer2":{"swapped":false,"improvementDb":32.3329,"seconds":34.953,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.42,"reviewableSec":0.503},
+    {"pair":"00005_005","start24k":4087509,"end24k":4197073,"overlapSeconds":0.3787,"jointSeconds":0.2,"characters":28,"sepformer":{"swapped":true,"improvementDb":-8.8176,"seconds":9.563,"errors":26,"audioAssignedErrors":29,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":27.5503,"seconds":34.922,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.28,"reviewableSec":0.3787},
+    {"pair":"00005_005","start24k":4914322,"end24k":4983847,"overlapSeconds":0.3696,"jointSeconds":0.28,"characters":12,"sepformer":{"swapped":true,"improvementDb":-1.6026,"seconds":5.532,"errors":9,"audioAssignedErrors":12,"bothNonempty":true,"identical":false},"mixedErrors":2,"referenceErrors":3,"mossformer2":{"swapped":true,"improvementDb":21.0821,"seconds":20.547,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.3,"reviewableSec":0.3696},
+    {"pair":"00005_005","start24k":5390307,"end24k":5465216,"overlapSeconds":0.754,"jointSeconds":0.44,"characters":19,"sepformer":{"swapped":false,"improvementDb":15.7436,"seconds":6.422,"errors":12,"audioAssignedErrors":12,"bothNonempty":true,"identical":false},"mixedErrors":10,"referenceErrors":0,"mossformer2":{"swapped":false,"improvementDb":27.3434,"seconds":23.578,"errors":0,"audioAssignedErrors":0,"bothNonempty":true,"identical":false},"detectedSec":0.5565,"reviewableSec":0.754},
+    {"pair":"00005_005","start24k":5984610,"end24k":6163876,"overlapSeconds":1.4591,"jointSeconds":0.2,"characters":40,"sepformer":{"swapped":false,"improvementDb":6.6149,"seconds":10.609,"errors":38,"audioAssignedErrors":38,"bothNonempty":true,"identical":false},"mixedErrors":35,"referenceErrors":11,"mossformer2":{"swapped":false,"improvementDb":28.823,"seconds":48.875,"errors":11,"audioAssignedErrors":11,"bothNonempty":true,"identical":false},"detectedSec":0.16,"reviewableSec":1.4208},
+    {"pair":"00005_005","start24k":6701122,"end24k":6765976,"overlapSeconds":0.545,"jointSeconds":0.22,"characters":19,"sepformer":{"swapped":false,"improvementDb":7.6114,"seconds":3.844,"errors":14,"audioAssignedErrors":14,"bothNonempty":true,"identical":false},"mixedErrors":7,"referenceErrors":4,"mossformer2":{"swapped":false,"improvementDb":30.8998,"seconds":21.328,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.36,"reviewableSec":0.545},
+    {"pair":"00005_005","start24k":6788648,"end24k":6912050,"overlapSeconds":0.6007,"jointSeconds":0.16,"characters":24,"sepformer":{"swapped":true,"improvementDb":2.9504,"seconds":7.156,"errors":7,"audioAssignedErrors":7,"bothNonempty":false,"identical":false},"mixedErrors":7,"referenceErrors":4,"mossformer2":{"swapped":false,"improvementDb":29.5767,"seconds":41.391,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"detectedSec":0.526,"reviewableSec":0.6007},
+    {"pair":"00005_005","start24k":7452412,"end24k":7598775,"overlapSeconds":0.7173,"jointSeconds":0.48,"characters":38,"sepformer":{"swapped":true,"improvementDb":4.4863,"seconds":7.656,"errors":28,"audioAssignedErrors":28,"bothNonempty":true,"identical":false},"mixedErrors":13,"referenceErrors":7,"mossformer2":{"swapped":false,"improvementDb":26.6241,"seconds":44.672,"errors":9,"audioAssignedErrors":9,"bothNonempty":false,"identical":false},"detectedSec":0.57,"reviewableSec":0.7173},
+    {"pair":"00005_005","start24k":8577748,"end24k":8648624,"overlapSeconds":0.4247,"jointSeconds":0.28,"characters":18,"sepformer":{"swapped":false,"improvementDb":9.8856,"seconds":4.578,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"mixedErrors":3,"referenceErrors":3,"mossformer2":{"swapped":false,"improvementDb":31.0516,"seconds":28.328,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.31,"reviewableSec":0.4247},
+    {"pair":"00005_005","start24k":9195156,"end24k":9286694,"overlapSeconds":0.6753,"jointSeconds":0.16,"characters":27,"sepformer":{"swapped":false,"improvementDb":2.6589,"seconds":4.516,"errors":24,"audioAssignedErrors":24,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":20.7351,"seconds":33.703,"errors":5,"audioAssignedErrors":5,"bothNonempty":true,"identical":false},"detectedSec":0.46,"reviewableSec":0.6753},
+    {"pair":"00005_005","start24k":9311770,"end24k":9415925,"overlapSeconds":1.6236,"jointSeconds":0.18,"characters":23,"sepformer":{"swapped":true,"improvementDb":-7.0347,"seconds":5.86,"errors":22,"audioAssignedErrors":22,"bothNonempty":true,"identical":false},"mixedErrors":5,"referenceErrors":3,"mossformer2":{"swapped":false,"improvementDb":29.6927,"seconds":33.0,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.27,"reviewableSec":1.3335},
+    {"pair":"00005_005","start24k":10036516,"end24k":10146624,"overlapSeconds":0.6751,"jointSeconds":0.26,"characters":17,"sepformer":{"swapped":true,"improvementDb":8.7364,"seconds":5.469,"errors":23,"audioAssignedErrors":23,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":2,"mossformer2":{"swapped":false,"improvementDb":29.66,"seconds":32.812,"errors":2,"audioAssignedErrors":2,"bothNonempty":true,"identical":false},"detectedSec":0.42,"reviewableSec":0.6751},
+    {"pair":"00005_005","start24k":10743360,"end24k":11026389,"overlapSeconds":0.4522,"jointSeconds":0.24,"characters":77,"sepformer":{"swapped":false,"improvementDb":11.4281,"seconds":12.547,"errors":15,"audioAssignedErrors":15,"bothNonempty":true,"identical":false},"mixedErrors":59,"referenceErrors":10,"mossformer2":{"swapped":true,"improvementDb":30.9248,"seconds":118.047,"errors":11,"audioAssignedErrors":11,"bothNonempty":true,"identical":false},"detectedSec":0.32,"reviewableSec":0.4522},
+    {"pair":"00005_005","start24k":12043205,"end24k":12120370,"overlapSeconds":0.3753,"jointSeconds":0.24,"characters":13,"sepformer":{"swapped":true,"improvementDb":11.4792,"seconds":4.281,"errors":4,"audioAssignedErrors":4,"bothNonempty":true,"identical":false},"mixedErrors":4,"referenceErrors":3,"mossformer2":{"swapped":false,"improvementDb":29.0265,"seconds":26.969,"errors":3,"audioAssignedErrors":3,"bothNonempty":true,"identical":false},"detectedSec":0.29,"reviewableSec":0.3753},
+    {"pair":"00005_005","start24k":14118635,"end24k":14289007,"overlapSeconds":0.6148,"jointSeconds":0.2,"characters":46,"sepformer":{"swapped":false,"improvementDb":8.3153,"seconds":8.625,"errors":19,"audioAssignedErrors":19,"bothNonempty":true,"identical":false},"mixedErrors":48,"referenceErrors":16,"mossformer2":{"swapped":true,"improvementDb":32.4253,"seconds":50.563,"errors":17,"audioAssignedErrors":17,"bothNonempty":true,"identical":false},"detectedSec":0.226,"reviewableSec":0.226},
+    {"pair":"00005_005","start24k":14306722,"end24k":14423511,"overlapSeconds":0.5367,"jointSeconds":0.3,"characters":30,"sepformer":{"swapped":true,"improvementDb":-5.6041,"seconds":7.125,"errors":40,"audioAssignedErrors":40,"bothNonempty":true,"identical":false},"mixedErrors":20,"referenceErrors":9,"mossformer2":{"swapped":false,"improvementDb":28.4988,"seconds":30.657,"errors":11,"audioAssignedErrors":11,"bothNonempty":true,"identical":false},"detectedSec":0.25,"reviewableSec":0.5367},
+    {"pair":"00005_005","start24k":15061433,"end24k":15133271,"overlapSeconds":0.5378,"jointSeconds":0.34,"characters":25,"sepformer":{"swapped":false,"improvementDb":10.8643,"seconds":4.781,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"mixedErrors":7,"referenceErrors":4,"mossformer2":{"swapped":true,"improvementDb":21.7537,"seconds":18.625,"errors":6,"audioAssignedErrors":6,"bothNonempty":true,"identical":false},"detectedSec":0.46,"reviewableSec":0.5378},
+    {"pair":"00005_005","start24k":16022060,"end24k":16183292,"overlapSeconds":0.5166,"jointSeconds":0.26,"characters":31,"sepformer":{"swapped":false,"improvementDb":10.7985,"seconds":9.922,"errors":10,"audioAssignedErrors":10,"bothNonempty":true,"identical":false},"mixedErrors":12,"referenceErrors":11,"mossformer2":{"swapped":true,"improvementDb":31.396,"seconds":41.75,"errors":12,"audioAssignedErrors":12,"bothNonempty":true,"identical":false},"detectedSec":0.2802,"reviewableSec":0.5166},
+    {"pair":"00005_005","start24k":16709806,"end24k":16908694,"overlapSeconds":0.6542,"jointSeconds":0.44,"characters":54,"sepformer":{"swapped":false,"improvementDb":10.2124,"seconds":13.438,"errors":33,"audioAssignedErrors":33,"bothNonempty":true,"identical":false},"mixedErrors":46,"referenceErrors":8,"mossformer2":{"swapped":true,"improvementDb":26.2318,"seconds":52.047,"errors":9,"audioAssignedErrors":9,"bothNonempty":true,"identical":false},"detectedSec":0.56,"reviewableSec":0.6542}
+  ]
+}

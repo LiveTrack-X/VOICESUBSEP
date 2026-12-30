@@ -20,7 +20,7 @@
 .speech-tools-reference-list li > div { min-width: 0; overflow-wrap: anywhere; }
 .speech-tools-reference-list button { flex: 0 0 auto; font-size: 11px; }
 .speech-tools-preview { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
-.speech-tools audio { display: block; width: 100%; max-width: 100%; min-height: 38px; margin-block: 8px; }
+.speech-tools audio { display: block; width: 100%; max-width: 100%; min-height: 54px; margin-block: 8px; }
 .speech-tools-result { margin-top: 12px; }
 .speech-tools-scores { width: 100%; border-collapse: collapse; font-size: 12px; }
 .speech-tools-scores th, .speech-tools-scores td { text-align: start; padding: 7px; border-bottom: 1px solid var(--border); }
@@ -36,3 +36,50 @@
 .speech-tools-recovered-row p { margin-bottom: 7px; }
 .speech-tools > .dialog-actions { flex: 0 0 auto; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 0; }
 @media (max-width: 700px) { .speech-tools-grid { grid-template-columns: minmax(0, 1fr); } .speech-tools-common > label { width: 100%; } }
+
+.overlap-review-nav, .overlap-nav-row, .overlap-original, .overlap-list {
+  min-width: 0;
+}
+.overlap-review-nav { display: grid; gap: 9px; margin: 4px 0 10px; }
+.overlap-review-nav p { margin: 0; overflow-wrap: anywhere; }
+.overlap-nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 6px; }
+.overlap-review-nav .overlap-nav-row { margin: 0; }
+.overlap-nav-row strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.overlap-nav-row > button, .overlap-original button { font-size: 12px; }
+.overlap-audition { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.overlap-nav-row > .overlap-audition { flex: 1 1 275px; }
+.overlap-audition > audio { min-width: 0; height: 54px; margin: 0; }
+.overlap-audition > .overlap-listen { flex: none; font-variant-numeric: tabular-nums; padding-inline: 8px; }
+.overlap-listen[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.overlap-nav-row small, .overlap-nav-row .muted { flex: 1 1 190px; line-height: 1.5; }
+.overlap-list { display:grid; gap:3px; padding:6px; max-height:232px; overflow:auto; background:var(--surface-alt); border-radius:8px; }
+.overlap-list > button { display:grid; grid-template-columns:1.4fr 1fr auto; text-align:left; font-size:12px; overflow-wrap:anywhere; }
+.overlap-list > button[aria-current="step"] { border-color:var(--accent); background:var(--accent-soft); }
+.overlap-original { display:flex; align-items:center; gap:10px; padding:9px; border-radius:8px; background:var(--surface-alt); font-size:13px; }
+.overlap-original button { flex:none; }
+.overlap-original > div { min-width:0; max-height:80px; overflow:auto; }
+.overlap-settings { padding: 8px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border); }
+.overlap-settings > summary { color:var(--muted); cursor:pointer; overflow-wrap:anywhere; }
+.overlap-tag, .overlap-issue { padding:3px 7px; border-radius:5px; font-size:11px; display:inline-block; }
+.overlap-tag { background:var(--accent-soft); color:var(--accent-text); }
+.overlap-comparison h4 .overlap-tag { margin-left:8px; }
+.overlap-issue { margin-bottom:5px; color:var(--text); background:var(--surface-alt); border:1px solid var(--border); }
+.overlap-comparison .speech-tools-card { gap:6px; padding:10px; }
+.overlap-comparison .speech-tools-recovered-row > div { flex:1; min-width:0; }
+.overlap-comparison .speech-tools-recovered-row label { flex-direction:row; align-items:center; }
+.overlap-comparison .speech-tools-recovered-row select { flex:1; min-width:0; }
+.overlap-footer { flex-wrap:wrap; }
+.quick-overlap-review { color:var(--accent-text); }
+@media(max-width: 560px) {
+  .overlap-list > button { grid-template-columns:1fr auto; }
+  .overlap-list > button span:nth-child(2) { display:none; }
+  .overlap-footer { gap:5px; }
+  .overlap-footer button { font-size:12px; padding-inline:7px; }
+}
+.overlap-model-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-block:8px; }
+.overlap-model-row label { flex-direction:row; align-items:center; }
+.overlap-model-row small { flex:1 1 230px; line-height:1.4; }
+.overlap-speaker-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.overlap-speaker-buttons small { color:var(--muted); }
+.overlap-speaker-buttons button { min-height:28px; padding:4px 8px; font-size:12px; }
+.overlap-speaker-buttons [aria-pressed="true"] { background:var(--accent-soft); color:var(--accent-text); border-color:var(--accent); }

@@ -31,11 +31,39 @@ export function parseVoiceReferences(value: unknown): VoiceReference[] {
   });
 }
 
-function cleanReference(project: Project, caption: Caption): boolean {
-  return !!caption.speakerId && caption.reviewed && !!caption.text.trim() && caption.start >= 0 && caption.end <= project.duration
-    && caption.end - caption.start >= 3 && caption.end - caption.start <= 15
-    && !caption.reasons.some(r => blockedReference.has(r))
-    && !project.captions.some(other => other.id !== caption.id && other.start < caption.end && other.end > caption.start);
+function isolated(project: Project, caption: Caption) {
+  return !project.captions.some(other=>other.id!==caption.id && other.start<caption.end && other.end>caption.start)
+    && !project.overlapReview?.ranges.some(r=>r.start<caption.end && r.end>caption.start);
+}
+
+function voiceLine(project: Project, caption: Caption, reference: boolean) {
+  if (!caption.text.trim() || caption.start<0 || caption.end>project.duration || caption.end-caption.start>15
+    || caption.reasons.some(r=>blockedReference.has(r))) return false;
+  return reference
+    ? !!project.mediaIdentity && !!caption.speakerId && caption.reviewed && caption.end-caption.start>=3
+    : caption.speakerId===null && !caption.reviewed && caption.end-caption.start>=1.5 && !caption.reasons.includes("edited");
+}
+
+function cleanReference(project: Project, caption: Caption) {
+  return voiceLine(project,caption,true) && isolated(project,caption);
+}
+
+/** One sweep over time instead of scanning all captions for each option.
+ * Earlier long intervals and detections with missing text also block enrollment. */
+export function eligibleVoiceLines(project: Project) {
+  const events = [...project.captions, ...(project.overlapReview?.ranges ?? [])].sort((a,b)=>a.start-b.start);
+  let latestEnd=-Infinity;
+  const alone=new Set<string>();
+  for(let i=0;i<events.length;i++) {
+    const row=events[i];
+    if ("id" in row && row.start>=latestEnd && row.end<=(events[i+1]?.start ?? Infinity)) alone.add(row.id);
+    latestEnd=Math.max(latestEnd,row.end);
+  }
+  const speakers=new Set(project.speakers.map(s=>s.id));
+  return {
+    references:project.captions.filter(c=>alone.has(c.id) && voiceLine(project,c,true) && speakers.has(c.speakerId!)),
+    targets:project.captions.filter(c=>alone.has(c.id) && voiceLine(project,c,false)),
+  };
 }
 
 export function voiceReferenceIssue(project: Project, reference: VoiceReference, audioTrack: number): string | null {
@@ -58,10 +86,7 @@ export function enrollVoiceReference(project: Project, captionId: string, audioT
 }
 
 export function voiceTargetIssue(project: Project, caption: Caption): string | null {
-  if (caption.speakerId !== null || caption.reviewed || !caption.text.trim() || caption.end - caption.start < 1.5 || caption.end - caption.start > 15
-    || caption.start < 0 || caption.end > project.duration || caption.reasons.some(r => blockedReference.has(r) || r === "edited")
-    || project.captions.some(other => other.id !== caption.id && other.start < caption.end && other.end > caption.start)) return VOICE_TARGET_REQUIRED;
-  return null;
+  return voiceLine(project,caption,false) && isolated(project,caption) ? null : VOICE_TARGET_REQUIRED;
 }
 
 export function voiceMatchRequest(project: Project, audioTrack: number, captionId: string, confirmedSingleSpeaker: boolean) {
@@ -71,4 +96,17 @@ export function voiceMatchRequest(project: Project, audioTrack: number, captionI
   if (new Set(references.map(r => r.speakerId)).size < 2) throw new Error("비교를 위해 두 인물 이상의 확인한 목소리를 등록하세요.");
   return { references: references.map(({ id, speakerId, start, end }) => ({ id, speakerId, start, end })),
     targets: [{ captionId, start: caption.start, end: caption.end }] };
+}
+
+/** Pick a line for listening only. The user still verifies the voice on the
+ * chosen track and explicitly registers it. Prefer a clean, long example. */
+export function suggestVoiceReference(eligible:Caption[], registered:string[], detected:string[], window:{start:number;end:number}) {
+  const missing=new Set(detected.filter(id=>!registered.includes(id)));
+  const score=(c:Caption)=>Math.min(8,c.end-c.start) - (c.reasons.length ? 2 : 0);
+  let best:Caption|undefined;
+  for(const c of eligible) {
+    if (!c.speakerId || !missing.has(c.speakerId) || (c.end>window.start && c.start<window.end)) continue;
+    if (!best || score(c)>score(best)) best=c;
+  }
+  return best;
 }

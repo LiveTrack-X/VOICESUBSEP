@@ -2,8 +2,13 @@ name: Windows release upgrade
 on:
   workflow_dispatch:
     inputs:
+      previous_version:
+        description: 'Published app to update from'
+        type: choice
+        options: ['0.5.0', '0.3.8']
+        default: '0.5.0'
       baseline_only:
-        description: 'Only verify the signed manifest, install and open 0.3.8'
+        description: 'Only check the chosen baseline, including signed installation and SRT autosave'
         type: boolean
         default: false
 
@@ -24,5 +29,6 @@ jobs:
           node-version: '22'
       - name: Check the previous app and its in-app update
         env:
+          UPGRADE_FROM: ${{ inputs.previous_version }}
           BASELINE_ONLY: ${{ inputs.baseline_only }}
         run: node scripts/windows-upgrade-smoke.cjs

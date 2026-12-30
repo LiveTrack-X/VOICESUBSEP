@@ -1,3 +1,4 @@
+import { parseOverlapQueue, type OverlapQueue } from "./overlapReview";
 import { parseDocuments, type ProjectDocuments } from "./documents";
 import { parseAudioMix, type AudioMixPlan } from "./audioMixer";
 import { parseMediaIdentity, type MediaIdentity } from "./mediaIdentity";
@@ -140,6 +141,7 @@ export type Project = {
   audioMix?: AudioMixPlan;
   vocabulary?: string[];
   voiceReferences?: VoiceReference[];
+  overlapReview?: OverlapQueue;
   updatedAt: string;
 };
 
@@ -392,6 +394,7 @@ export function parseProject(text: string): Project {
     "audioMix",
     "vocabulary",
     "voiceReferences",
+    "overlapReview",
   ]);
   if (root.schemaVersion !== 1 && root.schemaVersion !== 2)
     invalid("schemaVersion", "Only project versions 1 and 2 are supported.");
@@ -587,8 +590,15 @@ export function parseProject(text: string): Project {
   if (root.documents !== undefined) project.documents = parseDocuments(root.documents);
   if (root.audioMix !== undefined) project.audioMix = parseAudioMix(root.audioMix);
   if (root.vocabulary !== undefined) project.vocabulary = parseVocabulary(root.vocabulary);
+  if (root.overlapReview !== undefined) project.overlapReview = parseOverlapQueue(root.overlapReview, duration, speakerIds);
   if (root.voiceReferences !== undefined) project.voiceReferences = parseVoiceReferences(root.voiceReferences);
   return project;
+}
+
+/** Version 0.5.0 rejects unknown keys. Never remove progress from the active project. */
+export function projectFor050(project: Project): Project {
+  const { overlapReview: _review, ...copy } = project;
+  return copy;
 }
 
 /** Every saved project must fit the same byte limit used when reopening it. */

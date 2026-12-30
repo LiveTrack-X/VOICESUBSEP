@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { CAPTION_FOLLOW_PAUSE_MS, CaptionFollowGate, CaptionFollowPosition, captionFollowTop, followEditingTarget, playingCaptionId } from "./captionFollow";
+import { createPlaybackIndex } from "./captionPlayback";
+import { useMemo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { CAPTION_FOLLOW_PAUSE_MS, CaptionFollowGate, CaptionFollowPosition, captionFollowTop, followEditingTarget } from "./captionFollow";
 import type { CaptionVirtualLayout } from "./captionVirtualList";
 
 export function useCaptionFollow({ enabled, playing, suspended, time, captions, layout, listRef, reveal, revealIndex }: {
@@ -17,6 +18,7 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
   const gate = useRef(new CaptionFollowGate(() => scheduleResume.current()));
   const position = useRef(new CaptionFollowPosition());
   const [revision, setRevision] = useState(0);
+  const activeAt = useMemo(() => enabled ? createPlaybackIndex(captions) : null, [captions, enabled]);
   const followed = useRef<string | null>(null);
   const priorReveal = useRef(reveal);
   useEffect(() => {
@@ -79,7 +81,7 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
     if (held || !gate.current.canFollow(enabled, !suspended, followEditingTarget(document.activeElement), Date.now())) {
       position.current.invalidate(); return;
     }
-    const id = playingCaptionId(captions, time, followed.current);
+    const id = time < 0 ? null : activeAt?.(time, followed.current ?? undefined)[0]?.id ?? null;
     followed.current = id;
     const index = id ? layout.indexById.get(id) : undefined;
     const changed = position.current.changed({ id, time, playing, rowTop: index === undefined ? 0 : layout.offsets[index]!, rowHeight: index === undefined ? 0 : layout.height(index), total: layout.total, viewportHeight: list.clientHeight });
@@ -87,7 +89,7 @@ export function useCaptionFollow({ enabled, playing, suspended, time, captions, 
     // Use the virtual list's own viewport updater so an unmounted row appears
     // immediately. Never call preview/seek, selection or filter setters.
     if (index !== undefined) revealIndex(index);
-  }, [held, enabled, playing, suspended, time, captions, layout, listRef, reveal, revealIndex, revision]);
+  }, [held, enabled, playing, suspended, time, activeAt, layout, listRef, reveal, revealIndex, revision]);
   function resume() {
     position.current = new CaptionFollowPosition();
     gate.current = new CaptionFollowGate(() => scheduleResume.current());

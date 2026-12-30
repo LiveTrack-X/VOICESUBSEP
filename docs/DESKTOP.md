@@ -119,11 +119,24 @@ An explicit `VOICESUBSEP_UPDATE_URL` at build time selects the separate legacy g
 
 빌드 때 `VOICESUBSEP_UPDATE_URL`을 지정하면 별도 generic/electron-updater 경로를 선택합니다. 유효한 HTTPS feed·서명/publisher 설정이 따로 필요하며 일반 0.5.0 GitHub 배포에서는 지정하지 않습니다. 실제 게시·업그레이드 수용 결과는 [릴리즈 기록](releases/v0.5.0.md)을 따릅니다.
 
-### 0.3.8 → 0.5.0 Windows upgrade test / 실제 업데이트 검사
+### Windows upgrade test / 실제 업데이트 검사
 
-[Windows release upgrade](../.github/workflows/windows-upgrade.yml) is a manual test on a fresh GitHub-hosted Windows runner. It fetches the published 0.3.8 installer, validates the signed manifest, installs per user, opens the editor and autosaves a test SRT. Select `baseline_only` for this part alone.
+Run [Windows release upgrade](../.github/workflows/windows-upgrade.yml) manually on a fresh GitHub-hosted Windows runner. The default baseline is `0.5.0` with automatic checks enabled. Select `0.3.8` to test manual discovery. Both paths verify the signed manifest, install per user and autosave a test SRT. Use `baseline_only` to stop at that point. Only run the full test while the public feed offers the target version.
 
-공개 후 `baseline_only`를 끄고 실행하면 [검사 스크립트](../scripts/windows-upgrade-smoke.cjs)가 0.3.8 화면에서 확인, 다운로드, 설치를 차례로 선택합니다. 이전 프로세스의 종료와 설치기에서 재시작한 앱의 실행 파일·API 버전을 검사합니다. 이후 다시 열어 처음의 자막과 0.5.0의 자동 확인 기본값을 대조하고 자동으로 최신 상태를 확인할 때까지 기다립니다. 이 검사는 업데이트 목록에서 0.5.0이 제안되는 기간에 사용합니다. 실행 결과는 [릴리즈 기록](releases/v0.5.0.md)에 연결합니다.
+[업데이트 검사](../scripts/windows-upgrade-smoke.cjs)는 공개된 이전 설치본을 사용합니다. `previous_version`의 기본값은 0.5.0입니다. 자동 확인이 완료되면 화면에 제안한 버전을 검사합니다. 0.3.8을 선택하면 수동 확인을 거칩니다. `baseline_only`를 켜면 기존 버전 설치와 시험용 SRT 자동 저장까지만 확인합니다.
+
+새 버전을 **공개한 뒤** 전체 검사를 실행하면 앱에서 다운로드와 설치를 선택하고 재시작한 실행 파일·API 버전, 저장된 자막과 자동 확인 기본값을 확인합니다. 초안은 공개 목록에 나타나지 않습니다. 이전 0.3.8 → 0.5.0 결과는 [0.5.0 기록](releases/v0.5.0.md), 0.5.1의 게시 전 확인 범위는 [0.5.1 기록](releases/v0.5.1.md)을 참고하세요.
+
+### Offline speech tools / 오프라인 음성 도구 확인
+
+Windows에서 `-IncludeSpeechToolsRuntime`을 포함해 빌드하세요. 시험용 WAV 파일과 WeSpeaker, 선택한 분리 모델 및 Whisper 모델을 먼저 준비하세요. [음성 도구 안내](SPEECH-TOOLS.md)를 참고하세요. 기본 경로는 `tmp/speech-tools-smoke`와 `build/backend/voicesubsep-server`입니다. 패키지를 검사할 때는 `--executable`과 `--web-dir`에 해당 패키지의 백엔드 파일과 웹 폴더를 지정하세요.
+
+```powershell
+.venv/Scripts/python.exe scripts/bundled-speech-tools-smoke.py --separator sepformer --whisper-model small --timeout 720 --output tmp/sepformer-smoke.json
+.venv/Scripts/python.exe scripts/bundled-speech-tools-smoke.py --separator mossformer2 --whisper-model small --timeout 720 --output tmp/mossformer2-smoke.json
+```
+
+These local checks exercise the selected model, output sample rate and transcription path on prepared fixtures. See the [Korean overlap comparison](OVERLAP-EVALUATION.md) for the separate real-conversation measurements.
 
 ## UI 브리지
 

@@ -533,27 +533,60 @@ def _compensate_speaker_boundaries(atoms: list[tuple[dict, str | None, list[str]
     return repaired
 
 
-def _overlap_windows(intervals: list[dict]) -> list[tuple[float, float]]:
-    events: dict[float, int] = {}
+def _overlap_review(intervals: list[dict], speaker_ids: dict[str, str], cancelled: Cancelled):
+    """Sweep the unioned per-speaker intervals, independent of ASR coverage.
+
+    Preserve changes of active speakers and divide long spans evenly, leaving
+    room for surrounding audio in a 20 second recovery request. The limit only
+    affects optional review metadata, never the transcript or word times.
+    """
+    events: dict[float, list[tuple[str, bool]]] = {}
     for interval in intervals:
-        events[interval["start"]] = events.get(interval["start"], 0) + 1
-        events[interval["end"]] = events.get(interval["end"], 0) - 1
-    active, previous = 0, None
-    windows: list[tuple[float, float]] = []
-    for at, delta in sorted(events.items()):
-        if previous is not None and active >= 2 and at > previous:
-            if windows and abs(windows[-1][1] - previous) < 1e-9:
-                windows[-1] = (windows[-1][0], at)
+        speaker_id = speaker_ids[interval["speaker"]]
+        events.setdefault(interval["start"], []).append((speaker_id, True))
+        events.setdefault(interval["end"], []).append((speaker_id, False))
+    active: set[str] = set()
+    ranges: list[dict] = []
+    previous, omitted = 0., 0
+    previous_solo = awaiting = None
+    for index, (at, changes) in enumerate(sorted(events.items())):
+        if index % 1024 == 0:
+            _checkpoint(cancelled)
+        # A time-order hint needs two independent solo shoulders. Do not
+        # infer who the second person is from one voice or a change of label.
+        solo = next(iter(active)) if len(active) == 1 and at - previous >= .6 - 1e-9 else None
+        if awaiting is not None:
+            span, before = awaiting
+            if solo and solo != before and solo in span["speakerIds"]:
+                span["edgeSpeakers"] = [before, solo]
+            awaiting = None
+        if len(active) >= 2 and at > previous:
+            parts = math.ceil((at - previous) / 18)
+            keep = min(parts, 5000 - len(ranges))
+            omitted += parts - keep
+            if keep:
+                ids = sorted(active)
+                left = previous
+                for i in range(1, keep + 1):
+                    right = at if i == parts else previous + (at - previous) * i / parts
+                    ranges.append({"start": left, "end": right, "speakerIds": ids})
+                    left = right
+                if (len(active) == 2 and parts == 1 and at - previous >= .5
+                        and previous_solo in active):
+                    awaiting = (ranges[-1], previous_solo)
+        previous_solo = solo
+        for speaker_id, entering in changes:
+            if entering:
+                active.add(speaker_id)
             else:
-                windows.append((previous, at))
-        active += delta
+                active.discard(speaker_id)
         previous = at
-    return windows
+    return ranges, omitted
 
 
 def build_result(records: list[dict], diarization_segments: list[dict] | None, *, duration: float,
                  speaker_count: int, mode: str, speaker_boundary_ms: int = 500,
-                 diarization_provider: str = "nemotron",
+                 diarization_provider: str = "nemotron", audio_track: int = 0,
                  cancelled: Cancelled = lambda: False) -> dict:
     """Pure attribution/segmentation; source times and silent gaps are preserved."""
     _validate_speaker_boundary_ms(speaker_boundary_ms)
@@ -651,12 +684,17 @@ def build_result(records: list[dict], diarization_segments: list[dict] | None, *
         warnings.append("여러 화자가 동시에 활동한 단어는 인물 미지정으로 남겼습니다. 모든 겹친 대사가 복원됐다는 뜻은 아닙니다.")
     # Independently report detected overlap even when Whisper returned no words
     # there. A missing word cannot carry a low-confidence/review flag itself.
-    windows = _overlap_windows(intervals)
+    windows, omitted = _overlap_review(intervals, speaker_ids, cancelled)
     if windows:
-        preview = ", ".join(f"{start:.2f}–{end:.2f}초" for start, end in windows[:8])
+        preview = ", ".join(f"{w['start']:.2f}–{w['end']:.2f}초" for w in windows[:8])
         warnings.append(f"화자 활동 겹침 {len(windows)}구간을 검출했습니다: {preview}" + (" 외" if len(windows) > 8 else "") + ". 자막이 없는 부분도 원본에서 확인하세요.")
+    if omitted:
+        warnings.append(f"겹침 목록에 처음 5,000개를 저장했습니다. 추가 {omitted}개 구간은 원본에서 확인하세요.")
     _checkpoint(cancelled)
-    return {"captions": captions, "speakers": speakers, "duration": duration, "warnings": warnings}
+    result = {"captions": captions, "speakers": speakers, "duration": duration, "warnings": warnings}
+    if windows:
+        result["overlapReview"] = {"audioTrack": audio_track, "ranges": windows}
+    return result
 
 
 def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int,
@@ -833,7 +871,8 @@ def analyze(media_path: Path, *, audio_track: int, mode: str, speaker_count: int
         _checkpoint(cancelled)
         progress("단어·화자 시간 연결 및 검수 표시", 0.96)
         result = build_result(records, diarized, duration=duration, speaker_count=speaker_count, mode=mode,
-                              speaker_boundary_ms=speaker_boundary_ms, diarization_provider=diarization_provider, cancelled=cancelled)
+                              speaker_boundary_ms=speaker_boundary_ms, diarization_provider=diarization_provider,
+                              audio_track=audio_track, cancelled=cancelled)
         if asr_provider == "local" and local_asr_engine == "whisper":
             result["warnings"].extend(silence_warnings)
         if is_local_cohere:

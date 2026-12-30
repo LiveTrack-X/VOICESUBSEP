@@ -1077,11 +1077,17 @@ button.subtle-button {
 .note-marker.is-done { opacity: 0.65; }
 .note-marker.selected { outline: 2px solid var(--accent-text); outline-offset: 1px; }
 .note-card.selected { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+/* Align the marker rail to the ruler, independent of the number of lanes. */
+.timeline-playhead-track {
+  position: absolute;
+  inset: 27px 16px 0 96px;
+  z-index: 2;
+  pointer-events: none;
+}
 .playhead {
   position: absolute;
-  z-index: 2;
-  top: -2px;
-  bottom: -2px;
+  top: 0;
+  bottom: 0;
   width: 1px;
   background: var(--accent-text);
   pointer-events: none;
