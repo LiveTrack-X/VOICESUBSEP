@@ -8,6 +8,22 @@ Run the online installer to fetch and verify the matching application files. Exi
 
 For offline Cohere transcription, prepare the model and its runtime separately. / 오프라인 Cohere 전사는 [모델과 실행환경을 별도로 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비)합니다. 자막을 추출하거나 SRT로 저장하는 데 이 선택 기능은 필요하지 않습니다.
 
+## 0.5.1 배포 후보 / Release candidate
+
+다음은 0.5.1 패키지의 실제 크기입니다. 이 문서 상단의 다운로드는 공개된 0.5.0을 가리킵니다. 초안은 앱 업데이트에 표시되지 않으며, 온라인 설치기는 같은 버전의 파일이 공개된 뒤에 사용할 수 있습니다.
+
+The values below describe the [0.5.1 release candidate](releases/v0.5.1.md). Its online setup requires public access to the matching release assets. Draft releases are hidden from the in-app updater.
+
+| 항목 / Item | 크기 / Bytes |
+| --- | ---: |
+| 온라인 설치 도우미 / Online setup | 166,912 |
+| 오프라인 설치 실행 파일 / Installer EXE | 1,045,701 |
+| 데이터 조각 3개 / Three payload parts | 2,400,673,274 |
+| 앱에서 받는 설치기와 데이터 / In-app installer and payload | 2,401,718,975 |
+| 모델과 사용자 데이터 제외 / Unpacked application files | 5,466,869,406 |
+
+기존 0.5.0 설치본에서 자동 확인을 껐다면 수동 확인을 이용하세요. 0.3.8은 수동으로 확인합니다. 설치 전에 프로젝트 JSON을 저장하고 원본 영상을 따로 보관하세요. 새 겹침 검수 목록이 있는 프로젝트를 0.5.0에서 열려면 **내보내기 → 0.5.0용 사본 저장**을 선택하세요.
+
 ## 0.5.0 다운로드 크기 / Download sizes
 
 | 항목 / Item | 크기 / Bytes |

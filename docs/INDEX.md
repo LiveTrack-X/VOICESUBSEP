@@ -1,6 +1,6 @@
 # Documentation / 문서 안내
 
-**0.5.1 배포 후보** · [변경 기록](releases/v0.5.1.md) · [겹침 검수와 단축키](SPEECH-TOOLS.md#겹침-복원-실험) · [한국어 동시 발화 비교](OVERLAP-EVALUATION.md) · [재생과 타임라인 측정](PLAYBACK-051.md)
+**0.5.1 배포 후보** · [변경 기록](releases/v0.5.1.md) · [설치 파일 검증](evidence/v0.5.1-validation.json) · [겹침 검수와 단축키](SPEECH-TOOLS.md#겹침-복원-실험) · [한국어 동시 발화 비교](OVERLAP-EVALUATION.md) · [재생과 타임라인 측정](PLAYBACK-051.md)
 
 **0.5.0**에서는 [자막 추출부터 이어서 편집까지](UTTERANCE-REVIEW.md#긴-작업을-나누어-진행하기), [원본 연결과 검수](UTTERANCE-REVIEW.md#원본-연결과-검수), [단어 수정과 컷 영상 저장](UTTERANCE-REVIEW.md#단어-수정과-컷-영상-저장), [발화 경계 검수](UTTERANCE-REVIEW.md#첫-음절과-말끝-확인), [업데이트 안내와 자동 확인](USER-GUIDE.md#11-앱-업데이트)을 참고하세요.
 

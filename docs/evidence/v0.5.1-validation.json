@@ -1,0 +1,332 @@
+{
+  "version": "0.5.1",
+  "platform": "Windows x64",
+  "checkedUtc": "2026-12-30T10:14:29.184Z",
+  "appSourceCommit": "3922d0ae58649426ed2c0542c176c893d9a38acc",
+  "scope": "Before publication. Local packages and simulated release metadata. No public-download, Windows installation or in-place upgrade claim.",
+  "tests": {
+    "web": 1149,
+    "desktopAndDevTools": 102,
+    "python": 1302,
+    "totalPassed": 2553,
+    "skipped": 1,
+    "reason": "Windows account cannot create symbolic links.",
+    "additionalInstallerTests": 15,
+    "installerNetwork": "in-memory",
+    "bootstrapUiSmoke": "hidden --smoke",
+    "developmentElectronRestartSmoke": true
+  },
+  "package": {
+    "metadata": {
+      "version": "0.5.1",
+      "main": "desktop/main.cjs",
+      "desktopUpdateProvider": "github-split",
+      "desktopUpdateUrl": "https://api.github.com/repos/LiveTrack-X/VOICESUBSEP/releases"
+    },
+    "asarSha256": "e3f35315f945067f9f39934c6915f2f6231a1ffa060f4cf7f5917caec66ccff5",
+    "archiveEntries": 4682,
+    "backendExeSha256": "5b0fa2aa0e4cff02beff76cbb14aa0f74b4a87d0e11abab651aea8c7fd7c7fd5",
+    "backendFileCount": 4857,
+    "backendInventoryMatches": true,
+    "backendExeMatchesVerified": true,
+    "frozenModulesChecked": 57,
+    "dependencyNoticesChecked": 51,
+    "offlineRuntime": true,
+    "cleanShutdown": true,
+    "updatePublicKeySha256": "5533b4f74cf193c9e98ae8a13de3482a656fed603fd209684c0d751b25ba56f3",
+    "privateNameMatches": 0,
+    "projectDirectoryMatches": 0,
+    "optionalModelWeightMatches": 0,
+    "parity": {
+      "passed": true,
+      "allFileBytesMatch": true,
+      "files": 4957,
+      "bytes": 5466869406,
+      "sortedSha256ListDigest": "922ce88824014ef15cff580073615ae4fbd24123ec4099feff4ace361294ea46",
+      "webFiles": 25
+    },
+    "archive": {
+      "everythingIsOk": true,
+      "files": 4957,
+      "uncompressedBytes": 5466869406,
+      "archiveBytes": 2398184578,
+      "trailingBytes": 2488696,
+      "embeddedBlockMap": {
+        "compressedBytes": 2488692,
+        "lengthTrailerBytes": 4,
+        "version": "2",
+        "fileEntries": 1,
+        "chunksVerified": 114400,
+        "checksumAlgorithm": "BLAKE2b-144",
+        "allChunkChecksumsPassed": true,
+        "trailingBytesFullyAccountedFor": true
+      }
+    }
+  },
+  "nativeStartupChecks": [
+    {
+      "window": true,
+      "startSeconds": 2.31,
+      "ready": true,
+      "version": "0.5.1",
+      "tools": {
+        "voice": true,
+        "overlap": true,
+        "mossformer2": true
+      },
+      "whisper": true,
+      "localStorage": true,
+      "exitCode": 0,
+      "childrenExited": true
+    },
+    {
+      "window": true,
+      "startSeconds": 2.64,
+      "ready": true,
+      "version": "0.5.1",
+      "tools": {
+        "voice": true,
+        "overlap": true,
+        "mossformer2": true
+      },
+      "whisper": true,
+      "localStorage": true,
+      "exitCode": 0,
+      "childrenExited": true
+    }
+  ],
+  "editor": {
+    "scope": "Separate test in development Electron with the packaged ASAR, preload, web and backend. Real disk file with a padded three-second clip.",
+    "runs": [
+      {
+        "phase": "first",
+        "stages": [
+          "packaged-origin-and-bridge",
+          "update-preference",
+          "native-large-video-import",
+          "packaged-analysis-options"
+        ],
+        "updateChecks": {
+          "before": true,
+          "after": false
+        },
+        "syntheticMedia": {
+          "bytes": 536905957,
+          "sha256": "efc3ab46a34f314ab8c044cc535224d83558e94d40ffbba383d748438dcc7763",
+          "duration": 3,
+          "registeredMilliseconds": 1138.2645000000002,
+          "browserUploadCount": 0,
+          "rangeStatus": 206,
+          "rangeBytesMatch": true
+        }
+      },
+      {
+        "phase": "restart",
+        "stages": [
+          "packaged-origin-and-bridge",
+          "update-preference",
+          "cached-original-reconnect",
+          "source-srt",
+          "video-export"
+        ],
+        "updateChecks": {
+          "before": false,
+          "after": false
+        },
+        "syntheticMedia": {
+          "bytes": 536905957,
+          "sha256": "efc3ab46a34f314ab8c044cc535224d83558e94d40ffbba383d748438dcc7763",
+          "duration": 3,
+          "registeredMilliseconds": 1080.6727999999998,
+          "browserUploadCount": 0,
+          "rangeStatus": 206,
+          "rangeBytesMatch": true
+        }
+      }
+    ],
+    "srtContentsVerified": true,
+    "videoExportPreflightOnly": true
+  },
+  "offlineSpeech": {
+    "scope": "Separate local model cache. Synthetic Korean/English mix for API operation and cleanup only. Both models repeated English and missed the Korean phrase in this fixture. See OVERLAP-EVALUATION.md for the actual Korean conversation comparison.",
+    "runs": [
+      {
+        "separator": "sepformer",
+        "whisperModel": "small",
+        "offline": true,
+        "cloudCalls": false,
+        "discardRevokesAudio": true,
+        "cancelledJobReapedAndDiscarded": true,
+        "model": "speechbrain/sepformer-wsj02mix",
+        "revision": "3a2826343a10e2d2e8a75f79aeab5ff3a2473531",
+        "sourceUnchanged": true,
+        "sampleRateHz": 8000,
+        "durationSeconds": 6,
+        "outputStreams": 2,
+        "candidateTextsIdentical": false
+      },
+      {
+        "separator": "mossformer2",
+        "whisperModel": "small",
+        "offline": true,
+        "cloudCalls": false,
+        "discardRevokesAudio": true,
+        "cancelledJobReapedAndDiscarded": true,
+        "model": "alibabasglab/MossFormer2_SS_16K",
+        "revision": "407cb030cd66340918ebb6c8cc63b18f8592cdbe",
+        "sourceUnchanged": true,
+        "sampleRateHz": 16000,
+        "durationSeconds": 6,
+        "outputStreams": 2,
+        "candidateTextsIdentical": true
+      }
+    ]
+  },
+  "installer": {
+    "compiled": {
+      "passed": true,
+      "assemblyVersion": "0.5.1.0",
+      "compiledPinsMatched": 5,
+      "sha256": "900dd0127cab83a8489316e4abb635964dfdefe156a78785afc6959e369b3a4c",
+      "executables": [
+        {
+          "file": "VOICESUBSEP.exe",
+          "productVersion": "0.5.1.0",
+          "fileVersion": "0.5.1",
+          "authenticode": "NotSigned"
+        },
+        {
+          "file": "VOICESUBSEP-0.5.1-Offline-Setup-x64.exe",
+          "productVersion": "0.5.1",
+          "fileVersion": "0.5.1",
+          "authenticode": "NotSigned"
+        },
+        {
+          "file": "VOICESUBSEP-0.5.1-Online-Setup-x64.exe",
+          "productVersion": "0.5.1.0",
+          "fileVersion": "0.5.1.0",
+          "authenticode": "NotSigned"
+        }
+      ]
+    },
+    "manifestSignature": "Ed25519",
+    "payload": {
+      "name": "voicesubsep-0.5.1-x64.nsis.7z",
+      "size": 2400673274,
+      "sha256": "d7bf6cd597acf462ac02668dcbe235c4787d463397216f7c601cd8c10dcd47ce"
+    },
+    "inAppDownloadBytes": 2401718975,
+    "manualAssembly": {
+      "passed": true,
+      "windowsPowerShell": true,
+      "nonAsciiPathWithSpaces": true,
+      "reusedOnSecondRun": true,
+      "sha256": "d7bf6cd597acf462ac02668dcbe235c4787d463397216f7c601cd8c10dcd47ce",
+      "installerLaunched": false
+    },
+    "cohereSetupZipEntries": 8
+  },
+  "updater": {
+    "targetVersion": "0.5.1",
+    "feed": "local simulation using final assets",
+    "installed": false,
+    "liveUpdate": false,
+    "results": [
+      {
+        "from": "0.5.1",
+        "updaterSha256": "b838a5fb98a5ebcf400045a3e81934a11b7e86e9383bfefd58f7fedba6e6ae1b",
+        "matchesSourceIgnoringEol": true,
+        "publicKeySha256": "5533b4f74cf193c9e98ae8a13de3482a656fed603fd209684c0d751b25ba56f3",
+        "draftIgnored": true,
+        "noAutomaticInstallerDownload": true,
+        "sameVersionIgnored": true
+      },
+      {
+        "from": "0.5.0",
+        "updaterSha256": "b838a5fb98a5ebcf400045a3e81934a11b7e86e9383bfefd58f7fedba6e6ae1b",
+        "matchesSourceIgnoringEol": true,
+        "publicKeySha256": "5533b4f74cf193c9e98ae8a13de3482a656fed603fd209684c0d751b25ba56f3",
+        "draftIgnored": true,
+        "invalidSignatureRejected": true,
+        "noAutomaticInstallerDownload": true,
+        "signedManifestAccepted": true,
+        "incompleteInstallBlocked": true,
+        "reusedFirstPartOnRetry": true,
+        "assembledPayloadSha256": "d7bf6cd597acf462ac02668dcbe235c4787d463397216f7c601cd8c10dcd47ce",
+        "verifiedFiles": 5,
+        "interceptedHandoff": true
+      },
+      {
+        "from": "0.3.8",
+        "updaterSha256": "3d44ee19aeeb8c277af15a87c8891d5d48e50d1b299c68bf30d33bd5ae5d2551",
+        "matchesSourceIgnoringEol": true,
+        "publicKeySha256": "5533b4f74cf193c9e98ae8a13de3482a656fed603fd209684c0d751b25ba56f3",
+        "draftIgnored": true,
+        "invalidSignatureRejected": true,
+        "noAutomaticInstallerDownload": true,
+        "signedManifestAccepted": true,
+        "assembledPayloadSha256": "d7bf6cd597acf462ac02668dcbe235c4787d463397216f7c601cd8c10dcd47ce",
+        "verifiedFiles": 5,
+        "interceptedHandoff": true
+      }
+    ],
+    "passed": true
+  },
+  "assets": [
+    {
+      "name": "VOICESUBSEP-0.5.1-Offline-Setup-x64.exe",
+      "size": 1045701,
+      "sha256": "385327fd916562259a783ac3be09dfe318b89e07434b2aceb8bef9c591ab01d7"
+    },
+    {
+      "name": "voicesubsep-0.5.1-x64.nsis.7z.part001",
+      "size": 1073741824,
+      "sha256": "e738f38aa62eb2f59525c5aff294db9526aa36c1c4f2a00f7247ea02ac820796"
+    },
+    {
+      "name": "voicesubsep-0.5.1-x64.nsis.7z.part002",
+      "size": 1073741824,
+      "sha256": "71275ad53bbe31e10e967aa5c8e7625f64cd73a78b5c8ae6d74e3645f8fd244e"
+    },
+    {
+      "name": "voicesubsep-0.5.1-x64.nsis.7z.part003",
+      "size": 253189626,
+      "sha256": "3ab0449cf5e6510d0507533a849d93fe02c32d95a5425f1bce0a7e9285dd3449"
+    },
+    {
+      "name": "installer-manifest.json",
+      "size": 1008,
+      "sha256": "3f48a9a21b4cb6e7755dd2afa96eb22dbf19d3b4826f3f30802121b1591f7bf2"
+    },
+    {
+      "name": "installer-manifest.sig",
+      "size": 64,
+      "sha256": "fe344fb061e082c901a8a14ad59daa2bb68f00edf7b8a5da2cf57273dc4e5491"
+    },
+    {
+      "name": "Assemble-Installer.ps1",
+      "size": 8603,
+      "sha256": "4e5128dc075044d9a4ead79034ad851bcfbfe20a901825d1a234e476e9f8fcdf"
+    },
+    {
+      "name": "VOICESUBSEP-0.5.1-Online-Setup-x64.exe",
+      "size": 166912,
+      "sha256": "900dd0127cab83a8489316e4abb635964dfdefe156a78785afc6959e369b3a4c"
+    },
+    {
+      "name": "Online-Setup-SHA256.txt",
+      "size": 105,
+      "sha256": "26b9895ffbf034db7dd9f0f4fd446b1a0c58d97f0bcd9f05d0ad7d37daf160b0"
+    },
+    {
+      "name": "VOICESUBSEP-0.5.1-Cohere-Offline-Setup.zip",
+      "size": 17846,
+      "sha256": "563470172d5a1b8a894ca462ebd81844a4f9c4e94400a58c62e2c03026c55cc5"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 1000,
+      "sha256": "069c333a657f82bfa9d026781b20af1a5def00beada9d0e46daa040dfb680892"
+    }
+  ]
+}
