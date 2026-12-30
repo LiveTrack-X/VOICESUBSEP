@@ -14,6 +14,9 @@ def test_voice_model_cache_is_available():
 @pytest.fixture
 def fixture_cache(monkeypatch, tmp_path):
     from voicesubsep import voice_embedding_cache as cache
+    # Simulated downloads need a known starting state even on an offline build host.
+    for flag in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"):
+        monkeypatch.delenv(flag, raising=False)
     weights = b"known fixture weights"
     monkeypatch.setattr(cache, "_model_root", lambda: tmp_path / "models")
     monkeypatch.setattr(cache, "MODEL_BYTES", len(weights))
@@ -90,9 +93,10 @@ def test_cancelled_preparation_does_not_make_directories(fixture_cache):
     assert not cache._model_root().exists()
 
 
-def test_offline_preparation_never_downloads_or_makes_directory(fixture_cache, monkeypatch):
+@pytest.mark.parametrize("offline_flag", ["HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"])
+def test_offline_preparation_never_downloads_or_makes_directory(fixture_cache, monkeypatch, offline_flag):
     cache, _ = fixture_cache
-    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv(offline_flag, "1")
     monkeypatch.setattr(cache, "_download", lambda **_: pytest.fail("Offline download"))
     with pytest.raises(RuntimeError, match="오프라인"):
         cache.prepare_weights(progress=lambda *_: None, cancelled=lambda: False)

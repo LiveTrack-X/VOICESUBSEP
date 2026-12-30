@@ -7,8 +7,8 @@
   "tests": {
     "web": 1149,
     "desktopAndDevTools": 102,
-    "python": 1302,
-    "totalPassed": 2553,
+    "python": 1303,
+    "totalPassed": 2554,
     "skipped": 1,
     "reason": "Windows account cannot create symbolic links.",
     "additionalInstallerTests": 15,
@@ -328,5 +328,33 @@
       "size": 1000,
       "sha256": "069c333a657f82bfa9d026781b20af1a5def00beada9d0e46daa040dfb680892"
     }
-  ]
+  ],
+  "offlineRecheck": {
+    "scope": "Windows. Local installation of the test extras without optional AI or VST runtimes, with offline flags enabled. Release tests also rerun with the full local environment. No CI runner used.",
+    "source": "Clean archive of 67e5bbb250d3dc99b57345457c497e55e82f88f7 plus the test-only cache fixture fix. No application changes.",
+    "minimalBackendPassed": 1291,
+    "minimalBackendSkipped": 7,
+    "skips": [
+      "Windows symlink creation",
+      "Optional local QA recording",
+      "faster-whisper",
+      "torch",
+      "pedalboard (3 tests)"
+    ],
+    "individuallyTestedOfflineFlags": [
+      "HF_HUB_OFFLINE",
+      "TRANSFORMERS_OFFLINE"
+    ],
+    "webAndDesktopPassed": 1251,
+    "identicalBuiltWebFiles": 25
+  },
+  "prepublicationFiles": {
+    "scope": "Authenticated draft only, checked before publication. No public update or install was performed.",
+    "checkedUtc": "2026-12-30T10:28:11.567626+00:00",
+    "count": 11,
+    "bytesIncludingOptionalFiles": 2401914513,
+    "serverDigestsMatch": true,
+    "downloadSizesAndSha256Match": true,
+    "publicLatestAtCheck": "v0.5.0"
+  }
 }

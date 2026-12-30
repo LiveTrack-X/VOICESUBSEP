@@ -81,7 +81,7 @@ TorchAudio는 기존 PyTorch 2.11.0과 맞춥니다. 의존성이 없으면 화�
 
 임시 음원은 앱 데이터의 `speech-tools`에 저장하고 결과 폐기·재시작 때 정리합니다. 작업 중 원본 캐시를 보호하며 일반 분석·라이브와 동시 실행하지 않습니다. 별도 소유 프로세스에서 실행하고 중지·종료 때 회수합니다.
 
-0.5.1 배포 후보은 64 MiB 이상 Windows 앱 캐시를 연속 검수할 때 처음 한 번 전체 SHA256을 검사합니다. [Windows 파일 공유 모드](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew)로 쓰기를 막고 파일 식별자와 프로젝트 지문이 그대로인 동안에만 결과를 재사용합니다. 읽기와 캐시 삭제는 허용합니다. 대기 45초, 다른 파일·작업으로 전환하거나 종료할 때 핸들을 닫습니다. 하드 링크 또는 보호할 수 없는 파일은 매번 전체 검사합니다. 원본 파일 자체와 내보내기 검증 정책은 그대로입니다.
+0.5.1에서는 Windows 앱 캐시에 저장된 64 MiB 이상의 파일을 연속으로 검수할 때 처음 한 번 전체 SHA-256을 검사합니다. [Windows 파일 공유 모드](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew)로 쓰기를 막고 파일 식별자와 프로젝트 지문이 그대로인 동안에만 결과를 재사용합니다. 읽기와 캐시 삭제는 허용합니다. 대기 45초, 다른 파일·작업으로 전환하거나 종료할 때 핸들을 닫습니다. 하드 링크 또는 보호할 수 없는 파일은 매번 전체 검사합니다. 원본 파일 자체와 내보내기 검증 정책은 그대로입니다.
 
 0.3.6 패키지는 `scripts/build-backend.ps1 -IncludeSpeechToolsRuntime`으로 선택 TorchAudio/SpeechBrain을 포함했습니다. 시스템 경로만 허용한 오프라인 동결 실행에서 실제 목소리 비교·후보 생성·작업 중지·폐기·정상 종료를 확인했습니다. 기본 빌드는 이 선택 런타임을 제외하므로 다시 빌드할 때도 같은 옵션과 검증이 필요합니다. [모델 고지](../third-party/speech-tools/SOURCE.md), [SentencePiece 원본 고지 보완](../third-party/sentencepiece-0.2.3/SOURCE.md).
 
