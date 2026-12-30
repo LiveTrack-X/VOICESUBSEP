@@ -1,16 +1,16 @@
 # VOICESUBSEP User Guide / 사용자 가이드
 
-**Windows 0.5.0** · [Release record / 릴리즈 기록](releases/v0.5.0.md) · [Feature status / 기능 현황](FEATURE-STATUS.md)
+**Windows 0.5.1** · [Release record / 릴리즈 기록](releases/v0.5.1.md) · [Feature status / 기능 현황](FEATURE-STATUS.md)
 
 **For subtitles only**, select **Extract subtitles**, open your recording and start analysis. Check the results before choosing **Apply results**. Click **SRT** in the header to save captions or choose **Export → Dialogue only SRT** to omit names. See [editing](#4-자막인물타임라인-편집) and [optional media export](#5-간단한-컷과-출력).
 
 자막만 필요하면 **자막 추출**을 누르고 파일을 선택해 분석을 시작하세요. 결과를 확인하고 **결과 적용**을 누른 뒤 상단 **SRT**로 저장합니다. 인물 이름을 빼려면 **내보내기 → 대사만 SRT**를 선택하세요. [자막 편집](#4-자막인물타임라인-편집)과 [선택형 영상 출력](#5-간단한-컷과-출력)도 지원합니다.
 
-**0.5.1 배포 후보**에서 화자 구분을 켜고 분석 결과를 적용하면 **겹침 검수**에서 원음을 비교할 수 있습니다. 필요한 부분만 분리·재전사하고, 새 문장을 선택해 추가하세요. **0**은 원음, **1·2**는 분리 음성, **Ctrl+Enter**는 선택 추가입니다. [모델 준비, 인물 후보와 보류](SPEECH-TOOLS.md#겹침-복원-실험) · [긴 영상 검수](PLAYBACK-051.md)
+**0.5.1**에서 화자 구분을 켜고 분석 결과를 적용하면 **겹침 검수**에서 원음을 비교할 수 있습니다. 필요한 부분만 분리·재전사하고, 새 문장을 선택해 추가하세요. **0**은 원음, **1·2**는 분리 음성, **Ctrl+Enter**는 선택 추가입니다. [모델 준비, 인물 후보와 보류](SPEECH-TOOLS.md#겹침-복원-실험) · [긴 영상 검수](PLAYBACK-051.md)
 
 0.5.0에서 저장한 프로젝트는 0.5.1에서 바로 열 수 있습니다. **프로젝트 JSON 저장**은 겹침 검수 진행 상태를 유지합니다. 검수 목록이 있으면 0.5.0에서는 그 파일을 열 수 없으므로 **내보내기 → 0.5.0용 사본 저장**으로 사본을 만드세요. 사본에는 기존 자막과 새로 추가한 대사가 모두 들어갑니다.
 
-**In the 0.5.1 release candidate**, apply a diarized analysis and open the overlap queue to listen, defer or separate selected passages. Use **0** for the original, **1/2** for the separated voices and **Ctrl+Enter** to add the selected lines. Review the new lines before export. If a project contains the new review list, use **Export → Save a copy for 0.5.0** for the older app. Keep your regular JSON to resume review.
+**In 0.5.1**, apply a diarized analysis and open the overlap queue to listen, defer or separate selected passages. Use **0** for the original, **1/2** for the separated voices and **Ctrl+Enter** to add the selected lines. Review the new lines before export. If a project contains the new review list, use **Export → Save a copy for 0.5.0** for the older app. Keep your regular JSON to resume review.
 
 **Optional tools / 선택 기능** · [Caption styling and zoom / 자막 스타일·확대](CAPTION-STYLE-ZOOM.md) · [Vocabulary, voice candidates and overlap / 프로젝트 사전·화자 후보·겹침 실험](SPEECH-TOOLS.md) · [Cohere offline setup / Cohere 오프라인 준비](MODEL-SETUP.md#cohere-transcribe-2-로컬-준비) · [Demucs / 보컬 강화](VST-CHAIN.md#demucs-보컬-강화)
 
@@ -18,7 +18,7 @@ Whisper transcribes **what was said**; Nemotron identifies **who spoke when**. R
 
 VOICESUBSEP은 로컬 음성 인식과 화자 구분으로 자막을 만들고, 원본을 보며 자막·인물·메모를 고치는 편집기입니다. Whisper는 **무슨 말을 했는지**, Nemotron은 **누가 언제 말했는지**를 분석합니다. 화자 구분은 섞인 목소리를 별도 음원으로 분리하거나 들리지 않는 대사를 복원하는 기능이 아닙니다.
 
-## 0.5.0 quick reference / 자주 쓰는 기능
+## 0.5.1 quick reference / 자주 쓰는 기능
 
 0.3.8을 사용 중이면 [앱 업데이트](#11-앱-업데이트)에서 시작하세요. / See [App update](#11-앱-업데이트) to upgrade from 0.3.8.
 
@@ -49,7 +49,7 @@ Keep the original media and a copy of your previous project. Deferred rows are s
 
 ## Features introduced in 0.3.3 / 0.3.3에서 추가된 기능
 
-These controls remain available in 0.5.0. The [0.3.3 release record](releases/v0.3.3.md) retains that version's publication and verification evidence; it does not prove a later build's installation. / 아래 조작은 0.5.0에서도 유지합니다. [0.3.3 릴리즈 기록](releases/v0.3.3.md)은 해당 버전의 게시·검증 증거를 보존하며 이후 빌드의 설치 증거를 대신하지 않습니다.
+These controls remain available in 0.5.1. The [0.3.3 release record](releases/v0.3.3.md) retains that version's publication and verification evidence; it does not prove a later build's installation. / 아래 조작은 0.5.1에서도 유지합니다. [0.3.3 릴리즈 기록](releases/v0.3.3.md)은 해당 버전의 게시·검증 증거를 보존하며 이후 빌드의 설치 증거를 대신하지 않습니다.
 
 - **Shortcuts:** press **F1** or open the shortcut hub to search commands, assign/unassign keys and restore defaults. Defaults include Space for play/pause, Left/Right for five-second jumps, Ctrl+Z / Ctrl+Shift+Z for undo/redo, and Alt+Up/Down for caption navigation. Conflicting/reserved keys are rejected and preferences stay on this device. Editing shortcuts do not interrupt text input, Korean IME composition, dialogs or a focused button's normal Space action. Modified project-save shortcuts still save focused drafts. / **단축키:** **F1** 또는 단축키 허브에서 검색·개인 지정·해제·기본값 복원을 합니다. 기본 Space 재생/일시 정지, 좌우 5초 이동, Ctrl+Z/Ctrl+Shift+Z 실행 취소/다시 실행, Alt+상하 자막 이동을 제공합니다. 중복·예약 키는 거절하고 기기에 저장합니다. 입력·한글 조합·대화상자·버튼 고유 Space 동작을 방해하지 않으며 Ctrl/Command 조합 프로젝트 저장은 입력 중 초안에도 적용됩니다.
 - **Playback follow:** the caption-list toggle starts enabled and remembers your choice. It centers the current caption during playback and paused seeking without changing selected cues, filters or playback. Typing/composition, held pointer gestures and a four-second pause after manual navigation protect editing. / **재생 따라가기:** 기본 켜짐이며 선택을 기억합니다. 재생과 일시정지 중 시간 이동에 맞춰 현재 자막을 중앙에 놓고 자막 선택·필터·재생 시점은 바꾸지 않습니다. 입력·한글 조합·포인터 조작 중, 직접 이동 후 4초 동안은 자동 이동을 멈춥니다.
@@ -61,19 +61,19 @@ These controls remain available in 0.5.0. The [0.3.3 release record](releases/v0
 
 *Install and first launch*
 
-From the [0.5.0 release](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0), download `VOICESUBSEP-0.5.0-Online-Setup-x64.exe`, choose a speed limit, and start. It downloads the NSIS installer and data parts, verifies every file and the assembled SHA256, then opens the installation wizard. Verified downloads are reused; partial downloads resume when the server supports Range. It needs .NET Framework 4.8. See the [online installer guide](ONLINE-INSTALLER.md), or use the manual method below if necessary.
+From the [0.5.1 release](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.1), download `VOICESUBSEP-0.5.1-Online-Setup-x64.exe`, choose a speed limit, and start. It downloads the NSIS installer and data parts, verifies every file and the assembled SHA256, then opens the installation wizard. The setup reuses verified files and resumes partial downloads when the server supports Range. It needs .NET Framework 4.8. See the [online installer guide](ONLINE-INSTALLER.md), or use the manual method below if necessary.
 
-[0.5.0 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.0)에서 `VOICESUBSEP-0.5.0-Online-Setup-x64.exe`를 실행하고 속도 제한을 선택합니다. NSIS 설치 프로그램·데이터 조각을 받고 각 파일과 재조립 결과를 SHA256로 검증한 뒤 설치 마법사를 엽니다. 검증된 파일은 재사용하고 미완료 파일은 서버의 Range 지원 시 이어받습니다. .NET Framework 4.8이 필요합니다. [온라인 설치 안내](ONLINE-INSTALLER.md)를 참고하고 문제가 있으면 아래 수동 방법을 사용합니다.
+[0.5.1 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.1)에서 `VOICESUBSEP-0.5.1-Online-Setup-x64.exe`를 실행하고 속도 제한을 선택합니다. NSIS 설치 프로그램·데이터 조각을 받고 각 파일과 재조립 결과를 SHA256로 검증한 뒤 설치 마법사를 엽니다. 검증된 파일은 재사용하고 미완료 파일은 서버의 Range 지원 시 이어받습니다. .NET Framework 4.8이 필요합니다. [온라인 설치 안내](ONLINE-INSTALLER.md)를 참고하고 문제가 있으면 아래 수동 방법을 사용합니다.
 
-The app data is several GB; exact sizes are in the release record. Allow **at least 16 GiB free**, plus models/projects; the helper checks a 12 GiB cache-drive minimum. Speeds are 40/80 Mbps or unlimited, default 80 Mbps. Save project JSON and finish recording/analysis/rendering before replacing the app. The Windows executables are **not Authenticode-signed**. In-app manifest authentication is a separate check, explained in section 11. The source-code ZIP is not an installer. Read the [dependency notices](BUNDLED-NOTICES.md) before redistribution.
+The application download is about 2.40 GB. Allow **at least 16 GiB free** plus space for models and projects. The helper checks a 12 GiB cache-drive minimum. Speeds are 40/80 Mbps or unlimited, default 80 Mbps. Save project JSON and finish recording/analysis/rendering before replacing the app. The Windows executables are **not Authenticode-signed**. In-app manifest authentication is a separate check, explained in section 11. The source-code ZIP is not an installer. Read the [dependency notices](BUNDLED-NOTICES.md) before redistribution.
 
-0.5.0 앱 다운로드는 약 2.40 GB입니다. [설치 파일별 크기](ONLINE-INSTALLER.md#050-다운로드-크기--download-sizes)를 확인하세요. **여유 공간 16GiB 이상**과 모델·프로젝트 공간을 준비하세요. 도우미는 캐시 드라이브 최소 12GiB를 검사하며 속도는 기본 80Mbps, 40Mbps·제한 없음도 선택합니다. 앱 교체 전 프로젝트 JSON을 저장하고 녹음·분석·렌더를 끝내세요. Windows EXE는 **Authenticode 미서명**이며 11절의 배포 명세 인증과 다릅니다. 소스 ZIP은 설치 파일이 아니며 재배포 전 [의존성 고지](BUNDLED-NOTICES.md)를 확인합니다.
+0.5.1 앱 다운로드는 약 2.40 GB입니다. [설치 파일별 크기](ONLINE-INSTALLER.md#051-다운로드-크기--download-sizes)를 확인하세요. **여유 공간 16GiB 이상**과 모델·프로젝트 공간을 준비하세요. 도우미는 캐시 드라이브 최소 12GiB를 검사하며 속도는 기본 80Mbps, 40Mbps·제한 없음도 선택합니다. 앱 교체 전 프로젝트 JSON을 저장하고 녹음·분석·렌더를 끝내세요. Windows EXE는 **Authenticode 미서명**이며 11절의 배포 명세 인증과 다릅니다. 소스 ZIP은 설치 파일이 아니며 재배포 전 [의존성 고지](BUNDLED-NOTICES.md)를 확인합니다.
 
 **Manual fallback / 수동 설치 대안**
 
-Download the matching Offline Setup EXE, **all** `.partNNN` files listed in the release manifest, `installer-manifest.json`, `SHA256SUMS.txt`, and `Assemble-Installer.ps1` into one folder. The command below verifies and assembles `voicesubsep-0.5.0-x64.nsis.7z`; then run the colocated EXE yourself. Do not manually extract the 7z or continue after a hash mismatch. The assembly script does not launch the installer.
+Download the matching Offline Setup EXE, **all** `.partNNN` files listed in the release manifest, `installer-manifest.json`, `SHA256SUMS.txt`, and `Assemble-Installer.ps1` into one folder. The command below verifies and assembles `voicesubsep-0.5.1-x64.nsis.7z`. Keep both files together and run the EXE. Do not manually extract the 7z or continue after a hash mismatch. The assembly script does not launch the installer.
 
-같은 버전의 Offline Setup EXE, 명세에 적힌 **모든** `.partNNN`, `installer-manifest.json`, `SHA256SUMS.txt`, `Assemble-Installer.ps1`을 같은 폴더에 받습니다. 아래 명령으로 `voicesubsep-0.5.0-x64.nsis.7z`를 검증·재조립한 뒤 같은 폴더의 EXE를 실행합니다. 7z 직접 압축 해제는 필요 없으며 해시가 다르면 설치하지 마세요. 조립 스크립트는 설치기를 자동 실행하지 않습니다.
+같은 버전의 Offline Setup EXE, 명세에 적힌 **모든** `.partNNN`, `installer-manifest.json`, `SHA256SUMS.txt`, `Assemble-Installer.ps1`을 같은 폴더에 받습니다. 아래 명령으로 `voicesubsep-0.5.1-x64.nsis.7z`를 검증·재조립한 뒤 같은 폴더의 EXE를 실행합니다. 7z 직접 압축 해제는 필요 없으며 해시가 다르면 설치하지 마세요. 조립 스크립트는 설치기를 자동 실행하지 않습니다.
 
 ```powershell
 powershell -NoProfile -File .\Assemble-Installer.ps1
@@ -448,13 +448,17 @@ There is **no automatic age/quota deletion**. Retained job history continues to 
 
 *App updates*
 
-**VOICESUBSEP 0.5.0 for Windows** checks for updates by default after startup and daily while open. The standard build checks public GitHub release information. Your media and subtitles stay on your device during this check. Turn off **Automatically check for updates** in Settings or in the updater to disable future checks on this device. Manual checking stays available. Download and installation each need a separate click.
+**VOICESUBSEP for Windows** (0.5.0 and 0.5.1) checks for updates by default after startup and daily while open. The standard build checks public GitHub release information. Your media and subtitles stay on your device during this check. Turn off **Automatically check for updates** in Settings or in the updater to disable future checks on this device. Manual checking stays available. Download and installation each need a separate click.
 
-**Windows 0.5.0**은 기본적으로 시작 후 약 10초가 지나면 GitHub에서 새 버전을 확인합니다. 프로젝트, 미디어와 자막은 이 요청에 포함되지 않습니다. 최신 버전이면 앱을 열어 둔 동안 24시간마다 확인하고, 확인에 실패하면 30분 뒤 다시 시도합니다.
+**Windows 0.5.0과 0.5.1**은 기본적으로 시작 후 약 10초가 지나면 GitHub에서 새 버전을 확인합니다. 프로젝트, 미디어와 자막은 이 요청에 포함되지 않습니다. 최신 버전이면 앱을 열어 둔 동안 24시간마다 확인하고, 확인에 실패하면 30분 뒤 다시 시도합니다.
 
 - 상단 **설정 및 오류 로그 → 앱 업데이트 → 새 버전 자동 확인**에서 끌 수 있습니다. 기기별로 저장되어 재실행 후에도 유지됩니다. 꺼도 **앱 업데이트 → 업데이트 확인**은 사용할 수 있습니다.
 - 상단의 새 버전 표시를 누르면 버전, 파일 크기, 변경 사항 링크가 보입니다. 좁은 창에서는 점이 붙은 다운로드 아이콘으로 표시됩니다. 확인만으로 설치 파일을 받거나 앱을 재시작하지 않습니다.
 - **다운로드**를 누른 뒤 업데이트 대화상자를 닫아도 앱을 실행해 두면 다운로드가 계속됩니다. 중단되면 **다운로드 재시도**를 누르세요. 완료한 파일은 검증 후 재사용합니다. 설치 준비가 되면 **현재 프로젝트 저장**으로 요청한 JSON 파일이 실제로 저장됐는지 먼저 확인하세요.
+
+**0.5.0 → 0.5.1** · Open the update notice, select **Download**, save a project JSON and finish running tasks. Select **Install and restart**. Check the header for **0.5.1** and reopen your project. If no notice appears, choose **App update → Check for updates**.
+
+**0.5.0 → 0.5.1** · 새 버전 안내를 열고 **다운로드**를 누릅니다. 알림이 없으면 **앱 업데이트 → 업데이트 확인**을 선택하세요. 작업 중인 프로젝트를 JSON으로 저장하고 녹음·분석·영상 출력을 끝낸 뒤 **설치하고 재시작**을 누릅니다. 앱이 다시 열리면 상단의 **0.5.1** 표시와 기존 자막을 확인하세요. 원본 미디어는 따로 보관하세요.
 
 **Windows 0.3.8** uses manual checks. Open **App update → Check for updates → Download**. Once the download is ready, save the project JSON and finish recording, analysis and rendering before choosing **Install and restart**. Downloading alone leaves the running version unchanged. If your updater is unconfigured, use the [online installer](ONLINE-INSTALLER.md) first.
 
@@ -467,17 +471,18 @@ There is **no automatic age/quota deletion**. Retained job history continues to 
 
 </details>
 
-0.3.8에서 0.5.0으로 갈 때 받는 파일은 약 2.40 GB입니다. 인앱 제한 속도 80 Mbps를 계속 유지해도 전송에만 약 4분이 걸립니다. 조립·검증·설치 시간은 별도입니다. 일반 설치기와 인앱 업데이트의 다운로드 폴더가 다르므로 방식을 바꾸면 다시 내려받을 수 있습니다.
+0.5.0이나 0.3.8에서 0.5.1로 업데이트할 때 받는 파일은 약 2.40 GB입니다. 인앱 제한 속도 80 Mbps를 계속 유지해도 전송에만 약 4분이 걸립니다. 조립·검증·설치 시간은 별도입니다. 일반 설치기와 인앱 업데이트의 다운로드 폴더가 다르므로 방식을 바꾸면 다시 내려받을 수 있습니다.
 
-The 0.3.8 in-app update downloads about 2.40 GB. Allow at least four minutes at the 80 Mbps cap, plus verification and installation. The online installer uses its own cache.
+Updating from 0.5.0 or 0.3.8 to 0.5.1 downloads about 2.40 GB. Allow at least four minutes at the 80 Mbps cap, plus verification and installation. The online installer uses its own cache.
 
 ### 업데이트가 되지 않을 때 / Troubleshooting
 
 | 화면에서 보이는 상태 | 다음에 할 일 |
 | --- | --- |
-| 0.3.8에서 새 버전 알림이 없음 | 상단의 **앱 업데이트 → 업데이트 확인**을 직접 누릅니다. 0.5.0을 설치한 다음부터 자동 확인을 사용할 수 있습니다. |
+| 0.5.0에서 새 버전 알림이 없음 | **앱 업데이트 → 업데이트 확인**을 누르세요. 다음 실행부터 알림을 받으려면 **설정 및 오류 로그 → 앱 업데이트**에서 자동 확인을 켜세요. |
+| 0.3.8에서 새 버전 알림이 없음 | 상단의 **앱 업데이트 → 업데이트 확인**을 직접 누릅니다. 0.5.0부터는 자동 확인을 사용할 수 있습니다. |
 | 확인 실패 또는 배포 경로 미설정 | 인터넷과 [GitHub 릴리즈](https://github.com/LiveTrack-X/VOICESUBSEP/releases/latest) 접근을 확인하세요. 설정되지 않은 설치본은 프로젝트를 저장하고 앱을 닫은 뒤 [온라인 설치기](ONLINE-INSTALLER.md)를 사용합니다. |
-| 용량 부족 또는 다운로드 중단 | 설치 파일 조각과 조립한 파일을 동시에 저장할 공간이 필요합니다. 여유 공간을 확보하고 다시 시도하세요. 0.5.0의 **다운로드 재시도**는 확인을 마친 파일을 다시 사용합니다. |
+| 용량 부족 또는 다운로드 중단 | 설치 파일 조각과 조립한 파일을 동시에 저장할 공간이 필요합니다. 여유 공간을 확보하고 다시 시도하세요. **다운로드 재시도**는 확인을 마친 파일을 다시 사용합니다. |
 | 다운로드가 끝났는데 상단 버전이 그대로임 | 프로젝트 JSON을 저장하고 분석·녹음·출력을 끝내세요. 업데이트 창을 다시 열어 **설치하고 재시작**을 누릅니다. |
 | 서명·체크섬 오류가 반복됨 | 검증을 통과하지 못한 파일은 실행하지 마세요. 연결을 점검한 뒤 다시 확인하고 반복되면 앱 버전, 실패 단계와 설정의 오류 기록을 확인하세요. |
 

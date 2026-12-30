@@ -1,0 +1,124 @@
+{
+  "version": "0.5.1",
+  "scope": "Public Windows release. The authenticated draft and local simulations are documented separately in v0.5.1-validation.json.",
+  "release": {
+    "tag_name": "v0.5.1",
+    "html_url": "https://github.com/LiveTrack-X/VOICESUBSEP/releases/tag/v0.5.1",
+    "published_at": "2026-12-30T11:55:35Z",
+    "target_commitish": "35af7e9fe27463a33d96eecceb5fdeb5de47ca90",
+    "draft": false,
+    "prerelease": false,
+    "latestWhenChecked": true
+  },
+  "sourceArchive": {
+    "url": "https://github.com/LiveTrack-X/VOICESUBSEP/archive/refs/tags/v0.5.1.zip",
+    "checkedUtc": "2026-12-30T12:01:02.125217+00:00",
+    "commit": "35af7e9fe27463a33d96eecceb5fdeb5de47ca90",
+    "files": 657,
+    "exactGitBlobMatches": 657,
+    "anonymousDownload": true,
+    "sizeAtCheck": 6397605,
+    "zipSha256AtCheck": "4c7ff5829f6d90ea035d145ce0e5597b889f7a31ae290a3766f4fd425b150b21"
+  },
+  "checksOnMain": {
+    "html_url": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/52744446545",
+    "head_branch": "main",
+    "head_sha": "35af7e9fe27463a33d96eecceb5fdeb5de47ca90",
+    "conclusion": "success"
+  },
+  "publicFeed": {
+    "checkedAt": "2026-12-30T11:56:07.072Z",
+    "latestDownloadAliasVerified": true,
+    "signatureValid": true,
+    "updaterEvents": [
+      {
+        "version": "0.3.8",
+        "event": "available",
+        "offeredVersion": "0.5.1"
+      },
+      {
+        "version": "0.5.0",
+        "event": "available",
+        "offeredVersion": "0.5.1"
+      },
+      {
+        "version": "0.5.1",
+        "event": "not-available",
+        "offeredVersion": "0.5.1"
+      }
+    ]
+  },
+  "publicDownloads": {
+    "startedAt": "2026-12-30T11:55:59.351Z",
+    "finishedAt": "2026-12-30T12:00:27.669Z",
+    "anonymous": true,
+    "matchingUpdaterVersions": [
+      "0.5.0"
+    ],
+    "updaterSha256": "b838a5fb98a5ebcf400045a3e81934a11b7e86e9383bfefd58f7fedba6e6ae1b",
+    "ready": "0.5.1",
+    "totalBytes": 2401914513,
+    "payloadSha256": "d7bf6cd597acf462ac02668dcbe235c4787d463397216f7c601cd8c10dcd47ce",
+    "assets": [
+      {
+        "name": "VOICESUBSEP-0.5.1-Offline-Setup-x64.exe",
+        "bytes": 1045701,
+        "sha256": "385327fd916562259a783ac3be09dfe318b89e07434b2aceb8bef9c591ab01d7"
+      },
+      {
+        "name": "voicesubsep-0.5.1-x64.nsis.7z.part001",
+        "bytes": 1073741824,
+        "sha256": "e738f38aa62eb2f59525c5aff294db9526aa36c1c4f2a00f7247ea02ac820796"
+      },
+      {
+        "name": "voicesubsep-0.5.1-x64.nsis.7z.part002",
+        "bytes": 1073741824,
+        "sha256": "71275ad53bbe31e10e967aa5c8e7625f64cd73a78b5c8ae6d74e3645f8fd244e"
+      },
+      {
+        "name": "voicesubsep-0.5.1-x64.nsis.7z.part003",
+        "bytes": 253189626,
+        "sha256": "3ab0449cf5e6510d0507533a849d93fe02c32d95a5425f1bce0a7e9285dd3449"
+      },
+      {
+        "name": "installer-manifest.json",
+        "bytes": 1008,
+        "sha256": "3f48a9a21b4cb6e7755dd2afa96eb22dbf19d3b4826f3f30802121b1591f7bf2"
+      },
+      {
+        "name": "installer-manifest.sig",
+        "bytes": 64,
+        "sha256": "fe344fb061e082c901a8a14ad59daa2bb68f00edf7b8a5da2cf57273dc4e5491"
+      },
+      {
+        "name": "Assemble-Installer.ps1",
+        "bytes": 8603,
+        "sha256": "4e5128dc075044d9a4ead79034ad851bcfbfe20a901825d1a234e476e9f8fcdf"
+      },
+      {
+        "name": "VOICESUBSEP-0.5.1-Online-Setup-x64.exe",
+        "bytes": 166912,
+        "sha256": "900dd0127cab83a8489316e4abb635964dfdefe156a78785afc6959e369b3a4c"
+      },
+      {
+        "name": "Online-Setup-SHA256.txt",
+        "bytes": 105,
+        "sha256": "26b9895ffbf034db7dd9f0f4fd446b1a0c58d97f0bcd9f05d0ad7d37daf160b0"
+      },
+      {
+        "name": "VOICESUBSEP-0.5.1-Cohere-Offline-Setup.zip",
+        "bytes": 17846,
+        "sha256": "563470172d5a1b8a894ca462ebd81844a4f9c4e94400a58c62e2c03026c55cc5"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 1000,
+        "sha256": "069c333a657f82bfa9d026781b20af1a5def00beada9d0e46daa040dfb680892"
+      }
+    ],
+    "filesVerified": 11,
+    "allMatchGitHubAndLocal": true,
+    "inAppDownloadBytes": 2401718975,
+    "localInstallerLaunched": false
+  }
+}

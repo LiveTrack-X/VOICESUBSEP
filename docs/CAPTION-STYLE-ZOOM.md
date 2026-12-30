@@ -1,6 +1,6 @@
 # Caption styling and detailed timeline / 자막 스타일·타임라인 정밀 편집
 
-**0.5.0** · [사용자 가이드](USER-GUIDE.md#4-자막인물타임라인-편집) · [릴리즈 기록](releases/v0.5.0.md)
+**0.5.1** · [사용자 가이드](USER-GUIDE.md#4-자막인물타임라인-편집) · [릴리즈 기록](releases/v0.5.1.md)
 
 Pause the source preview to drag a subtitle to one of nine positions. Choose a preset in **Caption style** and adjust fonts, outline and shadow. **SRT** carries text and timing. **ASS** carries styles. To make the styling part of the picture, enable **Burn in subtitles** when exporting MP4.
 

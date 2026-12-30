@@ -1,6 +1,6 @@
 # Audio mixer / 오디오 믹서
 
-**0.5.0** · [Release record / 릴리즈 기록](releases/v0.5.0.md) · [Video export / 영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력) · [Original 0.3.0 record / 초기 기록](releases/v0.3.0.md)
+**0.5.1** · [Release record / 릴리즈 기록](releases/v0.5.1.md) · [Video export / 영상 내보내기](USER-GUIDE.md#5-간단한-컷과-출력) · [Original 0.3.0 record / 초기 기록](releases/v0.3.0.md)
 
 The mixer combines up to 16 audio tracks from multiple files or an OBS recording. It runs locally through FFmpeg. It does not require an AI model, upload audio to a cloud provider, or modify the originals. The mixer is a separate export operation; it does not change ASR, speaker assignments, or caption text.
 

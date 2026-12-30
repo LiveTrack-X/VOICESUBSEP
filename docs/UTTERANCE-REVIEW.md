@@ -1,6 +1,6 @@
 # 자막 편집과 발화 경계 검수
 
-**Windows 0.5.0** · [다운로드와 변경 사항](releases/v0.5.0.md) · [0.3.8에서 업데이트](USER-GUIDE.md#11-앱-업데이트) · [사용자 가이드](USER-GUIDE.md)
+**Windows 0.5.1** · [다운로드와 변경 사항](releases/v0.5.1.md) · [0.5.0에서 업데이트](USER-GUIDE.md#11-앱-업데이트) · [사용자 가이드](USER-GUIDE.md)
 
 ## 긴 작업을 나누어 진행하기
 

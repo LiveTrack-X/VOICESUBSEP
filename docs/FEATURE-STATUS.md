@@ -1,14 +1,14 @@
 # Feature status / 요청 기능 현황
 
-This page covers **Windows 0.5.0** and the [0.5.1 release candidate](releases/v0.5.1.md). See the [release record](releases/v0.5.0.md) for build, publication and installation checks.
+See the [Windows 0.5.1 release record](releases/v0.5.1.md) for downloads, the scope of testing and upgrade results.
 
-**Windows 0.5.0**과 [0.5.1 배포 후보](releases/v0.5.1.md)의 기능과 한계를 정리했습니다. 빌드·게시·설치 검증 상태는 [릴리즈 기록](releases/v0.5.0.md)을 확인하세요.
+**Windows 0.5.1**의 기능과 한계를 정리했습니다. 설치 파일과 업데이트 검증 범위는 [릴리즈 기록](releases/v0.5.1.md)에서 확인하세요.
 
-Earlier release records / 이전 릴리즈 기록 · [0.3.8](releases/v0.3.8.md) · [0.3.7](releases/v0.3.7.md) · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
+Earlier release records / 이전 릴리즈 기록 · [0.5.0](releases/v0.5.0.md) · [0.3.8](releases/v0.3.8.md) · [0.3.7](releases/v0.3.7.md) · [0.3.6](releases/v0.3.6.md) · [0.3.5](releases/v0.3.5.md) · [0.3.4](releases/v0.3.4.md) · [0.3.3](releases/v0.3.3.md) · [0.3.2](releases/v0.3.2.md) · [0.3.1](releases/v0.3.1.md)
 
-## 0.5.1 배포 후보 / Release candidate
+## 0.5.1 changes / 0.5.1 변경
 
-아래 기능은 0.5.1 배포 후보에서 사용할 수 있습니다. 공개된 0.5.0의 기능은 다음 절을 참고하세요.
+일반 자막 추출과 SRT 저장은 그대로 사용할 수 있습니다. 화자 구분 후 **겹침 검수**를 열면 필요한 구간만 추가로 분석할 수 있습니다.
 
 | 기능 | 동작과 제한 |
 | --- | --- |
@@ -183,7 +183,7 @@ Sources / 근거: [transcript export](../src/transcriptDocument.ts), [documents 
 | History updates while open / 열린 작업 이력 갱신 | Implemented in 0.3.2 / 0.3.2 구현 | Polls active history and refreshes the selected job's state/result; terminal completion becomes visible without closing/reopening. Error/backoff remains bounded and results never auto-apply / 진행 이력과 선택 작업 상태·결과를 갱신해 창 재열기 없이 완료 확인. 오류 조회 제한 유지·결과 자동 적용 없음 |
 | Manual unused-cache bulk cleanup / 미사용 캐시 일괄 정리 | Implemented in 0.3.1 / 0.3.1 구현 | User confirms a snapshot of up to 1,000 media IDs; reservations and deletion share a lock, new reservations are rechecked. Active and retained jobs protect inputs. Counts distinguish removal/skip/failure; originals/models/recordings/results are outside scope, no automatic age/quota deletion / 최대 1,000개 사본 확인 목록·예약/삭제 동일 락·삭제 직전 재검사. 실행/보관 이력 입력 보호, 삭제·건너뜀·실패 구분, 원본·모델·녹음·결과 제외·자동 삭제 없음 |
 | Public repo, bilingual docs, small EXE / 공개·한영 문서·작은 EXE | 0.3.3 published and locally installed / 0.3.3 공개·로컬 설치 | Final package hashes/CRC/blockmap checked; local setup exited successfully, four installed core hashes match and 25 checked profile files are unchanged. Installed API reports 0.3.3 and the app reopened. All ten public asset digests and the manifest signature match; small anonymous downloads and 0.3.2 update detection passed. Full payload was not downloaded again / 최종 패키지 해시·CRC·청크 확인, 설치 정상 종료·핵심 파일 4개 해시 일치·검사한 프로필 25개 보존. 설치 API 0.3.3·앱 재실행 확인, 공개 파일 10개 해시·명세 서명·작은 파일 익명 다운로드·0.3.2 업데이트 감지 확인, 전체 payload 재다운로드는 하지 않음 |
-| In-app update / 인앱 업데이트 | [0.5.0 release checks / 배포별 검증](releases/v0.5.0.md) | Manual or scheduled checks and user-initiated download and installation using public GitHub split assets, Ed25519-authenticated manifest plus SHA256, bundled public key/private key outside repo. Windows EXEs remain Authenticode-unsigned / 수동·자동 확인, 다운로드·설치 직접 선택, Ed25519 명세 인증·SHA256, 공개키 포함·개인키 외부, Windows 코드 서명 아님 |
+| In-app update / 인앱 업데이트 | [0.5.1 release checks / 배포별 검증](releases/v0.5.1.md) | Manual or scheduled checks and user-initiated download and installation using public GitHub split assets, Ed25519-authenticated manifest plus SHA256, bundled public key/private key outside repo. Windows EXEs remain Authenticode-unsigned / 수동·자동 확인, 다운로드·설치 직접 선택, Ed25519 명세 인증·SHA256, 공개키 포함·개인키 외부, Windows 코드 서명 아님 |
 | Update notices / 업데이트 안내 | [0.5.0 확인 기록](UPDATE-REVIEW-CHECK.md) | Automatic checks default on, with a device opt-out. Download, installation and restart require user action. / 자동 확인 기본 켜짐, 기기별 해제 가능. 새 버전·진행률·재시도 안내, 다운로드 및 설치·재시작은 직접 선택 |
 | Bandwidth cap / 대역폭 제한 | Scoped download limits / 다운로드별 제한 | Online setup 80/40 Mbps/unlimited; in-app update serial 80 Mbps. No OS QoS reservation or all-model-download limit / 온라인 설치기 선택 제한·인앱 순차 80Mbps, OS 10Mbps 예약·전체 모델 다운로드 제한은 없음 |
 | SDAD adoption / SDAD 도입 | Not adopted / 미도입 | Documents/tests exist, but no SDAD adapter/state workflow; earlier question was not treated as completed adoption / 문서·테스트는 있으나 SDAD 체계 도입은 아님 |

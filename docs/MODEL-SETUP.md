@@ -1,6 +1,6 @@
 # 로컬 모델 실행 환경
 
-기본 작업은 **Nemotron 화자 활동 분석 → faster-whisper 전사 → 인물별 자막 생성**이다. Nemotron은 기본 설치에 포함되는 핵심 실행 구성 요소다. 합성 데모 데이터를 실제 분석의 대체 결과로 사용하지 않는다. Qwen3 ASR + forced aligner는 선택 소스 어댑터와 모의 테스트를 구현했으나, 실제 음성 모델 추론은 미검증이고 토크나이저 배포 고지 불일치로 **동결 설치본에는 포함하지 않는다**. 자세한 범위와 감사 근거는 [Qwen 소스 실행 환경](QWEN-RUNTIME.md)을 따른다. MOSS와 음성 분리 모델은 조사 후보이다.
+기본 작업은 **Nemotron 화자 활동 분석 → faster-whisper 전사 → 인물별 자막 생성**이다. Nemotron은 기본 설치에 포함되는 핵심 실행 구성 요소다. 합성 데모 데이터를 실제 분석의 대체 결과로 사용하지 않는다. Qwen3 ASR + forced aligner는 선택 소스 어댑터와 모의 테스트를 구현했으나, 실제 음성 모델 추론은 미검증이고 토크나이저 배포 고지 불일치로 **동결 설치본에는 포함하지 않는다**. 자세한 범위와 감사 근거는 [Qwen 소스 실행 환경](QWEN-RUNTIME.md)을 따른다. MOSS는 조사 후보이다. 0.5.1은 두 사람이 동시에 말한 구간만 [SepFormer 8 kHz 또는 MossFormer2 16 kHz로 분리하고 Whisper로 다시 전사](SPEECH-TOOLS.md#겹침-복원-실험)할 수 있다. 일반 자막 추출에 이 분리 모델은 필요하지 않다.
 
 The default remains **Whisper + Nemotron**. Qwen is a source/development option with synthetic/mock verification, **not an included desktop runtime**. Its optional dependency group, real-inference limits and distribution audit gate are recorded in [Qwen runtime status](QWEN-RUNTIME.md).
 
@@ -151,7 +151,7 @@ Whisper 가중치와 faster-whisper 코드는 각 upstream MIT 조건, Nemotron 
 
 ## Cohere Transcribe 2 로컬 준비
 
-Windows 설치형 사용자는 0.5.0의 **Cohere Offline Setup ZIP**을 내려받아 압축을 풀고, `scripts` 폴더가 보이는 위치에서 PowerShell을 엽니다. 같은 버전의 소스 ZIP이나 로컬 저장소에서도 아래 명령을 실행할 수 있습니다. `uv`가 `PATH`에 등록되어 있어야 합니다. [Cohere 설치 준비 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.0/VOICESUBSEP-0.5.0-Cohere-Offline-Setup.zip) · [0.5.0 소스 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/archive/refs/tags/v0.5.0.zip) · [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+Windows 설치형 사용자는 0.5.1의 **Cohere Offline Setup ZIP**을 내려받아 압축을 풀고, `scripts` 폴더가 보이는 위치에서 PowerShell을 엽니다. 같은 버전의 소스 ZIP이나 로컬 저장소에서도 아래 명령을 실행할 수 있습니다. `uv`가 `PATH`에 등록되어 있어야 합니다. [Cohere 설치 준비 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.1/VOICESUBSEP-0.5.1-Cohere-Offline-Setup.zip) · [0.5.1 소스 ZIP](https://github.com/LiveTrack-X/VOICESUBSEP/archive/refs/tags/v0.5.1.zip) · [uv 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-cohere.ps1 -Model nano

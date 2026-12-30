@@ -1,8 +1,8 @@
 # Windows Desktop and Updates / 설치형 앱과 업데이트
 
-This guide covers the Windows desktop app, packaging and the GitHub updater. See the [0.5.0 release record](releases/v0.5.0.md) for the verification scope and the [user guide](USER-GUIDE.md) for subtitle extraction and editing.
+This guide covers the Windows desktop app, packaging and the GitHub updater. See the [0.5.1 release record](releases/v0.5.1.md) for the verification scope and the [user guide](USER-GUIDE.md) for subtitle extraction and editing.
 
-Windows 설치형 앱의 실행·빌드·업데이트 절차입니다. 검증 범위는 [0.5.0 릴리즈 기록](releases/v0.5.0.md), 자막 추출과 편집은 [사용자 가이드](USER-GUIDE.md)를 확인하세요.
+Windows 설치형 앱의 실행·빌드·업데이트 절차입니다. 검증 범위는 [0.5.1 릴리즈 기록](releases/v0.5.1.md), 자막 추출과 편집은 [사용자 가이드](USER-GUIDE.md)를 확인하세요.
 
 The small online setup downloads the matching NSIS EXE and split payload without GitHub login, verifies SHA256, and opens the installer. Windows 10/11 x64 and .NET Framework 4.8 are required. It offers 40/80 Mbps or unlimited, default 80 Mbps; cache is `%LOCALAPPDATA%\VOICESUBSEP\InstallerCache\<version>`. Verified files are reused; incomplete files resume with Range when supported. Allow at least 16 GiB free plus models/projects (the helper checks a 12 GiB minimum). File counts and sizes follow the versioned release manifest. The manual assembly method remains available.
 
@@ -20,7 +20,7 @@ The desktop app opens in the subtitle workspace. SRT and ASS exports work with a
 
 *Runtime architecture.* Electron launches the bundled Python backend on a random loopback port, exposes a stable `voicesubsep://app/` origin, and keeps user data outside the install folder. Python, FFmpeg/FFprobe, speech libraries and CUDA runtime DLLs are bundled. Model weights, a compatible NVIDIA driver and third-party VST3 plugins are separate. No Ollama or automatic text-generation runtime is used. On shutdown, the app requests backend cleanup, waits up to 12 seconds and terminates only its own remaining process tree. Interrupted analysis is not automatically resumed.
 
-Electron은 임의 loopback 포트의 번들 백엔드를 실행하고 고정 `voicesubsep://app/` 주소를 사용합니다. 사용자 데이터는 설치 폴더 밖에 유지합니다. 앱·API의 버전과 실제 번들 식별자는 [릴리즈 기록](releases/v0.5.0.md)에서 확인하며, 창 최소 너비 480px과 자막 중심 반응형 화면을 지원합니다.
+Electron은 임의 loopback 포트의 번들 백엔드를 실행하고 고정 `voicesubsep://app/` 주소를 사용합니다. 사용자 데이터는 설치 폴더 밖에 유지합니다. 앱·API의 버전과 실제 번들 식별자는 [릴리즈 기록](releases/v0.5.1.md)에서 확인하며, 창 최소 너비 480px과 자막 중심 반응형 화면을 지원합니다.
 
 - 제품명 `VOICESUBSEP`, 앱 ID `com.livetrack.voicesubsep`, Windows x64 NSIS 설치 프로그램입니다.
 - Electron이 `resources/backend/voicesubsep-server.exe`를 임의의 `127.0.0.1` 포트로 실행합니다. 이 서버 하나가 웹 편집기와 API를 제공합니다. 개발용 5173·8787 포트를 사용하지 않습니다.
@@ -83,13 +83,13 @@ v0.1.1 로컬 패키징은 `electronDist`와 `ELECTRON_BUILDER_7ZIP_PATH`, `ELEC
 
 **0.5.0** adds background checks to configured packaged apps. The default is on when no preference exists. Turning it off preserves manual checks. No automatic installer download, install on exit or restart occurs. See the [verification notes](UPDATE-REVIEW-CHECK.md).
 
-**0.5.0**은 배포 경로가 설정된 설치형에서만 자동 확인합니다. 일반 빌드는 공개 GitHub 릴리즈 목록과 새 후보의 서명 및 명세를 읽습니다. 프로젝트와 원본 파일은 보내지 않습니다. 새 버전이 있으면 상단에 안내하고, 다운로드와 설치는 각각 사용자 선택을 기다립니다.
+**0.5.0부터** 배포 경로가 설정된 설치형에서 자동 확인을 지원합니다. 일반 빌드는 공개 GitHub 릴리즈 목록과 새 후보의 서명 및 명세를 읽습니다. 프로젝트와 원본 파일은 보내지 않습니다. 새 버전이 있으면 상단에 안내하고, 다운로드와 설치는 각각 사용자 선택을 기다립니다.
 
 - 기본값은 켜짐입니다. 기기별 설정은 `<userData>/update-check.json`에 남고 프로젝트 및 설정 가져오기로 바뀌지 않습니다. 파일 형식이 깨졌거나 읽기·저장에 실패하면 해당 실행에서는 자동 확인을 멈추고 사용자에게 알립니다.
 - `desktop/update-schedule.cjs`는 초기화 후 약 10초, 최신 확인 후 24시간, 확인 오류 후 30분에 한 번씩 예약합니다. 수동 확인과 중복 실행하지 않습니다. 끄면 다음 예약을 취소하며 이미 진행 중인 확인은 끝날 수 있습니다.
 - 수신한 상태의 순번을 비교해 오래된 응답이 최신 상태를 덮지 않게 합니다. 진행률 정수나 다운로드·조립 단계가 바뀔 때만 화면에 전달합니다. 분석 작업이 대기 또는 실행 중이면 설치 버튼을 비활성화합니다.
 
-The standard Windows build uses `desktop/release-updater.cjs` with public releases from `LiveTrack-X/VOICESUBSEP`. 0.3.8 requires a manual check. 0.5.0 also checks automatically when enabled. Users choose **Download** and then **Install and restart**. There is no automatic download or install on ordinary quit. Development/browser mode cannot install updates. A previous build with no configured updater needs one manual replacement before this path is available.
+The standard Windows build uses `desktop/release-updater.cjs` with public releases from `LiveTrack-X/VOICESUBSEP`. 0.3.8 requires a manual check. Version 0.5.0 and later also check automatically when enabled. Users choose **Download** and then **Install and restart**. There is no automatic download or install on ordinary quit. Development/browser mode cannot install updates. A previous build with no configured updater needs one manual replacement before this path is available.
 
 기본 Windows 빌드는 `LiveTrack-X/VOICESUBSEP`의 공개 릴리즈를 조회합니다. 0.3.8은 수동 확인만 지원하고 0.5.0부터 자동 확인을 켜거나 끌 수 있습니다. **다운로드**와 **설치하고 재시작**은 별도로 선택합니다. 앱을 닫기만 하면 설치하지 않습니다. 개발·브라우저 모드에서는 설치할 수 없습니다. 업데이트가 미설정인 이전 버전은 이 경로를 쓰기 전에 한 번 수동 교체해야 합니다.
 
@@ -108,16 +108,16 @@ The standard Windows build uses `desktop/release-updater.cjs` with public releas
 Build the final installer/payload, prepare the split release assets, then sign the **final unchanged** manifest:
 
 ```powershell
-node scripts/sign-update-manifest.cjs release/github-v0.5.0
+node scripts/sign-update-manifest.cjs release/github-v0.5.1
 ```
 
 The signing script reads a private key outside the repository (`VOICESUBSEP_RELEASE_KEY`, or the local release-key directory), verifies that it matches the bundled public key, and writes only `installer-manifest.sig`. Never package the private key. Publish the matching installer, every part, manifest and signature together after validation. The signature authenticates the manifest and its pinned hashes; **it does not sign the Windows EXE with Authenticode or establish SmartScreen reputation**. Key rotation requires an explicit trust transition, not simply replacing the release's signature.
 
 최종 설치 파일과 분할 자산을 만든 뒤 **더 이상 바꾸지 않을 명세**를 서명합니다. 스크립트는 저장소 밖 개인키(`VOICESUBSEP_RELEASE_KEY` 또는 로컬 릴리즈 키 폴더)를 읽어 포함 공개키와 일치하는지 확인하고 `installer-manifest.sig`만 생성합니다. 개인키를 패키지에 넣지 않습니다. 검증된 설치기·모든 조각·명세·서명을 함께 게시합니다. 서명은 명세와 해시를 인증하며 **Windows EXE의 Authenticode 서명·SmartScreen 신뢰도를 제공하지 않습니다**. 개인키 교체만으로 기존 앱의 신뢰 키가 바뀌지 않습니다.
 
-An explicit `VOICESUBSEP_UPDATE_URL` at build time selects the separate legacy generic/electron-updater path instead of GitHub split updates. It requires its own valid HTTPS feed and signature/publisher configuration; it is not the default 0.5.0 delivery path. Do not set it when building the normal GitHub release. Published status and actual upgrade acceptance remain in the [release record](releases/v0.5.0.md).
+An explicit `VOICESUBSEP_UPDATE_URL` at build time selects the separate legacy generic/electron-updater path instead of GitHub split updates. It requires its own valid HTTPS feed and signature/publisher configuration; it is not the default 0.5.1 delivery path. Do not set it when building the normal GitHub release. Published status and actual upgrade acceptance remain in the [release record](releases/v0.5.1.md).
 
-빌드 때 `VOICESUBSEP_UPDATE_URL`을 지정하면 별도 generic/electron-updater 경로를 선택합니다. 유효한 HTTPS feed·서명/publisher 설정이 따로 필요하며 일반 0.5.0 GitHub 배포에서는 지정하지 않습니다. 실제 게시·업그레이드 수용 결과는 [릴리즈 기록](releases/v0.5.0.md)을 따릅니다.
+빌드 때 `VOICESUBSEP_UPDATE_URL`을 지정하면 별도 generic/electron-updater 경로를 선택합니다. 유효한 HTTPS feed·서명/publisher 설정이 따로 필요하며 일반 0.5.1 GitHub 배포에서는 지정하지 않습니다. 실제 게시·업그레이드 수용 결과는 [릴리즈 기록](releases/v0.5.1.md)을 따릅니다.
 
 ### Windows upgrade test / 실제 업데이트 검사
 
@@ -125,7 +125,7 @@ Run [Windows release upgrade](../.github/workflows/windows-upgrade.yml) manually
 
 [업데이트 검사](../scripts/windows-upgrade-smoke.cjs)는 공개된 이전 설치본을 사용합니다. `previous_version`의 기본값은 0.5.0입니다. 자동 확인이 완료되면 화면에 제안한 버전을 검사합니다. 0.3.8을 선택하면 수동 확인을 거칩니다. `baseline_only`를 켜면 기존 버전 설치와 시험용 SRT 자동 저장까지만 확인합니다.
 
-새 버전을 **공개한 뒤** 전체 검사를 실행하면 앱에서 다운로드와 설치를 선택하고 재시작한 실행 파일·API 버전, 저장된 자막과 자동 확인 기본값을 확인합니다. 초안은 공개 목록에 나타나지 않습니다. 이전 0.3.8 → 0.5.0 결과는 [0.5.0 기록](releases/v0.5.0.md), 0.5.1의 게시 전 확인 범위는 [0.5.1 기록](releases/v0.5.1.md)을 참고하세요.
+새 버전을 **공개한 뒤** 전체 검사를 실행하면 앱에서 다운로드와 설치를 선택하고 재시작한 실행 파일·API 버전, 저장된 자막과 자동 확인 기본값을 확인합니다. 초안은 공개 목록에 나타나지 않습니다. 이전 0.3.8 → 0.5.0 결과는 [0.5.0 기록](releases/v0.5.0.md), 0.5.1의 확인 범위는 [0.5.1 기록](releases/v0.5.1.md)을 참고하세요.
 
 ### Offline speech tools / 오프라인 음성 도구 확인
 
@@ -189,7 +189,7 @@ interface DesktopBridge {
 
 *Evidence boundaries.* Current results are in the versioned release record. The historical v0.1.1 data below is retained for provenance and does not validate a newer installer. Developer Electron smoke uses a mock server/profile and is not proof of packaged-main behavior, actual NSIS installation, microphone capture, driver compatibility or a signed remote upgrade.
 
-**0.5.0의 빌드와 검증 내역은 [릴리즈 기록](releases/v0.5.0.md)에 있습니다.** 이전 버전의 설치·장치 검증은 해당 버전의 결과로만 보세요.
+**0.5.1의 빌드와 검증 내역은 [릴리즈 기록](releases/v0.5.1.md)에 있습니다.** 이전 버전의 설치·장치 검증은 해당 버전의 결과로만 보세요.
 
 ### v0.1.1 이전 검증 기록
 
