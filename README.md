@@ -78,7 +78,7 @@ Version 0.5.1 adds a queue of overlapping speech, optional local separation and 
 
 업데이트 파일은 약 2.40 GB입니다. **설정 및 오류 로그 → 앱 업데이트**에서 자동 확인을 끌 수 있습니다. 다운로드와 설치는 직접 선택합니다. / The update is about 2.40 GB. You can turn off automatic checks in Settings. Downloads and installation each require your approval.
 
-[업데이트 문제 해결 / Troubleshooting](docs/USER-GUIDE.md#11-앱-업데이트) · [설치 파일 SHA-256 / Checksums](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.1/SHA256SUMS.txt)
+[0.5.0 → 0.5.1 설치·재시작·자막 복원 확인 / Verified Windows upgrade](https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/52744786449) · [업데이트 문제 해결 / Troubleshooting](docs/USER-GUIDE.md#11-앱-업데이트) · [설치 파일 SHA-256 / Checksums](https://github.com/LiveTrack-X/VOICESUBSEP/releases/download/v0.5.1/SHA256SUMS.txt)
 
 ## Get started / 시작하기
 

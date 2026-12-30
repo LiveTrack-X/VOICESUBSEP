@@ -120,5 +120,105 @@
     "allMatchGitHubAndLocal": true,
     "inAppDownloadBytes": 2401718975,
     "localInstallerLaunched": false
+  },
+  "windowsUpgrades": {
+    "scope": "Each test installed the published baseline on a separate clean runner, imported a one-line Korean SRT and used the installed app controls. Elapsed times start at the first download progress record. The second interval includes the handoff, app replacement and automatic startup. Each path was measured once.",
+    "runs": [
+      {
+        "from": "0.5.0",
+        "to": "0.5.1",
+        "discovery": "automatic",
+        "run": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/52744786449",
+        "job": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/52744786449/job/163246690008",
+        "sourceCommit": "35af7e9fe27463a33d96eecceb5fdeb5de47ca90",
+        "conclusion": "success",
+        "host": "GitHub-hosted Windows",
+        "baselineOnly": false,
+        "exeVersion": "0.5.1",
+        "apiVersion": "0.5.1",
+        "previousProcessExitedCleanly": true,
+        "installerRestartedApp": true,
+        "koreanSrtRestoredAfterReopen": true,
+        "automaticChecksEnabledAfterRestart": true,
+        "automaticCheckRecognizedLatest": true,
+        "milestonesUtc": {
+          "verifiedBaseline": "2026-12-30T11:56:43.2158776Z",
+          "previousAppReady": "2026-12-30T11:59:52.0249297Z",
+          "srtAutosaved": "2026-12-30T11:59:52.7978242Z",
+          "offered": "2026-12-30T12:00:01.8149147Z",
+          "downloadProgressFirstSeen": "2026-12-30T12:00:01.8219818Z",
+          "assemblyVerified": "2026-12-30T12:04:13.5946514Z",
+          "automaticRestartVerified": "2026-12-30T12:07:41.8992744Z",
+          "newEditorReady": "2026-12-30T12:07:46.2077724Z",
+          "captionRestored": "2026-12-30T12:07:46.2398919Z",
+          "currentVersionRecognized": "2026-12-30T12:07:55.2879892Z"
+        },
+        "observedProgressPercent": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90,
+          100
+        ],
+        "seconds": {
+          "downloadAndVerification": 251.77,
+          "verificationToReadyAfterRestart": 208.3,
+          "downloadToReadyAfterRestart": 460.08
+        }
+      },
+      {
+        "from": "0.3.8",
+        "to": "0.5.1",
+        "discovery": "manual",
+        "run": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/52744971047",
+        "job": "https://github.com/LiveTrack-X/VOICESUBSEP/actions/runs/52744971047/job/163247319100",
+        "sourceCommit": "35af7e9fe27463a33d96eecceb5fdeb5de47ca90",
+        "conclusion": "success",
+        "host": "GitHub-hosted Windows",
+        "baselineOnly": false,
+        "exeVersion": "0.5.1",
+        "apiVersion": "0.5.1",
+        "previousProcessExitedCleanly": true,
+        "installerRestartedApp": true,
+        "koreanSrtRestoredAfterReopen": true,
+        "automaticChecksEnabledAfterRestart": true,
+        "automaticCheckRecognizedLatest": true,
+        "milestonesUtc": {
+          "verifiedBaseline": "2026-12-30T11:57:53.3175625Z",
+          "previousAppReady": "2026-12-30T12:00:29.7374392Z",
+          "srtAutosaved": "2026-12-30T12:00:30.5372648Z",
+          "offered": "2026-12-30T12:00:32.8067228Z",
+          "downloadProgressFirstSeen": "2026-12-30T12:00:32.8162294Z",
+          "assemblyVerified": "2026-12-30T12:04:50.7531549Z",
+          "automaticRestartVerified": "2026-12-30T12:07:27.0968483Z",
+          "newEditorReady": "2026-12-30T12:07:30.7558964Z",
+          "captionRestored": "2026-12-30T12:07:30.7998332Z",
+          "currentVersionRecognized": "2026-12-30T12:07:40.6296632Z"
+        },
+        "observedProgressPercent": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90
+        ],
+        "seconds": {
+          "downloadAndVerification": 257.94,
+          "verificationToReadyAfterRestart": 156.34,
+          "downloadToReadyAfterRestart": 414.28
+        }
+      }
+    ]
   }
 }
